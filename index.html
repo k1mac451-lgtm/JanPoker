@@ -1,450 +1,457 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>２人打ち ジャンポーカー 〜ジャンP２〜</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<style>
-* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
-html, body {
-  width: 100%; height: 100%; background-color: #091315; color: #f5f6fa;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
-  display: flex; justify-content: center; align-items: center; overflow: hidden;
-}
-#game-wrapper {
-  width: 100%; max-width: 420px; height: 100dvh; max-height: 880px;
-  background: radial-gradient(circle at top, #152b30 0%, #0b181b 75%);
-  display: flex; flex-direction: column; position: relative;
-  box-shadow: 0 0 24px rgba(0, 0, 0, 0.92); overflow: hidden;
-}
-.screen {
-  display: none; position: absolute; inset: 0; width: 100%; height: 100%;
-  flex-direction: column; padding: 12px 14px; overflow-y: auto; z-index: 1;
-}
-.screen.active { display: flex; z-index: 10; }
-.screen-header-title {
-  color: #f1c40f; font-size: 1.08rem; font-weight: 900; text-align: center; letter-spacing: 0.04em;
-}
-.screen-sub-note {
-  font-size: 0.74rem; color: #b8c7cc; text-align: center; line-height: 1.45;
-}
-.panel-card {
-  width: 100%; background: #152b30; border: 1px solid #29525a; border-radius: 8px; padding: 8px 10px;
-}
-.btn-gold {
-  background: linear-gradient(180deg, #f9d423 0%, #d4a017 100%);
-  color: #10181a; border: 2px solid #fff3b0; border-radius: 8px;
-  font-weight: 900; cursor: pointer;
-  box-shadow: 0 3px 0 #7a5400, 0 5px 12px rgba(0, 0, 0, 0.45);
-  transition: transform 0.08s ease, filter 0.12s ease;
-}
-.btn-gold:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #7a5400; }
-.btn-gold:disabled {
-  background: #3b4244; color: #7e888a; border-color: #4f585a;
-  box-shadow: none; cursor: not-allowed; filter: grayscale(0.5);
-}
-#screen-title { justify-content: center; align-items: center; text-align: center; gap: 9px; padding: 16px 18px; }
-.credit-box {
-  width: 100%; max-width: 320px; background: rgba(241, 196, 15, 0.12);
-  border: 1.5px solid #c9a318; border-radius: 8px; padding: 8px 12px;
-  font-size: 0.8rem; font-weight: 800; line-height: 1.55; color: #fff;
-}
-#screen-mode {
-  justify-content: center; align-items: center; text-align: center; gap: 10px; padding: 14px 16px;
-}
-.mode-card-btn {
-  width: 100%; max-width: 344px; padding: 12px 14px; border-radius: 10px;
-  color: #fff; text-align: center; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  transition: transform 0.08s ease;
-}
-.mode-card-btn:active { transform: translateY(2px); }
-.mode-card-beginner {
-  background: linear-gradient(180deg, rgba(24, 58, 84, 0.92) 0%, rgba(14, 34, 50, 0.96) 100%);
-  border: 2px solid #2980b9;
-}
-.mode-card-main {
-  background: linear-gradient(180deg, rgba(20, 66, 52, 0.92) 0%, rgba(12, 41, 32, 0.96) 100%);
-  border: 2px solid #27ae60;
-}
-.mode-card-master {
-  background: linear-gradient(135deg, #c0241a 0%, #96281b 52%, #b95a14 100%);
-  border: 2px solid #ff7654;
-  box-shadow: 0 6px 18px rgba(192, 36, 26, 0.38);
-  padding: 13px 14px;
-}
-.master-pill-badge {
-  display: inline-block; background: linear-gradient(90deg, #f39c12 0%, #e67e22 100%);
-  color: #1a0d05; font-size: 0.68rem; font-weight: 950; letter-spacing: 0.05em;
-  padding: 2px 12px; border-radius: 999px; border: 1px solid #ffe082; margin-bottom: 2px;
-}
-.jp-card {
-  width: 55px; height: 76px;
-  background: linear-gradient(165deg, #ffffff 0%, #eef2f5 100%);
-  color: #141a1f; border: 2px solid #2c3e50; border-radius: 7px;
-  position: relative; display: flex; flex-direction: column; justify-content: space-between;
-  padding: 4px 6px; box-shadow: 0 3px 7px rgba(0, 0, 0, 0.5);
-  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
-  flex-shrink: 0; cursor: pointer; will-change: transform;
-}
-.jp-card.selected {
-  transform: translate3d(0, -8px, 0); border-color: #f1c40f;
-  box-shadow: 0 8px 16px rgba(241, 196, 15, 0.5);
-}
-.jp-card.locked { opacity: 0.72; filter: brightness(0.82); }
-.jp-card.win-tile-mark {
-  border: 2.5px solid #ff3838 !important;
-  box-shadow: 0 0 12px rgba(255, 56, 56, 0.85) !important;
-}
-.jp-card.red-suit { color: #d62828; }
-.jp-card-suit-tl {
-  align-self: flex-start; font-size: 1.4rem; font-weight: 900; line-height: 1;
-}
-.jp-card-rank-br {
-  align-self: flex-end; font-size: 1.54rem; font-weight: 950;
-  font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.03em;
-}
-.win-corner-badge {
-  position: absolute; top: 2px; right: 2px; z-index: 4;
-  background: #ff3838; color: #fff; font-size: 0.52rem; font-weight: 900;
-  padding: 1px 3px; border-radius: 3px; line-height: 1.1; box-shadow: 0 1px 3px rgba(0,0,0,0.6);
-}
-.jp-card.joker-card {
-  background: linear-gradient(160deg, #0b1017 0%, #15212d 55%, #090d12 100%);
-  border: 2px solid #f1c40f; color: #111; justify-content: center; align-items: center;
-  box-shadow: 0 0 10px rgba(241, 196, 15, 0.35), inset 0 0 8px rgba(241, 196, 15, 0.18);
-  padding: 0; overflow: hidden;
-}
-.jp-joker-ribbon {
-  width: 132%;
-  background: linear-gradient(180deg, #ffd43b 0%, #e0a800 100%);
-  color: #0e1419;
-  border-top: 1px solid #fff3b0;
-  border-bottom: 1px solid #8a6200;
-  font-size: 0.68rem;
-  font-weight: 950;
-  letter-spacing: 0.06em;
-  text-align: center;
-  line-height: 1.25;
-  transform: rotate(-26deg);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
-}
-.rule-sample-card {
-  width: 46px; height: 64px;
-  background: linear-gradient(165deg, #ffffff 0%, #eef2f5 100%);
-  color: #141a1f; border: 1.5px solid #2c3e50; border-radius: 6px;
-  position: relative; display: flex; flex-direction: column; justify-content: space-between;
-  padding: 3px 5px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
-  flex-shrink: 0;
-}
-.rule-sample-card.red-suit { color: #d62828; }
-.rule-sample-suit { font-size: 1.08rem; font-weight: 900; line-height: 1; align-self: flex-start; }
-.rule-sample-rank { font-size: 1.18rem; font-weight: 950; line-height: 1; align-self: flex-end; font-variant-numeric: tabular-nums; }
-.rule-sample-card.joker-card {
-  background: linear-gradient(160deg, #0b1017 0%, #15212d 55%, #090d12 100%);
-  border: 1.5px solid #f1c40f; justify-content: center; align-items: center; padding: 0; overflow: hidden;
-}
-.rule-sample-joker-ribbon {
-  width: 136%; background: linear-gradient(180deg, #ffd43b 0%, #e0a800 100%);
-  color: #0e1419; font-size: 0.56rem; font-weight: 950; text-align: center;
-  line-height: 1.2; transform: rotate(-26deg);
-}
-.mini-card {
-  width: 28px; height: 35px; background: #f8f9fa; color: #111;
-  border: 1.5px solid #2c3e50; border-radius: 4px; display: inline-flex; flex-direction: column;
-  align-items: center; justify-content: center; font-size: 0.76rem; font-weight: 900;
-  font-variant-numeric: tabular-nums; line-height: 1.05; flex-shrink: 0;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
-}
-.mini-card.red { color: #e74c3c; }
-.mini-card.joker {
-  background: #10151d; border-color: #f1c40f; color: #ffd43b; font-size: 0.8rem; letter-spacing: 0.02em;
-}
-.mini-card.reach-tile { border: 2px solid #ff3838; box-shadow: 0 0 8px rgba(255, 56, 56, 0.85); }
-.mini-card.win-tile-mark { border: 2px solid #ff3838; box-shadow: 0 0 8px rgba(255, 56, 56, 0.9); }
-@keyframes cycleSlideInBanner {
-  0% { opacity: 0; transform: translate(-120%, -50%) skewX(-14deg) scale(0.85); }
-  18% { opacity: 1; transform: translate(-50%, -50%) skewX(-6deg) scale(1.06); }
-  84% { opacity: 1; transform: translate(-50%, -50%) skewX(0deg) scale(1); }
-  100% { opacity: 0; transform: translate(40%, -50%) skewX(8deg) scale(0.95); }
-}
-#cycle-slidein-banner {
-  display: none;
-  position: fixed;
-  top: 44%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 250;
-  pointer-events: none;
-  padding: 14px 26px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, rgba(10, 26, 32, 0.97) 0%, rgba(120, 26, 22, 0.97) 100%);
-  border: 3px solid #ffd43b;
-  box-shadow: 0 0 36px rgba(255, 212, 59, 0.92), 0 10px 26px rgba(0, 0, 0, 0.85);
-  text-align: center;
-  white-space: nowrap;
-  animation: cycleSlideInBanner 2.2s cubic-bezier(0.18, 0.92, 0.25, 1) forwards;
-}
-.cycle-slide-main {
-  font-size: 1.55rem;
-  font-weight: 950;
-  color: #fff8c4;
-  letter-spacing: 0.08em;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 18px rgba(255, 193, 7, 0.8);
-}
-.cycle-slide-sub {
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: #7ef9ff;
-  margin-top: 3px;
-  letter-spacing: 0.05em;
-}
-@keyframes renchanStepBurst {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.72); }
-  20% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
-  82% { opacity: 1; transform: translate(-50%, -50%) scale(1.0); }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.14); }
-}
-#renchan-step-banner {
-  display: none;
-  position: fixed;
-  top: 30%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 245;
-  pointer-events: none;
-  text-align: center;
-  white-space: nowrap;
-  padding: 10px 22px;
-  border-radius: 14px;
-  animation: renchanStepBurst 2.15s cubic-bezier(0.18, 0.92, 0.25, 1) forwards;
-}
-#screen-game { padding: 6px 10px 4px 10px; gap: 4px; justify-content: flex-start; overflow-y: auto; }
-.speech-bubble-slot {
-  height: 36px; min-height: 36px; max-height: 36px;
-  display: flex; align-items: center; flex-shrink: 0; overflow: hidden;
-}
-.speech-bubble-row {
-  display: none; width: 100%; align-items: center; justify-content: space-between; gap: 6px;
-  padding: 3px 8px; background: rgba(255, 252, 238, 0.97); color: #102023;
-  border: 1.5px solid #f1c40f; border-radius: 9px; height: 34px;
-  font-size: 0.82rem; font-weight: 900; line-height: 1.2;
-}
-.speech-bubble-text {
-  flex: 1; min-width: 0; white-space: normal; word-break: break-all;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.speech-hide-btn {
-  background: #162a2d; color: #f1c40f; border: 1px solid #f1c40f;
-  border-radius: 6px; padding: 3px 7px; font-size: 0.68rem; font-weight: 800;
-  cursor: pointer; white-space: nowrap; flex-shrink: 0;
-}
-.river-strip {
-  background: #091315; border: 1px solid #1e3b40; border-radius: 6px;
-  padding: 2px 6px; height: 39px; min-height: 39px; max-height: 39px;
-  display: flex; align-items: center; gap: 4px;
-  overflow-x: auto; scroll-behavior: auto; flex-shrink: 0;
-}
-.center-status-board {
-  background: #182e33; border: 2px solid #f1c40f; border-radius: 8px;
-  padding: 5px 8px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
-}
-.center-board-top {
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; font-size: 0.72rem;
-}
-.cycle-stack-box {
-  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; line-height: 1.25;
-}
-.board-right-stats {
-  display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
-  font-size: 0.7rem; color: #d5dbdb; font-weight: bold; line-height: 1.3;
-}
-.center-board-3col {
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px;
-}
-.seat-info-box {
-  border-radius: 6px; padding: 4px 6px; display: flex; flex-direction: column; justify-content: center; gap: 1px;
-  font-size: 0.73rem; line-height: 1.25;
-}
-.seat-top-line {
-  display: flex; justify-content: space-between; align-items: center; gap: 4px;
-  white-space: nowrap; overflow: hidden;
-}
-.seat-name-span {
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.dora-center-box {
-  background: #0d1c20; border: 1px solid #2b4f57; border-radius: 6px;
-  padding: 3px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-width: 72px;
-}
-#board-timer-center-badge {
-  display: none; background: linear-gradient(180deg, #ff7675 0%, #c0392b 100%);
-  color: #fff; border: 2px solid #ffd43b; border-radius: 12px;
-  padding: 3px 11px; font-size: 1.06rem; font-weight: 950; font-variant-numeric: tabular-nums;
-  box-shadow: 0 0 12px rgba(255, 118, 117, 0.85); line-height: 1.15; text-align: center;
-  letter-spacing: 0.02em;
-}
-#board-timer-center-badge.paused {
-  background: linear-gradient(180deg, #f39c12 0%, #b9770e 100%);
-  border-color: #fff3b0;
-  box-shadow: 0 0 12px rgba(243, 156, 18, 0.85);
-}
-#player-hand-container {
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
-  height: 82px; min-height: 82px; align-items: end; padding-top: 6px; justify-items: center;
-}
-.hand-empty-slot {
-  width: 55px; height: 76px; border-radius: 7px;
-  border: 1px dashed rgba(241, 196, 15, 0.3); background: rgba(0, 0, 0, 0.22);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 0.64rem; font-weight: 800; color: rgba(241, 196, 15, 0.55);
-}
-#beginner-guide-box {
-  background: rgba(241, 196, 15, 0.14); border: 1px solid rgba(241, 196, 15, 0.45);
-  border-radius: 6px; padding: 1px 8px; font-size: 0.67rem; color: #ffeaa7;
-  font-weight: 700; height: 20px; min-height: 20px; line-height: 18px; white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis;
-}
-#hand-status-msg {
-  font-size: 0.7rem; color: #d5e3e6; text-align: center; font-weight: bold;
-  height: 17px; line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-#signal-bar {
-  display: flex; gap: 5px; overflow-x: auto; padding: 1px 0; height: 28px; min-height: 28px; flex-shrink: 0;
-}
-.signal-chip {
-  flex: 0 0 auto; background: #14282c; color: #b9d2d6; border: 1px solid #2e5961;
-  border-radius: 6px; padding: 3px 8px; font-size: 0.68rem; font-weight: 800; cursor: pointer;
-}
-.signal-chip.active { background: #f1c40f; color: #111; border-color: #fff0a8; }
-@keyframes logoFadeIn {
-  0% { opacity: 0; transform: scale(0.9); }
-  16% { opacity: 1; transform: scale(1.02); }
-  88% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0.94; transform: scale(0.99); }
-}
-@keyframes ippatsuPulse {
-  0% { transform: scale(0.84) rotate(-1.5deg); filter: brightness(1.35); }
-  35% { transform: scale(1.06) rotate(1deg); filter: brightness(1.5); }
-  70% { transform: scale(0.98) rotate(-0.5deg); filter: brightness(1.2); }
-  100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
-}
-#cutin-overlay {
-  display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.84);
-  z-index: 200; align-items: center; justify-content: center; padding: 16px; pointer-events: none;
-}
-.cutin-banner {
-  width: 100%; max-width: 364px; padding: 16px 18px; border-radius: 12px;
-  background: linear-gradient(135deg, #1b2f36 0%, #0d191d 100%);
-  border: 2px solid #f1c40f; color: #fff; text-align: center;
-  box-shadow: 0 0 26px rgba(241, 196, 15, 0.5);
-}
-.cutin-banner.entry-fadein { animation: logoFadeIn 2.1s ease-in-out forwards; }
-.cutin-banner.basic-cutin {
-  background: linear-gradient(135deg, #16323a 0%, #0c1b20 100%);
-  border: 2px solid #5dade2;
-  box-shadow: 0 0 20px rgba(93, 173, 226, 0.45);
-}
-.cutin-banner.mid-cutin {
-  background: linear-gradient(135deg, #162447 0%, #1f4068 60%, #1b1b2f 100%);
-  border: 2.5px solid #38bdf8;
-  box-shadow: 0 0 26px rgba(56, 189, 248, 0.65);
-}
-.cutin-banner.yakuman-cutin {
-  background: linear-gradient(135deg, #6e0d12 0%, #2d0914 55%, #592607 100%);
-  border: 3px solid #ff9f1a;
-  box-shadow: 0 0 34px rgba(255, 159, 16, 0.85);
-  animation: ippatsuPulse 0.7s ease-out;
-}
-.cutin-banner.rare-card-cutin {
-  background: radial-gradient(circle at top, #3b0d24 0%, #140826 55%, #090b14 100%);
-  border: 3px solid #ffd43b;
-  outline: 2px solid #ff477e;
-  box-shadow: 0 0 40px rgba(255, 212, 59, 0.9), 0 0 65px rgba(255, 71, 126, 0.65);
-  animation: ippatsuPulse 0.72s ease-out;
-}
-.cutin-banner.ippatsu-cutin {
-  background: linear-gradient(135deg, #a80c0c 0%, #7a3b00 45%, #3d0404 100%);
-  border: 3.5px solid #ffd43b;
-  outline: 2px solid #ff3838;
-  box-shadow: 0 0 42px rgba(255, 212, 59, 1), 0 0 70px rgba(255, 56, 56, 0.92), inset 0 0 20px rgba(255, 243, 176, 0.65);
-  animation: ippatsuPulse 0.75s ease-out;
-  padding: 20px 18px;
-}
-#special-logo-banner {
-  position: fixed;
-  top: 38%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 240;
-  display: none;
-  pointer-events: none;
-  white-space: nowrap;
-  text-align: center;
-  letter-spacing: 0.08em;
-  padding: 10px 20px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(127, 29, 29, 0.96));
-  border: 2px solid #ffd700;
-  box-shadow: 0 0 26px rgba(255, 215, 0, 0.85);
-  color: #fef08a;
-  font-size: 1.05rem;
-  font-weight: 950;
-  animation: logoFadeIn 2.1s ease-in-out forwards;
-}
-#res-details-grid {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px;
-  text-align: left; font-size: 0.72rem; line-height: 1.4;
-}
-#rule-modal, #extra-modal {
-  display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.86);
-  z-index: 160; align-items: center; justify-content: center; padding: 12px;
-}
-.rule-modal-card {
-  width: 100%; max-width: 392px; max-height: 88dvh; background: #102327;
-  border: 2px solid #f1c40f; border-radius: 12px; padding: 12px;
-  display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
-}
-#rule-category-panels {
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
-}
-.cat-select-btn {
-  padding: 6px 2px; border-radius: 6px; border: 1px solid #355f66; background: #162e33;
-  color: #dcebf0; font-size: 0.66rem; font-weight: 900; cursor: pointer;
-  text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.cat-select-btn.active { background: #f1c40f; color: #111; border-color: #fff0a8; }
-#rule-menu-bar {
-  display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px 0;
-}
-.yaku-tab-btn {
-  flex: 0 0 auto; padding: 5px 10px; border-radius: 6px; border: 1px solid #2e5961;
-  background: #0c191c; color: #c5dce0; font-size: 0.72rem; font-weight: 800;
-  cursor: pointer; white-space: nowrap;
-}
-.yaku-tab-btn.active { background: #2980b9; color: #fff; border-color: #85c1e9; }
-#rule-sample-cards {
-  display: flex; flex-direction: row; justify-content: center; align-items: center;
-  gap: 6px; flex-wrap: nowrap; width: 100%; margin-top: 2px;
-}
-.friend-item-row {
-  display: flex; justify-content: space-between; align-items: center; gap: 6px;
-  background: #0b181b; border: 1px solid #254850; border-radius: 6px; padding: 6px 8px; font-size: 0.72rem;
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>２人打ち ジャンポーカー 〜ジャンP２〜</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; background-color: #091315; color: #f5f6fa;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      display: flex; justify-content: center; align-items: center; overflow: hidden;
+    }
+    #game-wrapper {
+      width: 100%; max-width: 420px; height: 100dvh; max-height: 880px;
+      background: radial-gradient(circle at top, #152b30 0%, #0b181b 75%);
+      display: flex; flex-direction: column; position: relative;
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.92); overflow: hidden;
+    }
+    .screen {
+      display: none; position: absolute; inset: 0; width: 100%; height: 100%;
+      flex-direction: column; padding: 12px 14px; overflow-y: auto; z-index: 1;
+    }
+    .screen.active { display: flex; z-index: 10; }
+    .screen-header-title {
+      color: #f1c40f; font-size: 1.08rem; font-weight: 900; text-align: center; letter-spacing: 0.04em;
+    }
+    .screen-sub-note {
+      font-size: 0.74rem; color: #b8c7cc; text-align: center; line-height: 1.45;
+    }
+    .panel-card {
+      width: 100%; background: #152b30; border: 1px solid #29525a; border-radius: 8px; padding: 8px 10px;
+    }
+    .btn-gold {
+      background: linear-gradient(180deg, #f9d423 0%, #d4a017 100%);
+      color: #10181a; border: 2px solid #fff3b0; border-radius: 8px;
+      font-weight: 900; cursor: pointer;
+      box-shadow: 0 3px 0 #7a5400, 0 5px 12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .btn-gold:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #7a5400; }
+    .btn-gold:disabled {
+      background: #3b4244; color: #7e888a; border-color: #4f585a;
+      box-shadow: none; cursor: not-allowed; filter: grayscale(0.5);
+    }
+    #screen-title { justify-content: center; align-items: center; text-align: center; gap: 9px; padding: 16px 18px; }
+    .credit-box {
+      width: 100%; max-width: 320px; background: rgba(241, 196, 15, 0.12);
+      border: 1.5px solid #c9a318; border-radius: 8px; padding: 8px 12px;
+      font-size: 0.8rem; font-weight: 800; line-height: 1.55; color: #fff;
+    }
+    #screen-mode {
+      justify-content: center; align-items: center; text-align: center; gap: 10px; padding: 14px 16px;
+    }
+    .mode-card-btn {
+      width: 100%; max-width: 344px; padding: 12px 14px; border-radius: 10px;
+      color: #fff; text-align: center; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      transition: transform 0.08s ease;
+    }
+    .mode-card-btn:active { transform: translateY(2px); }
+    .mode-card-beginner {
+      background: linear-gradient(180deg, rgba(24, 58, 84, 0.92) 0%, rgba(14, 34, 50, 0.96) 100%);
+      border: 2px solid #2980b9;
+    }
+    .mode-card-main {
+      background: linear-gradient(180deg, rgba(20, 66, 52, 0.92) 0%, rgba(12, 41, 32, 0.96) 100%);
+      border: 2px solid #27ae60;
+    }
+    .mode-card-master {
+      background: linear-gradient(135deg, #c0241a 0%, #96281b 52%, #b95a14 100%);
+      border: 2px solid #ff7654;
+      box-shadow: 0 6px 18px rgba(192, 36, 26, 0.38);
+      padding: 13px 14px;
+    }
+    .master-pill-badge {
+      display: inline-block; background: linear-gradient(90deg, #f39c12 0%, #e67e22 100%);
+      color: #1a0d05; font-size: 0.68rem; font-weight: 950; letter-spacing: 0.05em;
+      padding: 2px 12px; border-radius: 999px; border: 1px solid #ffe082; margin-bottom: 2px;
+    }
+    .jp-card {
+      width: 55px; height: 76px;
+      background: linear-gradient(165deg, #ffffff 0%, #eef2f5 100%);
+      color: #141a1f; border: 2px solid #2c3e50; border-radius: 7px;
+      position: relative; display: flex; flex-direction: column; justify-content: space-between;
+      padding: 4px 6px; box-shadow: 0 3px 7px rgba(0, 0, 0, 0.5);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+      flex-shrink: 0; cursor: pointer; will-change: transform;
+    }
+    .jp-card.selected {
+      transform: translate3d(0, -8px, 0); border-color: #f1c40f;
+      box-shadow: 0 8px 16px rgba(241, 196, 15, 0.5);
+    }
+    .jp-card.locked { opacity: 0.72; filter: brightness(0.82); }
+    .jp-card.win-tile-mark {
+      border: 2.5px solid #ff3838 !important;
+      box-shadow: 0 0 12px rgba(255, 56, 56, 0.85) !important;
+    }
+    .jp-card.red-suit { color: #d62828; }
+    .jp-card-suit-tl {
+      align-self: flex-start; font-size: 1.4rem; font-weight: 900; line-height: 1;
+    }
+    .jp-card-rank-br {
+      align-self: flex-end; font-size: 1.54rem; font-weight: 950;
+      font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.03em;
+    }
+    .win-corner-badge {
+      position: absolute; top: 2px; right: 2px; z-index: 4;
+      background: #ff3838; color: #fff; font-size: 0.52rem; font-weight: 900;
+      padding: 1px 3px; border-radius: 3px; line-height: 1.1; box-shadow: 0 1px 3px rgba(0,0,0,0.6);
+    }
+    .jp-card.joker-card {
+      background: linear-gradient(160deg, #0b1017 0%, #15212d 55%, #090d12 100%);
+      border: 2px solid #f1c40f; color: #111; justify-content: center; align-items: center;
+      box-shadow: 0 0 10px rgba(241, 196, 15, 0.35), inset 0 0 8px rgba(241, 196, 15, 0.18);
+      padding: 0; overflow: hidden;
+    }
+    .jp-joker-ribbon {
+      width: 132%;
+      background: linear-gradient(180deg, #ffd43b 0%, #e0a800 100%);
+      color: #0e1419;
+      border-top: 1px solid #fff3b0;
+      border-bottom: 1px solid #8a6200;
+      font-size: 0.68rem;
+      font-weight: 950;
+      letter-spacing: 0.06em;
+      text-align: center;
+      line-height: 1.25;
+      transform: rotate(-26deg);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+    .rule-sample-card {
+      width: 46px; height: 64px;
+      background: linear-gradient(165deg, #ffffff 0%, #eef2f5 100%);
+      color: #141a1f; border: 1.5px solid #2c3e50; border-radius: 6px;
+      position: relative; display: flex; flex-direction: column; justify-content: space-between;
+      padding: 3px 5px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+      flex-shrink: 0;
+    }
+    .rule-sample-card.red-suit { color: #d62828; }
+    .rule-sample-suit { font-size: 1.08rem; font-weight: 900; line-height: 1; align-self: flex-start; }
+    .rule-sample-rank { font-size: 1.18rem; font-weight: 950; line-height: 1; align-self: flex-end; font-variant-numeric: tabular-nums; }
+    .rule-sample-card.joker-card {
+      background: linear-gradient(160deg, #0b1017 0%, #15212d 55%, #090d12 100%);
+      border: 1.5px solid #f1c40f; justify-content: center; align-items: center; padding: 0; overflow: hidden;
+    }
+    .rule-sample-joker-ribbon {
+      width: 136%; background: linear-gradient(180deg, #ffd43b 0%, #e0a800 100%);
+      color: #0e1419; font-size: 0.56rem; font-weight: 950; text-align: center;
+      line-height: 1.2; transform: rotate(-26deg);
+    }
+    .mini-card {
+      width: 28px; height: 35px; background: #f8f9fa; color: #111;
+      border: 1.5px solid #2c3e50; border-radius: 4px; display: inline-flex; flex-direction: column;
+      align-items: center; justify-content: center; font-size: 0.76rem; font-weight: 900;
+      font-variant-numeric: tabular-nums; line-height: 1.05; flex-shrink: 0;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+    }
+    .mini-card.red { color: #e74c3c; }
+    .mini-card.joker {
+      background: #10151d; border-color: #f1c40f; color: #ffd43b; font-size: 0.8rem; letter-spacing: 0.02em;
+    }
+    .mini-card.reach-tile { border: 2px solid #ff3838; box-shadow: 0 0 8px rgba(255, 56, 56, 0.85); }
+    .mini-card.win-tile-mark { border: 2px solid #ff3838; box-shadow: 0 0 8px rgba(255, 56, 56, 0.9); }
+    @keyframes logoFadeIn {
+      0% { opacity: 0; transform: scale(0.9); }
+      16% { opacity: 1; transform: scale(1.02); }
+      88% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0.94; transform: scale(0.99); }
+    }
+    @keyframes ippatsuPulse {
+      0% { transform: scale(0.84) rotate(-1.5deg); filter: brightness(1.35); }
+      35% { transform: scale(1.06) rotate(1deg); filter: brightness(1.5); }
+      70% { transform: scale(0.98) rotate(-0.5deg); filter: brightness(1.2); }
+      100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+    }
+    @keyframes cycleSlideInBanner {
+      0% { opacity: 0; transform: translate(-120%, -50%) skewX(-14deg) scale(0.85); }
+      18% { opacity: 1; transform: translate(-50%, -50%) skewX(-6deg) scale(1.06); }
+      84% { opacity: 1; transform: translate(-50%, -50%) skewX(0deg) scale(1); }
+      100% { opacity: 0; transform: translate(40%, -50%) skewX(8deg) scale(0.95); }
+    }
+    #cycle-slidein-banner {
+      display: none;
+      position: fixed;
+      top: 44%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 250;
+      pointer-events: none;
+      padding: 14px 26px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(10, 26, 32, 0.97) 0%, rgba(120, 26, 22, 0.97) 100%);
+      border: 3px solid #ffd43b;
+      box-shadow: 0 0 36px rgba(255, 212, 59, 0.92), 0 10px 26px rgba(0, 0, 0, 0.85);
+      text-align: center;
+      white-space: nowrap;
+      animation: cycleSlideInBanner 2.2s cubic-bezier(0.18, 0.92, 0.25, 1) forwards;
+    }
+    .cycle-slide-main {
+      font-size: 1.55rem;
+      font-weight: 950;
+      color: #fff8c4;
+      letter-spacing: 0.08em;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 18px rgba(255, 193, 7, 0.8);
+    }
+    .cycle-slide-sub {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #7ef9ff;
+      margin-top: 3px;
+      letter-spacing: 0.05em;
+    }
+    @keyframes renchanStepBurst {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.72); }
+      20% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+      82% { opacity: 1; transform: translate(-50%, -50%) scale(1.0); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.14); }
+    }
+    #renchan-step-banner {
+      display: none;
+      position: fixed;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 245;
+      pointer-events: none;
+      text-align: center;
+      white-space: nowrap;
+      padding: 10px 22px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(153, 27, 27, 0.96), rgba(194, 65, 12, 0.96));
+      border: 2.5px solid #ffd43b;
+      box-shadow: 0 0 28px rgba(255, 212, 59, 0.85);
+      color: #fff9db;
+      font-size: 1.15rem;
+      font-weight: 950;
+      animation: renchanStepBurst 2.15s cubic-bezier(0.18, 0.92, 0.25, 1) forwards;
+    }
+    #screen-game { padding: 6px 10px 4px 10px; gap: 4px; justify-content: flex-start; overflow-y: auto; }
+    .speech-bubble-slot {
+      height: 36px; min-height: 36px; max-height: 36px;
+      display: flex; align-items: center; flex-shrink: 0; overflow: hidden;
+    }
+    .speech-bubble-row {
+      display: none; width: 100%; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 3px 8px; background: rgba(255, 252, 238, 0.97); color: #102023;
+      border: 1.5px solid #f1c40f; border-radius: 9px; height: 34px;
+      font-size: 0.82rem; font-weight: 900; line-height: 1.2;
+    }
+    .speech-bubble-text {
+      flex: 1; min-width: 0; white-space: normal; word-break: break-all;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .speech-hide-btn {
+      background: #162a2d; color: #f1c40f; border: 1px solid #f1c40f;
+      border-radius: 6px; padding: 3px 7px; font-size: 0.68rem; font-weight: 800;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .river-strip {
+      background: #091315; border: 1px solid #1e3b40; border-radius: 6px;
+      padding: 2px 6px; height: 39px; min-height: 39px; max-height: 39px;
+      display: flex; align-items: center; gap: 4px;
+      overflow-x: auto; scroll-behavior: auto; flex-shrink: 0;
+    }
+    .center-status-board {
+      background: #182e33; border: 2px solid #f1c40f; border-radius: 8px;
+      padding: 5px 8px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
+    }
+    .center-board-top {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; font-size: 0.72rem;
+    }
+    .cycle-stack-box {
+      display: flex; flex-direction: column; align-items: flex-start; justify-content: center; line-height: 1.25;
+    }
+    .board-right-stats {
+      display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
+      font-size: 0.7rem; color: #d5dbdb; font-weight: bold; line-height: 1.3;
+    }
+    .center-board-3col {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px;
+    }
+    .seat-info-box {
+      border-radius: 6px; padding: 4px 6px; display: flex; flex-direction: column; justify-content: center; gap: 1px;
+      font-size: 0.73rem; line-height: 1.25;
+    }
+    .seat-top-line {
+      display: flex; justify-content: space-between; align-items: center; gap: 4px;
+      white-space: nowrap; overflow: hidden;
+    }
+    .seat-name-span {
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .dora-center-box {
+      background: #0d1c20; border: 1px solid #2b4f57; border-radius: 6px;
+      padding: 3px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      min-width: 72px;
+    }
+    #board-timer-center-badge {
+      display: none; background: linear-gradient(180deg, #ff7675 0%, #c0392b 100%);
+      color: #fff; border: 2px solid #ffd43b; border-radius: 12px;
+      padding: 3px 11px; font-size: 1.06rem; font-weight: 950; font-variant-numeric: tabular-nums;
+      box-shadow: 0 0 12px rgba(255, 118, 117, 0.85); line-height: 1.15; text-align: center;
+      letter-spacing: 0.02em;
+    }
+    #board-timer-center-badge.paused {
+      background: linear-gradient(180deg, #f39c12 0%, #b9770e 100%);
+      border-color: #fff3b0;
+      box-shadow: 0 0 12px rgba(243, 156, 18, 0.85);
+    }
+    #player-hand-container {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+      height: 82px; min-height: 82px; align-items: end; padding-top: 6px; justify-items: center;
+    }
+    .hand-empty-slot {
+      width: 55px; height: 76px; border-radius: 7px;
+      border: 1px dashed rgba(241, 196, 15, 0.3); background: rgba(0, 0, 0, 0.22);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.64rem; font-weight: 800; color: rgba(241, 196, 15, 0.55);
+    }
+    #beginner-guide-box {
+      background: rgba(241, 196, 15, 0.14); border: 1px solid rgba(241, 196, 15, 0.45);
+      border-radius: 6px; padding: 1px 8px; font-size: 0.67rem; color: #ffeaa7;
+      font-weight: 700; height: 20px; min-height: 20px; line-height: 18px; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    #hand-status-msg {
+      font-size: 0.7rem; color: #d5e3e6; text-align: center; font-weight: bold;
+      height: 17px; line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #signal-bar {
+      display: flex; gap: 5px; overflow-x: auto; padding: 1px 0; height: 28px; min-height: 28px; flex-shrink: 0;
+    }
+    .signal-chip {
+      flex: 0 0 auto; background: #14282c; color: #b9d2d6; border: 1px solid #2e5961;
+      border-radius: 6px; padding: 3px 8px; font-size: 0.68rem; font-weight: 800; cursor: pointer;
+    }
+    .signal-chip.active { background: #f1c40f; color: #111; border-color: #fff0a8; }
+    #cutin-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.84);
+      z-index: 200; align-items: center; justify-content: center; padding: 16px; pointer-events: none;
+    }
+    .cutin-banner {
+      width: 100%; max-width: 364px; padding: 16px 18px; border-radius: 12px;
+      background: linear-gradient(135deg, #1b2f36 0%, #0d191d 100%);
+      border: 2px solid #f1c40f; color: #fff; text-align: center;
+      box-shadow: 0 0 26px rgba(241, 196, 15, 0.5);
+    }
+    .cutin-banner.entry-fadein { animation: logoFadeIn 2.1s ease-in-out forwards; }
+    .cutin-banner.basic-cutin {
+      background: linear-gradient(135deg, #16323a 0%, #0c1b20 100%);
+      border: 2px solid #5dade2;
+      box-shadow: 0 0 20px rgba(93, 173, 226, 0.45);
+    }
+    .cutin-banner.mid-cutin {
+      background: linear-gradient(135deg, #162447 0%, #1f4068 60%, #1b1b2f 100%);
+      border: 2.5px solid #38bdf8;
+      box-shadow: 0 0 26px rgba(56, 189, 248, 0.65);
+    }
+    .cutin-banner.yakuman-cutin {
+      background: linear-gradient(135deg, #6e0d12 0%, #2d0914 55%, #592607 100%);
+      border: 3px solid #ff9f1a;
+      box-shadow: 0 0 34px rgba(255, 159, 16, 0.85);
+      animation: ippatsuPulse 0.7s ease-out;
+    }
+    .cutin-banner.rare-card-cutin {
+      background: radial-gradient(circle at top, #3b0d24 0%, #140826 55%, #090b14 100%);
+      border: 3px solid #ffd43b;
+      outline: 2px solid #ff477e;
+      box-shadow: 0 0 40px rgba(255, 212, 59, 0.9), 0 0 65px rgba(255, 71, 126, 0.65);
+      animation: ippatsuPulse 0.72s ease-out;
+    }
+    .cutin-banner.ippatsu-cutin {
+      background: linear-gradient(135deg, #a80c0c 0%, #7a3b00 45%, #3d0404 100%);
+      border: 3.5px solid #ffd43b;
+      outline: 2px solid #ff3838;
+      box-shadow: 0 0 42px rgba(255, 212, 59, 1), 0 0 70px rgba(255, 56, 56, 0.92), inset 0 0 20px rgba(255, 243, 176, 0.65);
+      animation: ippatsuPulse 0.75s ease-out;
+      padding: 20px 18px;
+    }
+    .yaku-logo-title { font-size: 1.5rem; font-weight: 950; letter-spacing: 0.06em; text-shadow: 0 2px 10px rgba(0,0,0,0.85); }
+    .rare-font-shin { color: #ff85b3; font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; }
+    .rare-font-kushi { color: #ffd43b; font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
+    .rare-font-akb { color: #74c0fc; }
+    .rare-font-royal { color: #ffe066; }
+    .rare-font-dragon-black { color: #a5d8ff; }
+    .rare-font-dragon-red { color: #ffa8a8; }
+    .cutin-typo-stage { margin: 8px 0; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+    .nanasan-slot-row { display: inline-flex; gap: 8px; }
+    .nanasan-reel-char {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 38px; height: 42px; border-radius: 6px;
+      background: #0c181c; border: 2px solid #ffd43b; color: #ffd43b;
+      font-size: 1.25rem; font-weight: 950;
+    }
+    .nanasan-reel-char.stopped { background: #7f1d1d; color: #fff9db; border-color: #fff3b0; }
+    .stamp-mark-badge {
+      display: inline-block; padding: 6px 16px; border-radius: 8px;
+      font-size: 1.35rem; font-weight: 950; letter-spacing: 0.1em;
+      transform: scale(1.4); opacity: 0.2; transition: all 0.18s ease-out;
+    }
+    .stamp-mark-badge.black-jj { background: #111827; color: #ffd43b; border: 2.5px solid #ffd43b; }
+    .stamp-mark-badge.red-qq { background: #7f1d1d; color: #ffe3e3; border: 2.5px solid #ff6b6b; }
+    .stamp-mark-badge.stamped { transform: scale(1); opacity: 1; }
+    #res-details-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px;
+      text-align: left; font-size: 0.72rem; line-height: 1.4;
+    }
+    #rule-modal, #extra-modal {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.86);
+      z-index: 160; align-items: center; justify-content: center; padding: 12px;
+    }
+    .rule-modal-card {
+      width: 100%; max-width: 392px; max-height: 88dvh; background: #102327;
+      border: 2px solid #f1c40f; border-radius: 12px; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
+    }
+    #rule-category-panels {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+    }
+    .cat-select-btn {
+      padding: 6px 2px; border-radius: 6px; border: 1px solid #355f66; background: #162e33;
+      color: #dcebf0; font-size: 0.66rem; font-weight: 900; cursor: pointer;
+      text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cat-select-btn.active { background: #f1c40f; color: #111; border-color: #fff0a8; }
+    #rule-menu-bar {
+      display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px 0;
+    }
+    .yaku-tab-btn {
+      flex: 0 0 auto; padding: 5px 10px; border-radius: 6px; border: 1px solid #2e5961;
+      background: #0c191c; color: #c5dce0; font-size: 0.72rem; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+    }
+    .yaku-tab-btn.active { background: #2980b9; color: #fff; border-color: #85c1e9; }
+    #rule-sample-cards {
+      display: flex; flex-direction: row; justify-content: center; align-items: center;
+      gap: 6px; flex-wrap: nowrap; width: 100%; margin-top: 2px;
+    }
+    .friend-item-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      background: #0b181b; border: 1px solid #254850; border-radius: 6px; padding: 6px 8px; font-size: 0.72rem;
+    }
+  </style>
 </head>
 <body>
 <div id="game-wrapper">
   <div id="cutin-overlay"><div id="cutin-banner" class="cutin-banner"></div></div>
-  <div id="special-logo-banner"></div>
   <div id="renchan-step-banner"></div>
   <div id="cycle-slidein-banner">
     <div id="cycle-slide-main" class="cycle-slide-main">第1サイクル ♠場</div>
     <div id="cycle-slide-sub" class="cycle-slide-sub">配札完了・対局開始！</div>
   </div>
-
   <!-- 1. タイトル画面 -->
   <div id="screen-title" class="screen active">
     <div style="font-size: 0.96rem; color: #f1c40f; font-weight: 900; letter-spacing: 2px;">２人打ち</div>
@@ -464,7 +471,6 @@ html, body {
       <button id="btn-open-bubble-edit" class="btn-gold" style="height: 34px; font-size: 0.78rem; background: linear-gradient(180deg, #9b59b6 0%, #6c3483 100%); border-color: #d2b4de; color: #fff;">💬 吹き出し編集</button>
     </div>
   </div>
-
   <!-- 2. CPU対戦モード選択画面 -->
   <div id="screen-mode" class="screen">
     <h3 class="screen-header-title">CPU対戦モードを選択</h3>
@@ -486,7 +492,6 @@ html, body {
     </button>
     <button onclick="SoundEngine.playSE('select_card'); showTitle();" style="background: transparent; color: #bdc3c7; border: none; margin-top: 2px; cursor: pointer; font-size: 0.82rem;">＜ タイトルに戻る</button>
   </div>
-
   <!-- 3. 通信＆ルール部屋ロビー画面 -->
   <div id="screen-online" class="screen" style="justify-content: center; align-items: center; text-align: center; gap: 7px;">
     <h3 class="screen-header-title" style="color: #5dade2;">通信＆ルール部屋ロビー</h3>
@@ -532,7 +537,6 @@ html, body {
     <div id="online-status-msg" style="font-size: 0.71rem; color: #f9d423; min-height: 16px; font-weight: bold;"></div>
     <button onclick="SoundEngine.playSE('select_card'); showTitle();" style="background: transparent; color: #bdc3c7; border: none; cursor: pointer; font-size: 0.82rem;">＜ タイトルに戻る</button>
   </div>
-
   <!-- 4. 場所決めルーレット画面 -->
   <div id="screen-roulette" class="screen" style="justify-content: center; align-items: center; text-align: center; gap: 10px;">
     <h3 class="screen-header-title">場所決めルーレット（2択）</h3>
@@ -542,10 +546,9 @@ html, body {
     <button id="btn-cpu-spin" class="btn-gold" onclick="startCpuManualRoulette();" style="padding: 9px 20px; font-size: 0.9rem;">ルーレットスタート</button>
     <button id="btn-online-game-start" class="btn-gold" onclick="confirmOnlineGameStart();" style="display: none; padding: 9px 20px; font-size: 0.9rem;">🚀 ゲーム開始</button>
     <div id="roulette-wait-msg" style="display: none; font-size: 0.76rem; color: #5dade2; font-weight: bold;">ホストがゲームを開始するのを待っています...</div>
-    <button onclick="showModeSelect();" style="background: transparent; color: #bdc3c7; border: none; cursor: pointer; font-size: 0.82rem;">＜ モード選択に戻る</button>
+    <button onclick="showModeSelect();" style="background: transparent; color: #bdc3c7; border: none; cursor: pointer; font-size: 0.82rem;">＜ モード選択へ戻る</button>
   </div>
-
-  <!-- 5. メイン対戦画面 -->
+    <!-- 5. メイン対戦画面 -->
   <div id="screen-game" class="screen">
     <div style="display: flex; justify-content: space-between; align-items: center; padding: 3px 9px; background: #162a2d; border-radius: 5px; border: 1px solid #244348; flex-shrink: 0;">
       <span id="opponent-label" style="font-size: 0.76rem; color: #e74c3c; font-weight: bold;">相手手札</span>
@@ -611,7 +614,6 @@ html, body {
     </div>
     <div id="signal-bar"></div>
   </div>
-
   <!-- 6. リザルト画面 -->
   <div id="screen-result" class="screen" style="justify-content: center; align-items: center; text-align: center; gap: 6px;">
     <div id="res-streak-banner" style="min-height: 26px; font-weight: 900; display: flex; align-items: center; justify-content: center;"></div>
@@ -637,7 +639,6 @@ html, body {
       <button class="btn-gold" onclick="showTitle();" style="padding: 8px 14px; font-size: 0.82rem; background: #26383c; border-color: #4f737a; color: #ecf0f1;">終了する（タイトルへ）</button>
     </div>
   </div>
-
   <!-- 7. 役一覧＆マニュアルモーダル -->
   <div id="rule-modal">
     <div class="rule-modal-card">
@@ -663,7 +664,6 @@ html, body {
       </div>
     </div>
   </div>
-
   <!-- 8. ニックネーム・友達リスト＆吹き出しエディットモーダル -->
   <div id="extra-modal">
     <div class="rule-modal-card">
@@ -860,455 +860,16 @@ const SoundEngine = {
     }
   }
 };
-
-let activeCutinLocks = 0;
-let cutinSafetyTimer = null;
-
-function syncTimerPauseBadgeUI() {
-  const badge = document.getElementById('board-timer-center-badge');
-  if (!badge) return;
-  if (!gameState.isOnline) {
-    badge.style.display = 'none';
-    badge.classList.remove('paused');
-    return;
-  }
-  badge.style.display = 'inline-block';
-  const safeSec = Math.max(0, turnTimeLeft);
-  if (activeCutinLocks > 0) {
-    badge.innerText = `⏸ 演出中 ${safeSec}s`;
-    badge.classList.add('paused');
-  } else {
-    badge.innerText = `⏱ ${safeSec}s`;
-    badge.classList.remove('paused');
-  }
-}
-
-function resetCutinLossTimeLocks() {
-  activeCutinLocks = 0;
-  clearTimeout(cutinSafetyTimer);
-  cutinSafetyTimer = null;
-  const overlay = document.getElementById('cutin-overlay');
-  const special = document.getElementById('special-logo-banner');
-  if (overlay) overlay.style.display = 'none';
-  if (special) special.style.display = 'none';
-  syncTimerPauseBadgeUI();
-}
-
-function acquireCutinLossTimeLock(maxHoldMs = 4500) {
-  activeCutinLocks++;
-  syncTimerPauseBadgeUI();
-  clearTimeout(cutinSafetyTimer);
-  cutinSafetyTimer = setTimeout(() => {
-    resetCutinLossTimeLocks();
-  }, maxHoldMs);
-}
-
-function releaseCutinLossTimeLock() {
-  activeCutinLocks = Math.max(0, activeCutinLocks - 1);
-  if (activeCutinLocks === 0) {
-    clearTimeout(cutinSafetyTimer);
-    cutinSafetyTimer = null;
-  }
-  syncTimerPauseBadgeUI();
-}
-
-function playPreEntryFadeIn(mainTitle, subTitle, onComplete, isMasterOrShoushi = false) {
-  const banner = document.getElementById('special-logo-banner');
-  const overlay = document.getElementById('cutin-overlay');
-  const cutinBanner = document.getElementById('cutin-banner');
-  acquireCutinLossTimeLock(2600);
-  SoundEngine.playSE('reach_cutin');
-  if (isMasterOrShoushi && overlay && cutinBanner) {
-    cutinBanner.className = 'cutin-banner yakuman-cutin entry-fadein';
-    cutinBanner.innerHTML = `<div style="font-size:1.15rem; font-weight:950; color:#ffd43b;">${mainTitle}</div><div style="font-size:0.78rem; color:#fff; margin-top:4px;">${subTitle}</div>`;
-    overlay.style.display = 'flex';
-  } else if (banner) {
-    banner.style.animation = 'none';
-    void banner.offsetWidth;
-    banner.style.animation = 'logoFadeIn 2.1s ease-in-out forwards';
-    banner.innerHTML = `<div>${mainTitle}</div><div style="font-size:0.72rem; color:#fff; margin-top:2px;">${subTitle}</div>`;
-    banner.style.display = 'block';
-  }
-  setTimeout(() => {
-    if (overlay) overlay.style.display = 'none';
-    if (banner) banner.style.display = 'none';
-    releaseCutinLossTimeLock();
-    if (typeof onComplete === 'function') onComplete();
-  }, 2050);
-}
-
-function playCycleStartSlideInAndDealSE(onComplete) {
-  const banner = document.getElementById('cycle-slidein-banner');
-  const mainEl = document.getElementById('cycle-slide-main');
-  const subEl = document.getElementById('cycle-slide-sub');
-  const isOrasu = (gameState.cycle >= 2);
-  const labelMain = isOrasu ? `オーラスサイクル ${gameState.fieldSuit}場` : `第${gameState.cycle}サイクル ${gameState.fieldSuit}場`;
-  const labelSub = gameState.mode === 'master'
-    ? `鬼レンチャレンジ（現在 ${gameState.streakCount}/10連チャン）`
-    : `ドラ${getDoraCountForCycle()}枚・裏ドラ${getDoraCountForCycle()}枚`;
-  acquireCutinLossTimeLock(2500);
-  SoundEngine.playSE('deal_shushu');
-  if (banner && mainEl && subEl) {
-    mainEl.innerText = labelMain;
-    subEl.innerText = labelSub;
-    banner.style.display = 'none';
-    banner.style.animation = 'none';
-    void banner.offsetWidth;
-    banner.style.animation = 'cycleSlideInBanner 2.2s cubic-bezier(0.18, 0.92, 0.25, 1) forwards';
-    banner.style.display = 'block';
-  }
-  setTimeout(() => {
-    if (banner) banner.style.display = 'none';
-    releaseCutinLossTimeLock();
-    if (typeof onComplete === 'function') onComplete();
-  }, 1900);
-}
-
-function showRenchanStepUpBanner(streak) {
-  const banner = document.getElementById('renchan-step-banner');
-  if (!banner) return;
-  const colorArr = ['#f1c40f', '#ff9f1a', '#ff5e57', '#ff2e63'];
-  const c = colorArr[(streak - 2) % colorArr.length];
-  banner.style.background = 'linear-gradient(135deg, rgba(45, 10, 12, 0.96), rgba(140, 32, 12, 0.96))';
-  banner.style.border = `2.5px solid ${c}`;
-  banner.style.color = c;
-  banner.style.boxShadow = `0 0 28px ${c}`;
-  banner.innerHTML = `<div style="font-size:1.15rem; font-weight:950;">🔥 ${streak}連チャン突破！ 🔥</div>`;
-  banner.style.animation = 'none';
-  void banner.offsetWidth;
-  banner.style.animation = 'renchanStepBurst 2.15s cubic-bezier(0.18, 0.92, 0.25, 1) forwards';
-  banner.style.display = 'block';
-  setTimeout(() => {
-    banner.style.display = 'none';
-  }, 2100);
-}
-
-function triggerInfoCutinBanner(title, sub, seName = 'reach_cutin') {
-  const overlay = document.getElementById('cutin-overlay');
-  const banner = document.getElementById('cutin-banner');
-  if (!overlay || !banner) return;
-  acquireCutinLossTimeLock(2300);
-  SoundEngine.playSE(seName);
-  banner.className = 'cutin-banner basic-cutin entry-fadein';
-  banner.innerHTML = `<div style="font-size:1.12rem; font-weight:950; color:#ffd43b;">${title}</div><div style="font-size:0.78rem; color:#e0f7fa; margin-top:4px;">${sub}</div>`;
-  overlay.style.display = 'flex';
-  setTimeout(() => {
-    overlay.style.display = 'none';
-    releaseCutinLossTimeLock();
-  }, 1850);
-}
-
-function triggerWinCutinExclusive(winType, yaku, effectiveScore, flags, onDone) {
-  const overlay = document.getElementById('cutin-overlay');
-  const banner = document.getElementById('cutin-banner');
-  const specialLogo = document.getElementById('special-logo-banner');
-  const isSpecialRare = ['七三元', 'ブラックジャック', 'レッドクイーン', '黒龍', '赤龍', '酷使苦情', 'シン・AKB48', 'AKB48', '5カード', '天地人和'].includes(yaku.name);
-  const holdMs = (flags.isIppatsu || isSpecialRare || yaku.catId >= 4) ? 2450 : 2050;
-  acquireCutinLossTimeLock(holdMs + 600);
-
-  if (flags.isIppatsu) {
-    SoundEngine.playSE('ippatsu_shout');
-  } else if (yaku.catId >= 4 || yaku.catId === 5) {
-    SoundEngine.playSE('win_yakuman');
-  } else if (yaku.catId === 3) {
-    SoundEngine.playSE('win_mid');
-  } else {
-    SoundEngine.playSE('win_basic');
-  }
-
-  let bannerClass = 'cutin-banner entry-fadein ';
-  if (flags.isIppatsu) bannerClass += 'ippatsu-cutin';
-  else if (isSpecialRare) bannerClass += 'rare-card-cutin';
-  else if (yaku.catId >= 4) bannerClass += 'yakuman-cutin';
-  else if (yaku.catId === 3) bannerClass += 'mid-cutin';
-  else bannerClass += 'basic-cutin';
-
-  const badgeParts = [];
-  if (flags.isTenchi) badgeParts.push('天地人和');
-  if (flags.isDoubleReach) badgeParts.push('Wリーチ');
-  if (flags.isIppatsu) badgeParts.push('⚡ 一発！');
-  if (flags.isHaitei) badgeParts.push('海底');
-
-  if (banner && overlay) {
-    banner.className = bannerClass;
-    banner.innerHTML = `
-      <div style="font-size:0.74rem; color:#ffd43b; font-weight:900;">${winType}和了 ${badgeParts.join(' / ')}</div>
-      <div id="cutin-yaku-title-slot" style="font-size:1.38rem; font-weight:950; color:#fff; margin:4px 0;">${yaku.name}</div>
-      <div style="font-size:0.95rem; color:#ffeaa7; font-weight:900;">基本 ${yaku.score}点（補正後 ${effectiveScore}点）</div>
-    `;
-    overlay.style.display = 'flex';
-  }
-
-  if (yaku.name === '七三元') {
-    const slot = document.getElementById('cutin-yaku-title-slot');
-    if (slot) {
-      slot.innerText = '7 - 7 - 7';
-      setTimeout(() => { if (slot) slot.innerText = '七 - 7 - 7'; }, 420);
-      setTimeout(() => { if (slot) slot.innerText = '七 - 三 - 7'; }, 840);
-      setTimeout(() => { if (slot) slot.innerText = '七三元'; }, 1260);
-    }
-  } else if (yaku.name === 'ブラックジャック' || yaku.name === 'レッドクイーン') {
-    if (specialLogo) {
-      specialLogo.innerText = yaku.name === 'ブラックジャック' ? '♠♣ 黒JJ 刻印！' : '♥♦ 赤QQ 刻印！';
-      specialLogo.style.animation = 'none';
-      void specialLogo.offsetWidth;
-      specialLogo.style.animation = 'ippatsuPulse 0.65s ease-out forwards';
-      specialLogo.style.display = 'block';
-    }
-  } else if (yaku.catId >= 3 || flags.isIppatsu || flags.isTenchi) {
-    if (specialLogo) {
-      specialLogo.innerText = flags.isIppatsu ? '⚡ 一発炸裂！ ⚡' : `✦ ${yaku.name} ✦`;
-      specialLogo.style.animation = 'none';
-      void specialLogo.offsetWidth;
-      specialLogo.style.animation = 'logoFadeIn 2.0s ease-in-out forwards';
-      specialLogo.style.display = 'block';
-    }
-  }
-
-  setTimeout(() => {
-    if (overlay) overlay.style.display = 'none';
-    if (specialLogo) specialLogo.style.display = 'none';
-    releaseCutinLossTimeLock();
-    if (typeof onDone === 'function') onDone();
-  }, holdMs);
-}
-
-function isStraight5(vals) {
-  if (!Array.isArray(vals) || vals.length !== 5) return false;
-  const s = [...vals].sort((a, b) => a - b);
-  for (let i = 1; i < 5; i++) {
-    if (s[i] !== s[i - 1] + 1) return false;
-  }
-  return true;
-}
-
-function getRankCounts(vals) {
-  const map = {};
-  vals.forEach(v => { map[v] = (map[v] || 0) + 1; });
-  return Object.values(map).sort((a, b) => b - a);
-}
-
-function expandWithJokers(normals, jokerCount, predicate5) {
-  if (jokerCount === 0) {
-    return predicate5(normals);
-  }
-  const suits = ['♠', '♥', '♦', '♣'];
-  const pool = [];
-  for (const s of suits) {
-    for (let v = 2; v <= 14; v++) {
-      pool.push({ suit: s, val: v, isJoker: false });
-    }
-  }
-  function backtrack(idx, chosen) {
-    if (chosen.length === jokerCount) {
-      return predicate5([...normals, ...chosen]);
-    }
-    for (let i = idx; i < pool.length; i++) {
-      chosen.push(pool[i]);
-      if (backtrack(i + 1, chosen)) return true;
-      chosen.pop();
-    }
-    return false;
-  }
-  return backtrack(0, []);
-}
-
-const YAKU_REGISTRY = [
-  { name: 'リーチ', catId: 1, catName: '状態役', catHeader: '【 状態役 】リーチ宣言（供託1pt・和了時+2pt）', score: 2, jokerType: 'forbidden', requireReach: false, desc: 'テンパイ時に宣言すると成立。1巡以内の和了で「一発（+1pt）」のチャンスが付与されます。', sample: [{ suit: '♠', val: 10 }, { suit: '♥', val: 10 }, { suit: '♦', val: 7 }, { suit: '♣', val: 8 }, { suit: '♠', val: 9 }] },
-  { name: 'ダブルリーチ', catId: 1, catName: '状態役', catHeader: '【 状態役 】ダブルリーチ（供託1pt・和了時+3pt）', score: 3, jokerType: 'forbidden', requireReach: false, desc: '自身の第1打牌時にリーチを宣言して成立。通常リーチより高打点（+3pt）となります。', sample: [{ suit: '♥', val: 14 }, { suit: '♦', val: 14 }, { suit: '♠', val: 11 }, { suit: '♣', val: 12 }, { suit: '♥', val: 13 }] },
-  { name: '一発', catId: 1, catName: '状態役', catHeader: '【 状態役 】一発（+1pt）', score: 1, jokerType: 'allowed', requireReach: false, desc: 'リーチ宣言後、自分の次の打牌（または相手打牌〜次ドロー）までの1巡以内に和了すると+1pt。', sample: [{ suit: '♣', val: 9 }, { suit: '♠', val: 9 }, { suit: '♥', val: 5 }, { suit: '♦', val: 6 }, { suit: '♣', val: 7 }] },
-  { name: '海底', catId: 1, catName: '状態役', catHeader: '【 状態役 】海底（+1pt）', score: 1, jokerType: 'allowed', requireReach: false, desc: '山札の最後の1枚をツモって和了すると+1pt。', sample: [{ suit: '♦', val: 12 }, { suit: '♠', val: 12 }, { suit: '♥', val: 12 }, { suit: '♣', val: 4 }, { suit: '♦', val: 4 }] },
-  { name: '親権', catId: 1, catName: '状態役', catHeader: '【 状態役 】親権（+1pt）', score: 1, jokerType: 'allowed', requireReach: false, desc: '親番の状態で和了すると+1pt。連チャンが継続します。', sample: [{ suit: '♠', val: 6 }, { suit: '♥', val: 6 }, { suit: '♦', val: 6 }, { suit: '♣', val: 10 }, { suit: '♠', val: 10 }] },
-
-  {
-    name: 'ワンペア', catId: 2, catName: '基本役', catHeader: '【 基本役（10点以下・JOKER不可） 】', score: 2, jokerType: 'forbidden', requireReach: false,
-    desc: '同じ数字のカードが2枚揃った5枚形（10点以下基本役のためJOKER使用不可）。',
-    sample: [{ suit: '♠', val: 8 }, { suit: '♥', val: 8 }, { suit: '♦', val: 3 }, { suit: '♣', val: 6 }, { suit: '♠', val: 11 }],
-    check: (c5, j, n, vals) => getRankCounts(vals)[0] === 2 && getRankCounts(vals)[1] === 1
-  },
-  {
-    name: 'ツーペア', catId: 2, catName: '基本役', catHeader: '【 基本役（10点以下・JOKER不可） 】', score: 4, jokerType: 'forbidden', requireReach: false,
-    desc: '同じ数字のペアが2組揃った形（JOKER使用不可）。',
-    sample: [{ suit: '♠', val: 9 }, { suit: '♣', val: 9 }, { suit: '♥', val: 5 }, { suit: '♦', val: 5 }, { suit: '♠', val: 13 }],
-    check: (c5, j, n, vals) => { const rc = getRankCounts(vals); return rc[0] === 2 && rc[1] === 2; }
-  },
-  {
-    name: 'スリーカード', catId: 2, catName: '基本役', catHeader: '【 基本役（10点以下・JOKER不可） 】', score: 6, jokerType: 'forbidden', requireReach: false,
-    desc: '同じ数字のカードが3枚揃った形（JOKER使用不可）。',
-    sample: [{ suit: '♥', val: 7 }, { suit: '♦', val: 7 }, { suit: '♣', val: 7 }, { suit: '♠', val: 2 }, { suit: '♥', val: 10 }],
-    check: (c5, j, n, vals) => { const rc = getRankCounts(vals); return rc[0] === 3 && rc[1] === 1; }
-  },
-  {
-    name: 'ストレート', catId: 2, catName: '基本役', catHeader: '【 基本役（10点以下・JOKER不可） 】', score: 8, jokerType: 'forbidden', requireReach: false,
-    desc: '5枚の数字が連続した並び（JOKER使用不可）。',
-    sample: [{ suit: '♠', val: 4 }, { suit: '♥', val: 5 }, { suit: '♦', val: 6 }, { suit: '♣', val: 7 }, { suit: '♠', val: 8 }],
-    check: (c5, j, n, vals) => isStraight5(vals)
-  },
-  {
-    name: 'フラッシュ', catId: 2, catName: '基本役', catHeader: '【 基本役（10点以下・JOKER不可） 】', score: 10, jokerType: 'forbidden', requireReach: false,
-    desc: '5枚すべてが同じスート（JOKER使用不可）。自スートなら+1ptボーナス。',
-    sample: [{ suit: '♠', val: 2 }, { suit: '♠', val: 6 }, { suit: '♠', val: 9 }, { suit: '♠', val: 11 }, { suit: '♠', val: 14 }],
-    check: (c5, j, n, vals, suits, uSuits) => uSuits.length === 1
-  },
-
-  {
-    name: 'フルハウス', catId: 3, catName: '中級役', catHeader: '【 中級役（11〜19点・JOKER使用時−2pt） 】', score: 12, jokerType: 'allowed', requireReach: false,
-    desc: 'スリーカード＋ワンペアの組み合わせ。',
-    sample: [{ suit: '♠', val: 10 }, { suit: '♥', val: 10 }, { suit: '♦', val: 10 }, { suit: '♣', val: 6 }, { suit: '♠', val: 6 }],
-    check: (c5, j, n) => expandWithJokers(n, j.length, all5 => {
-      const rc = getRankCounts(all5.map(x => x.val));
-      return rc[0] === 3 && rc[1] === 2;
-    })
-  },
-  {
-    name: 'ストレートフラッシュ', catId: 3, catName: '中級役', catHeader: '【 中級役（11〜19点・JOKER使用時−2pt） 】', score: 16, jokerType: 'allowed', requireReach: false,
-    desc: '同一スートで5枚の数字が連続した並び。',
-    sample: [{ suit: '♦', val: 5 }, { suit: '♦', val: 6 }, { suit: '♦', val: 7 }, { suit: '♦', val: 8 }, { suit: '♦', val: 9 }],
-    check: (c5, j, n) => expandWithJokers(n, j.length, all5 => {
-      const uS = new Set(all5.map(x => x.suit));
-      return uS.size === 1 && isStraight5(all5.map(x => x.val));
-    })
-  },
-  {
-    name: 'ツーペイコウ', catId: 3, catName: '中級役', catHeader: '【 中級役（11〜19点・JOKER使用時−2pt） 】', score: 15, jokerType: 'allowed', requireReach: false,
-    desc: 'JJQKK または QQKAA のペア構成（JOKER使用時−2pt）。',
-    sample: [{ suit: '♠', val: 11 }, { suit: '♥', val: 11 }, { suit: '♦', val: 12 }, { suit: '♣', val: 12 }, { suit: '♠', val: 13 }],
-    check: (c5, j, n) => expandWithJokers(n, j.length, all5 => {
-      const vSorted = all5.map(x => x.val).sort((a, b) => a - b).join(',');
-      return vSorted === '11,11,12,12,13' || vSorted === '12,12,13,13,14';
-    })
-  },
-  {
-    name: 'ブラックジャック', catId: 3, catName: '中級役', catHeader: '【 中級役（11〜19点・黒JJ刻印演出） 】', score: 18, jokerType: 'allowed', requireReach: false,
-    desc: '黒スート（♠・♣）の3連番（A跨ぎNG）を含む役。',
-    sample: [{ suit: '♠', val: 10 }, { suit: '♣', val: 11 }, { suit: '♠', val: 12 }, { suit: '♥', val: 5 }, { suit: '♦', val: 5 }],
-    check: (c5, j, n) => expandWithJokers(n, j.length, all5 => {
-      const blacks = all5.filter(x => x.suit === '♠' || x.suit === '♣').map(x => x.val).sort((a, b) => a - b);
-      const uB = [...new Set(blacks)];
-      for (let i = 0; i + 2 < uB.length; i++) {
-        if (uB[i + 1] === uB[i] + 1 && uB[i + 2] === uB[i] + 2) return true;
-      }
-      return false;
-    })
-  },
-  {
-    name: 'レッドクイーン', catId: 3, catName: '中級役', catHeader: '【 中級役（11〜19点・赤QQ刻印演出） 】', score: 18, jokerType: 'allowed', requireReach: false,
-    desc: '赤スート（♥・♦）の3連番（A跨ぎNG）を含む役。',
-    sample: [{ suit: '♥', val: 9 }, { suit: '♦', val: 10 }, { suit: '♥', val: 11 }, { suit: '♠', val: 14 }, { suit: '♣', val: 14 }],
-    check: (c5, j, n) => expandWithJokers(n, j.length, all5 => {
-      const reds = all5.filter(x => x.suit === '♥' || x.suit === '♦').map(x => x.val).sort((a, b) => a - b);
-      const uR = [...new Set(reds)];
-      for (let i = 0; i + 2 < uR.length; i++) {
-        if (uR[i + 1] === uR[i] + 1 && uR[i + 2] === uR[i] + 2) return true;
-      }
-      return false;
-    })
-  },
-  {
-    name: '七三元', catId: 3, catName: '中級役', catHeader: '【 中級役（11〜19点・777→七三元スロット演出） 】', score: 17, jokerType: 'allowed', requireReach: false,
-    desc: '7を核とした高打点中級役（777→七三元へ変化する専用演出）。',
-    sample: [{ suit: '♠', val: 7 }, { suit: '♥', val: 7 }, { suit: '♦', val: 7 }, { suit: '♣', val: 14 }, { suit: '♠', val: 14 }],
-    check: (c5, j, n) => expandWithJokers(n, j.length, all5 => all5.filter(x => x.val === 7).length >= 3)
-  },
-
-  {
-    name: '4カード', catId: 4, catName: '役満', catHeader: '【 役満（20〜30点・JOKER不可） 】', score: 20, jokerType: 'forbidden', requireReach: false,
-    desc: '同じ数字が4枚揃った役満（JOKER使用不可・JOKER含む場合は5カード扱い）。',
-    sample: [{ suit: '♠', val: 14 }, { suit: '♥', val: 14 }, { suit: '♦', val: 14 }, { suit: '♣', val: 14 }, { suit: '♠', val: 9 }],
-    check: (c5, j, n, vals) => getRankCounts(vals)[0] === 4
-  },
-  {
-    name: '黒龍', catId: 4, catName: '役満', catHeader: '【 役満（20〜30点） 】', score: 24, jokerType: 'allowed', requireReach: false,
-    desc: '♠と♣の黒スートのみで5連番を構成する役満。',
-    sample: [{ suit: '♠', val: 8 }, { suit: '♣', val: 9 }, { suit: '♠', val: 10 }, { suit: '♣', val: 11 }, { suit: '♠', val: 12 }],
-    check: (c5, j, n) => expandWithJokers(n, j.length, all5 =>
-      all5.every(x => x.suit === '♠' || x.suit === '♣') && isStraight5(all5.map(x => x.val))
-    )
-  },
-  {
-    name: '赤龍', catId: 4, catName: '役満', catHeader: '【 役満（20〜30点） 】', score: 24, jokerType: 'allowed', requireReach: false,
-    desc: '♥と♦の赤スートのみで5連番を構成する役満。',
-    sample: [{ suit: '♥', val: 8 }, { suit: '♦', val: 9 }, { suit: '♥', val: 10 }, { suit: '♦', val: 11 }, { suit: '♥', val: 12 }],
-    check: (c5, j, n) => expandWithJokers(n, j.length, all5 =>
-      all5.every(x => x.suit === '♥' || x.suit === '♦') && isStraight5(all5.map(x => x.val))
-    )
-  },
-  {
-    name: 'ロイヤルストレートフラッシュ', catId: 4, catName: '役満', catHeader: '【 役満（20〜30点） 】', score: 28, jokerType: 'allowed', requireReach: false,
-    desc: '同一スートで10・J・Q・K・Aの5枚を揃える最高峰のストレートフラッシュ。',
-    sample: [{ suit: '♠', val: 10 }, { suit: '♠', val: 11 }, { suit: '♠', val: 12 }, { suit: '♠', val: 13 }, { suit: '♠', val: 14 }],
-    check: (c5, j, n) => expandWithJokers(n, j.length, all5 => {
-      const uS = new Set(all5.map(x => x.suit));
-      const vSorted = all5.map(x => x.val).sort((a, b) => a - b).join(',');
-      return uS.size === 1 && vSorted === '10,11,12,13,14';
-    })
-  },
-  {
-    name: '天地人和', catId: 4, catName: '役満', catHeader: '【 役満（20〜30点） 】', score: 30, jokerType: 'allowed', requireReach: false,
-    desc: '第1巡目（turnCount === 0）に成立する超希少役満。',
-    sample: [{ suit: '♥', val: 14 }, { suit: '♦', val: 14 }, { suit: '♠', val: 14 }, { suit: '♣', val: 13 }, { suit: '♥', val: 13 }],
-    check: () => gameState.turnCount === 0
-  },
-
-  {
-    name: '5カード', catId: 5, catName: 'JOKER必須役', catHeader: '【 JOKER必須役（−2pt免除・河JOKERロン可） 】', score: 25, jokerType: 'required', requireReach: false,
-    desc: '同ランク4枚＋JOKERで5枚同ランクを完成させるJOKER必須役。',
-    sample: [{ suit: '♠', val: 14 }, { suit: '♥', val: 14 }, { suit: '♦', val: 14 }, { suit: '♣', val: 14 }, { isJoker: true }],
-    check: (c5, j, n) => j.length >= 1 && n.length >= 4 && getRankCounts(n.map(x => x.val))[0] === 4
-  },
-  {
-    name: 'AKB48', catId: 5, catName: 'JOKER必須役', catHeader: '【 JOKER必須役（−2pt免除・河JOKERロン可） 】', score: 22, jokerType: 'required', requireReach: false,
-    desc: 'A(14)・K(13)・4・8の4枚＋JOKERで構成するJOKER必須役。',
-    sample: [{ suit: '♠', val: 14 }, { suit: '♥', val: 13 }, { suit: '♦', val: 4 }, { suit: '♣', val: 8 }, { isJoker: true }],
-    check: (c5, j, n) => {
-      if (j.length < 1 || n.length !== 4) return false;
-      const vSet = new Set(n.map(x => x.val));
-      return vSet.size === 4 && [14, 13, 4, 8].every(v => vSet.has(v));
-    }
-  },
-  {
-    name: 'シン・AKB48', catId: 5, catName: 'JOKER必須役', catHeader: '【 JOKER必須役（−2pt免除・河JOKERロン可） 】', score: 26, jokerType: 'required', requireReach: false,
-    desc: '♥のA・K・4・8＋JOKERで完成するJOKER必須役。',
-    sample: [{ suit: '♥', val: 14 }, { suit: '♥', val: 13 }, { suit: '♥', val: 4 }, { suit: '♥', val: 8 }, { isJoker: true }],
-    check: (c5, j, n) => {
-      if (j.length < 1 || n.length !== 4) return false;
-      if (!n.every(x => x.suit === '♥')) return false;
-      const vSet = new Set(n.map(x => x.val));
-      return vSet.size === 4 && [14, 13, 4, 8].every(v => vSet.has(v));
-    }
-  },
-  {
-    name: '酷使苦情', catId: 5, catName: 'JOKER必須役', catHeader: '【 JOKER必須役（−2pt免除・河JOKERロン可） 】', score: 24, jokerType: 'required', requireReach: false,
-    desc: '5・9・4・9＋JOKERかつ4スートコンプリートで成立するJOKER必須役。',
-    sample: [{ suit: '♠', val: 5 }, { suit: '♥', val: 9 }, { suit: '♦', val: 4 }, { suit: '♣', val: 9 }, { isJoker: true }],
-    check: (c5, j, n, vals, suits, uSuits) => {
-      if (j.length < 1 || n.length !== 4 || uSuits.length < 4) return false;
-      const vSorted = [...vals].sort((a, b) => a - b).join(',');
-      return vSorted === '4,5,9,9';
-    }
-  }
-];
-
-function formatRawPt(val) {
-  const n = Number(val) || 0;
-  return n < 0 ? `−${Math.abs(n)}pt` : `${n}pt`;
-}
-
-function formatSignedPt(val) {
-  const n = Number(val) || 0;
-  if (n > 0) return `+${n} pt`;
-  if (n < 0) return `−${Math.abs(n)} pt`;
-  return `0 pt`;
-}
-
+</script>
+<script>
 const gameState = {
   mode: 'beginner',
   isOnline: false,
   isRoomSingle: false,
   roomRule: 'shoushi',
   isHost: false,
-  roomId: null,
-  spadePlayer: 'プレイヤー',
+  roomId: '',
+  spadePlayer: 'YOU',
   heartPlayer: '相手',
   cycle: 1,
   fieldSuit: '♠',
@@ -1342,11 +903,1331 @@ const gameState = {
   cpuIsReach: false,
   isColdWinTriggered: false,
   endedByHeartParentFlow: false,
+  pendingRonCard: null,
   masterFailedReason: '',
   isGameOver: false,
-  pendingRonCard: null,
   isCpuActing: false
 };
+
+let activeCutinLocks = 0;
+const cutinTimers = [];
+
+function resetCutinLossTimeLocks() {
+  activeCutinLocks = 0;
+  while (cutinTimers.length > 0) {
+    const id = cutinTimers.pop();
+    clearTimeout(id);
+  }
+  const ov = document.getElementById('cutin-overlay');
+  if (ov) ov.style.display = 'none';
+  syncTimerPauseBadgeUI();
+}
+
+function syncTimerPauseBadgeUI() {
+  const badge = document.getElementById('board-timer-center-badge');
+  if (!badge) return;
+  if (!gameState.isOnline) {
+    badge.style.display = 'none';
+    badge.classList.remove('paused');
+    return;
+  }
+  badge.style.display = 'inline-block';
+  const isPaused = activeCutinLocks > 0;
+  badge.classList.toggle('paused', isPaused);
+  badge.innerText = isPaused ? `⏸ ${Math.max(0, turnTimeLeft)}s` : `⏱ ${Math.max(0, turnTimeLeft)}s`;
+}
+
+function playPreEntryFadeIn(titleText, subText, onDone, isSpecial = false) {
+  const overlay = document.getElementById('cutin-overlay');
+  const banner = document.getElementById('cutin-banner');
+  if (!overlay || !banner) {
+    if (onDone) onDone();
+    return;
+  }
+  activeCutinLocks++;
+  syncTimerPauseBadgeUI();
+  banner.className = 'cutin-banner entry-fadein' + (isSpecial ? ' yakuman-cutin' : '');
+  banner.innerHTML = `
+    <div style="font-size:0.72rem; color:#ffd43b; font-weight:900; letter-spacing:0.12em;">ENTRY / 入室演出</div>
+    <div style="font-size:1.38rem; font-weight:950; color:#fff; margin:6px 0;">${titleText}</div>
+    <div style="font-size:0.76rem; color:#ffeaa7; font-weight:800;">${subText || ''}</div>
+  `;
+  overlay.style.display = 'flex';
+  const t = setTimeout(() => {
+    overlay.style.display = 'none';
+    activeCutinLocks = Math.max(0, activeCutinLocks - 1);
+    syncTimerPauseBadgeUI();
+    if (onDone) onDone();
+  }, 2100);
+  cutinTimers.push(t);
+}
+
+function playCycleStartSlideInAndDealSE(onDone) {
+  const banner = document.getElementById('cycle-slidein-banner');
+  const mainEl = document.getElementById('cycle-slide-main');
+  const subEl = document.getElementById('cycle-slide-sub');
+  const isOrasu = gameState.cycle >= 2;
+  const label = isOrasu ? `オーラスサイクル ${gameState.fieldSuit}場` : `第${gameState.cycle}サイクル ${gameState.fieldSuit}場`;
+  const doraNum = getDoraCountForCycle();
+  if (banner && mainEl && subEl) {
+    activeCutinLocks++;
+    syncTimerPauseBadgeUI();
+    mainEl.innerText = label;
+    subEl.innerText = `表ドラ${doraNum}枚・裏ドラ${doraNum}枚 / 配札開始！`;
+    banner.style.display = 'block';
+    banner.style.animation = 'none';
+    void banner.offsetWidth;
+    banner.style.animation = 'cycleSlideInBanner 2.2s cubic-bezier(0.18, 0.92, 0.25, 1) forwards';
+    const t1 = setTimeout(() => {
+      SoundEngine.playSE('deal_shushu');
+    }, 220);
+    const t2 = setTimeout(() => {
+      banner.style.display = 'none';
+      activeCutinLocks = Math.max(0, activeCutinLocks - 1);
+      syncTimerPauseBadgeUI();
+      if (onDone) onDone();
+    }, 2200);
+    cutinTimers.push(t1, t2);
+  } else {
+    SoundEngine.playSE('deal_shushu');
+    if (onDone) onDone();
+  }
+}
+
+function showRenchanStepUpBanner(streak) {
+  const banner = document.getElementById('renchan-step-banner');
+  if (!banner) return;
+  banner.innerText = `🔥 👑 ${streak}連チャン突破！ 👑 🔥`;
+  banner.style.display = 'block';
+  banner.style.animation = 'none';
+  void banner.offsetWidth;
+  banner.style.animation = 'renchanStepBurst 2.15s cubic-bezier(0.18, 0.92, 0.25, 1) forwards';
+  const t = setTimeout(() => {
+    banner.style.display = 'none';
+  }, 2150);
+  cutinTimers.push(t);
+}
+
+function triggerInfoCutinBanner(title, sub, seName = 'reach_cutin') {
+  const overlay = document.getElementById('cutin-overlay');
+  const banner = document.getElementById('cutin-banner');
+  if (!overlay || !banner) return;
+  activeCutinLocks++;
+  syncTimerPauseBadgeUI();
+  SoundEngine.playSE(seName);
+  banner.className = 'cutin-banner ' + (seName === 'ippatsu_shout' ? 'ippatsu-cutin' : 'mid-cutin');
+  banner.innerHTML = `
+    <div style="font-size:1.25rem; font-weight:950; color:#fff;">${title}</div>
+    <div style="font-size:0.78rem; color:#ffeaa7; font-weight:800; margin-top:4px;">${sub}</div>
+  `;
+  overlay.style.display = 'flex';
+  const t = setTimeout(() => {
+    overlay.style.display = 'none';
+    activeCutinLocks = Math.max(0, activeCutinLocks - 1);
+    syncTimerPauseBadgeUI();
+  }, 1600);
+  cutinTimers.push(t);
+}
+
+function triggerWinCutinExclusive(winType, yaku, points, meta, onDone) {
+  const overlay = document.getElementById('cutin-overlay');
+  const banner = document.getElementById('cutin-banner');
+  if (!overlay || !banner) {
+    if (onDone) onDone();
+    return;
+  }
+  activeCutinLocks++;
+  syncTimerPauseBadgeUI();
+  const isPlayerWin = meta && meta.winner === 'player';
+  const isRare = Boolean(yaku && yaku.isRare);
+  if (isPlayerWin) {
+    if (meta.isIppatsu || meta.isDoubleReach) {
+      SoundEngine.playSE('ippatsu_shout');
+      const tSe = setTimeout(() => {
+        SoundEngine.playSE(isRare ? 'win_rare' : (yaku.catId >= 4 ? 'win_yakuman' : (yaku.catId === 3 ? 'win_mid' : 'win_basic')));
+      }, 420);
+      cutinTimers.push(tSe);
+    } else {
+      SoundEngine.playSE(isRare ? 'win_rare' : (yaku.catId >= 4 ? 'win_yakuman' : (yaku.catId === 3 ? 'win_mid' : 'win_basic')));
+    }
+  }
+  const styleClass = isRare
+    ? 'rare-card-cutin'
+    : (yaku.catId >= 4 ? 'yakuman-cutin' : (yaku.catId === 3 ? 'mid-cutin' : 'basic-cutin'));
+  banner.className = 'cutin-banner ' + styleClass;
+  const displayName = meta && meta.isTenchi ? `天地人和・${yaku.name}` : yaku.name;
+  banner.innerHTML = `
+    <div style="font-size:0.74rem; color:#ffd43b; font-weight:900;">${isPlayerWin ? 'YOU' : '相手'} ${winType}和了！</div>
+    <div class="yaku-logo-title" style="margin:6px 0;">${displayName}！</div>
+    <div style="font-size:0.84rem; color:#fff3b0; font-weight:900;">${points}pt</div>
+  `;
+  overlay.style.display = 'flex';
+  const dur = isRare || yaku.catId >= 4 ? 2200 : 1800;
+  const t = setTimeout(() => {
+    overlay.style.display = 'none';
+    activeCutinLocks = Math.max(0, activeCutinLocks - 1);
+    syncTimerPauseBadgeUI();
+    if (onDone) onDone();
+  }, dur);
+  cutinTimers.push(t);
+}
+
+/* ==========================================================================
+   全役共通オールマイティ判定ヘルパー（ブラックジャック／レッドクイーン等も全構成牌でJOKER有効）
+   ========================================================================== */
+const BLACK_SUITS = new Set(['♠', '♣']);
+const RED_SUITS = new Set(['♥', '♦']);
+const PICTURE_VALS = new Set([11, 12, 13, 14]); // J=11, Q=12, K=13, A=14
+// 連番開始値: 1 = A-2-3(-4-5), 2..10 = 通常連番, 12 = Q-K-A / (10-J-)Q-K-A（※K-A-2のようなA跨ぎは除外）
+const SEQ3_STARTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
+const SEQ5_STARTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+function seq3Ranks(start) {
+  if (start === 1) return [14, 2, 3];
+  if (start === 12) return [12, 13, 14];
+  return [start, start + 1, start + 2];
+}
+
+function seq5Ranks(start) {
+  if (start === 1) return [14, 2, 3, 4, 5];
+  return [start, start + 1, start + 2, start + 3, start + 4];
+}
+
+function countByVal(cards) {
+  const m = new Map();
+  for (const c of cards) {
+    m.set(c.val, (m.get(c.val) || 0) + 1);
+  }
+  return m;
+}
+
+// 任意の5枚（JOKERを含む場合もJOKERを任意の[suit, val]に割り当てて全探索）
+function hasMatchingAssignment5(cards5, predicateOn5) {
+  const jokers = cards5.filter(c => c.isJoker);
+  const normals = cards5.filter(c => !c.isJoker);
+  if (jokers.length === 0) {
+    return predicateOn5(normals);
+  }
+  const allSuits = ['♠', '♥', '♦', '♣'];
+  const allVals = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+  const pool = [];
+  for (const s of allSuits) {
+    for (const v of allVals) pool.push({ suit: s, val: v, isJoker: false, isWild: true });
+  }
+  function dfs(idx, assigned) {
+    if (assigned.length === 5) return predicateOn5(assigned);
+    if (idx >= jokers.length) return predicateOn5([...normals, ...assigned]);
+    for (const cand of pool) {
+      assigned.push(cand);
+      if (dfs(idx + 1, assigned)) return true;
+      assigned.pop();
+    }
+    return false;
+  }
+  return dfs(0, []);
+}
+
+// 5枚がワンペア(2)＋スリーカード(3)に分解できるか（ペアと3枚の数字は異なる）
+function parseFullHouse5(cards5) {
+  const counts = countByVal(cards5);
+  let threeVal = null;
+  let pairVal = null;
+  for (const [v, cnt] of counts.entries()) {
+    if (cnt === 3 && threeVal === null) threeVal = v;
+    else if (cnt === 2 && pairVal === null) pairVal = v;
+  }
+  if (threeVal !== null && pairVal !== null && threeVal !== pairVal) {
+    return { threeVal, pairVal };
+  }
+  return null;
+}
+
+// ブラックジャック（12点）：黒J(val=11)のワンペア ＋ 黒スート(♠・♣混合可)の3連番（A跨ぎNG）。JOKERはペア・3連番どこでも代替可。
+function checkBlackJack5(cards5) {
+  return hasMatchingAssignment5(cards5, (resolved) => {
+    if (resolved.length !== 5) return false;
+    // 5枚から黒J(val=11, BLACK_SUITS)2枚と残り3枚の黒スート3連番に分割可能か
+    const blackJIndices = [];
+    resolved.forEach((c, i) => {
+      if (c.val === 11 && BLACK_SUITS.has(c.suit)) blackJIndices.push(i);
+    });
+    if (blackJIndices.length < 2) return false;
+    for (let a = 0; a < blackJIndices.length; a++) {
+      for (let b = a + 1; b < blackJIndices.length; b++) {
+        const i1 = blackJIndices[a];
+        const i2 = blackJIndices[b];
+        const rem3 = resolved.filter((_, idx) => idx !== i1 && idx !== i2);
+        if (!rem3.every(c => BLACK_SUITS.has(c.suit))) continue;
+        const rVals = rem3.map(c => c.val).sort((x, y) => x - y);
+        for (const st of SEQ3_STARTS) {
+          const target = [...seq3Ranks(st)].sort((x, y) => x - y);
+          if (rVals[0] === target[0] && rVals[1] === target[1] && rVals[2] === target[2]) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  });
+}
+
+// レッドクイーン（12点）：赤Q(val=12)のワンペア ＋ 赤スート(♥・♦混合可)の3連番（A跨ぎNG）。JOKERはペア・3連番どこでも代替可。
+function checkRedQueen5(cards5) {
+  return hasMatchingAssignment5(cards5, (resolved) => {
+    if (resolved.length !== 5) return false;
+    const redQIndices = [];
+    resolved.forEach((c, i) => {
+      if (c.val === 12 && RED_SUITS.has(c.suit)) redQIndices.push(i);
+    });
+    if (redQIndices.length < 2) return false;
+    for (let a = 0; a < redQIndices.length; a++) {
+      for (let b = a + 1; b < redQIndices.length; b++) {
+        const i1 = redQIndices[a];
+        const i2 = redQIndices[b];
+        const rem3 = resolved.filter((_, idx) => idx !== i1 && idx !== i2);
+        if (!rem3.every(c => RED_SUITS.has(c.suit))) continue;
+        const rVals = rem3.map(c => c.val).sort((x, y) => x - y);
+        for (const st of SEQ3_STARTS) {
+          const target = [...seq3Ranks(st)].sort((x, y) => x - y);
+          if (rVals[0] === target[0] && rVals[1] === target[1] && rVals[2] === target[2]) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  });
+}
+
+const YAKU_REGISTRY = [
+  // catId: 1 状態役
+  {
+    name: '天地人和', score: 5, catId: 1, catName: '状態役', catHeader: '【状態役・初手特例（+5pt）】',
+    jokerType: 'allowed', requireReach: false, isRare: true,
+    desc: '初手5枚完成時点（turnCount === 0）でベース役が成立している場合に +5pt を加算します。ワンペア等の単体では不成立です。',
+    sample: [
+      { suit: '♠', val: 10, isJoker: false }, { suit: '♠', val: 11, isJoker: false },
+      { suit: '♠', val: 12, isJoker: false }, { suit: '♠', val: 13, isJoker: false }, { suit: '♠', val: 14, isJoker: false }
+    ],
+    check: () => false
+  },
+  {
+    name: 'リーチ', score: 2, catId: 1, catName: '状態役', catHeader: '【状態役・宣言役（+2pt）】',
+    jokerType: 'forbidden', requireReach: false, isRare: false,
+    desc: 'テンパイ宣言と打牌で成立（供託1pt）。基本役（10点以下）の和了に必須です。',
+    sample: [], check: () => false
+  },
+  {
+    name: 'ダブルリーチ', score: 3, catId: 1, catName: '状態役', catHeader: '【状態役・宣言役（+3pt）】',
+    jokerType: 'forbidden', requireReach: false, isRare: false,
+    desc: '第1打牌（0巡目）でのリーチ宣言で成立（供託1pt、通常リーチ+2ptと非重複）。',
+    sample: [], check: () => false
+  },
+  {
+    name: '一発', score: 1, catId: 1, catName: '状態役', catHeader: '【状態役・チャンス役（+1pt）】',
+    jokerType: 'forbidden', requireReach: false, isRare: false,
+    desc: 'リーチ宣言後、相手の打牌または自身の次のツモの1巡以内に和了すると +1pt。',
+    sample: [], check: () => false
+  },
+  {
+    name: '海底', score: 1, catId: 1, catName: '状態役', catHeader: '【状態役・最終牌役（+1pt）】',
+    jokerType: 'forbidden', requireReach: false, isRare: false,
+    desc: '山札最後の牌をツモって和了すると +1pt。',
+    sample: [], check: () => false
+  },
+  {
+    name: '親権', score: 1, catId: 1, catName: '状態役', catHeader: '【状態役・親番加点（+1pt）】',
+    jokerType: 'forbidden', requireReach: false, isRare: false,
+    desc: '親番での和了時に毎回 +1pt 加算されます。',
+    sample: [], check: () => false
+  },
+
+  // catId: 2 基本役（10点以下・JOKER不可・原則要リーチ）
+  {
+    name: 'ストレート', score: 4, catId: 2, catName: '基本役', catHeader: '【基本役・4点・JOKER不可・要リーチ】',
+    jokerType: 'forbidden', requireReach: true, isRare: false,
+    desc: '絵札（J,Q,K,A）が1枚以上絡む5枚連番（A始点・終点可、A跨ぎNG、混色可）。',
+    sample: [
+      { suit: '♠', val: 7, isJoker: false }, { suit: '♥', val: 8, isJoker: false },
+      { suit: '♦', val: 9, isJoker: false }, { suit: '♣', val: 10, isJoker: false }, { suit: '♠', val: 11, isJoker: false }
+    ],
+    check: (_c5, _j, normals) => {
+      if (normals.length !== 5) return false;
+      if (!normals.some(c => PICTURE_VALS.has(c.val))) return false;
+      const sorted = normals.map(c => c.val).sort((a, b) => a - b);
+      for (const st of SEQ5_STARTS) {
+        const t = [...seq5Ranks(st)].sort((a, b) => a - b);
+        if (t.every((v, i) => v === sorted[i])) return true;
+      }
+      return false;
+    }
+  },
+  {
+    name: 'フラッシュ', score: 5, catId: 2, catName: '基本役', catHeader: '【基本役・5点・JOKER不可・要リーチ】',
+    jokerType: 'forbidden', requireReach: true, isRare: false,
+    desc: '同一スート5枚のうち絵札（J,Q,K,A）が2枚以上絡む形（自スートなら+1ptボーナス）。',
+    sample: [
+      { suit: '♠', val: 2, isJoker: false }, { suit: '♠', val: 5, isJoker: false },
+      { suit: '♠', val: 9, isJoker: false }, { suit: '♠', val: 11, isJoker: false }, { suit: '♠', val: 14, isJoker: false }
+    ],
+    check: (_c5, _j, normals, _v, _s, uniqueSuits) => {
+      if (normals.length !== 5 || uniqueSuits.length !== 1) return false;
+      return normals.filter(c => PICTURE_VALS.has(c.val)).length >= 2;
+    }
+  },
+  {
+    name: 'フルハウス', score: 6, catId: 2, catName: '基本役', catHeader: '【基本役・6点・JOKER不可・要リーチ】',
+    jokerType: 'forbidden', requireReach: true, isRare: false,
+    desc: 'ワンペア＋スリーカードのうち、少なくとも片方が絵札（両方絵札はトイハウス）。',
+    sample: [
+      { suit: '♠', val: 11, isJoker: false }, { suit: '♥', val: 11, isJoker: false }, { suit: '♦', val: 11, isJoker: false },
+      { suit: '♠', val: 6, isJoker: false }, { suit: '♣', val: 6, isJoker: false }
+    ],
+    check: (c5) => {
+      const fh = parseFullHouse5(c5);
+      if (!fh) return false;
+      const bothPic = PICTURE_VALS.has(fh.threeVal) && PICTURE_VALS.has(fh.pairVal);
+      if (bothPic) return false;
+      return PICTURE_VALS.has(fh.threeVal) || PICTURE_VALS.has(fh.pairVal);
+    }
+  },
+  {
+    name: 'ニューハウス', score: 7, catId: 2, catName: '基本役', catHeader: '【基本役・7点・JOKER不可・要リーチ】',
+    jokerType: 'forbidden', requireReach: true, isRare: false,
+    desc: '任意のワンペア＋同一スートの3連番（ジュンツ）。同色混合の3連番は対象外です。',
+    sample: [
+      { suit: '♥', val: 8, isJoker: false }, { suit: '♣', val: 8, isJoker: false },
+      { suit: '♦', val: 4, isJoker: false }, { suit: '♦', val: 5, isJoker: false }, { suit: '♦', val: 6, isJoker: false }
+    ],
+    check: (c5) => {
+      for (let i = 0; i < 5; i++) {
+        for (let j = i + 1; j < 5; j++) {
+          if (c5[i].val !== c5[j].val) continue;
+          const rem3 = c5.filter((_, idx) => idx !== i && idx !== j);
+          if (rem3[0].suit === rem3[1].suit && rem3[1].suit === rem3[2].suit) {
+            const s3 = rem3.map(x => x.val).sort((a, b) => a - b);
+            for (const st of SEQ3_STARTS) {
+              const t = [...seq3Ranks(st)].sort((a, b) => a - b);
+              if (t[0] === s3[0] && t[1] === s3[1] && t[2] === s3[2]) return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+  },
+  {
+    name: 'ロイヤルストレート', score: 8, catId: 2, catName: '基本役', catHeader: '【基本役・8点・JOKER不可・要リーチ】',
+    jokerType: 'forbidden', requireReach: true, isRare: false,
+    desc: '10・J・Q・K・Aの5枚（スート混色可）。同一スートならストレートフラッシュ/ロイヤルSFへ。',
+    sample: [
+      { suit: '♠', val: 10, isJoker: false }, { suit: '♥', val: 11, isJoker: false },
+      { suit: '♦', val: 12, isJoker: false }, { suit: '♣', val: 13, isJoker: false }, { suit: '♠', val: 14, isJoker: false }
+    ],
+    check: (_c5, _j, normals) => {
+      if (normals.length !== 5) return false;
+      const sorted = normals.map(c => c.val).sort((a, b) => a - b);
+      return sorted[0] === 10 && sorted[1] === 11 && sorted[2] === 12 && sorted[3] === 13 && sorted[4] === 14;
+    }
+  },
+
+  // catId: 3 中級役（11〜19点・JOKER使用可＝−2pt・ダマテン可・全役共通オールマイティ）
+  {
+    name: 'ブラックジャック', score: 12, catId: 3, catName: '中級役', catHeader: '【中級役・12点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: true,
+    desc: '黒Jのワンペア＋黒スート（♠・♣混合可）の3連番（A跨ぎNG）。JOKERはペア・3連番どこでも代替可能。',
+    sample: [
+      { suit: '♠', val: 11, isJoker: false }, { suit: '', val: 0, isJoker: true },
+      { suit: '♠', val: 3, isJoker: false }, { suit: '♣', val: 4, isJoker: false }, { suit: '♠', val: 5, isJoker: false }
+    ],
+    check: (c5) => checkBlackJack5(c5)
+  },
+  {
+    name: 'レッドクイーン', score: 12, catId: 3, catName: '中級役', catHeader: '【中級役・12点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: true,
+    desc: '赤Qのワンペア＋赤スート（♥・♦混合可）の3連番（A跨ぎNG）。JOKERはペア・3連番どこでも代替可能。',
+    sample: [
+      { suit: '♥', val: 12, isJoker: false }, { suit: '♦', val: 12, isJoker: false },
+      { suit: '♥', val: 12, isJoker: false }, { suit: '♦', val: 13, isJoker: false }, { suit: '', val: 0, isJoker: true }
+    ],
+    check: (c5) => checkRedQueen5(c5)
+  },
+  {
+    name: 'ツーペイコウ', score: 13, catId: 3, catName: '中級役', catHeader: '【中級役・13点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: false,
+    desc: '絵札ワンペア2組を連番でジョイントする JJQKK または QQKAA の2パターンのみ（JOKER代替可）。',
+    sample: [
+      { suit: '♠', val: 11, isJoker: false }, { suit: '♥', val: 11, isJoker: false },
+      { suit: '♣', val: 12, isJoker: false }, { suit: '♠', val: 13, isJoker: false }, { suit: '♦', val: 13, isJoker: false }
+    ],
+    check: (c5) => hasMatchingAssignment5(c5, (resolved) => {
+      const counts = countByVal(resolved);
+      const pairs = [...counts.entries()].filter(([, cnt]) => cnt === 2).map(([v]) => v).sort((a, b) => a - b);
+      if (pairs.length !== 2) return false;
+      const hasSingle = [...counts.values()].includes(1);
+      if (!hasSingle) return false;
+      const isJJKK = (pairs[0] === 11 && pairs[1] === 13 && counts.get(12) === 1);
+      const isQQAA = (pairs[0] === 12 && pairs[1] === 14 && counts.get(13) === 1);
+      return isJJKK || isQQAA;
+    })
+  },
+  {
+    name: 'トイハウス', score: 14, catId: 3, catName: '中級役', catHeader: '【中級役・14点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: false,
+    desc: 'ワンペア＋スリーカードの5枚すべてが絵札（J,Q,K,A）で構成されるフルハウス（JOKER代替可）。',
+    sample: [
+      { suit: '♠', val: 14, isJoker: false }, { suit: '♥', val: 14, isJoker: false }, { suit: '♦', val: 14, isJoker: false },
+      { suit: '♠', val: 12, isJoker: false }, { suit: '♣', val: 12, isJoker: false }
+    ],
+    check: (c5) => hasMatchingAssignment5(c5, (resolved) => {
+      const fh = parseFullHouse5(resolved);
+      if (!fh) return false;
+      return PICTURE_VALS.has(fh.threeVal) && PICTURE_VALS.has(fh.pairVal);
+    })
+  },
+  {
+    name: 'ストレートフラッシュ', score: 15, catId: 3, catName: '中級役', catHeader: '【中級役・15点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: false,
+    desc: '同一スートの5枚連番（A始点・終点可、A跨ぎNG、JOKER代替可）。',
+    sample: [
+      { suit: '♦', val: 5, isJoker: false }, { suit: '♦', val: 6, isJoker: false },
+      { suit: '♦', val: 7, isJoker: false }, { suit: '♦', val: 8, isJoker: false }, { suit: '♦', val: 9, isJoker: false }
+    ],
+    check: (c5) => hasMatchingAssignment5(c5, (resolved) => {
+      const s0 = resolved[0].suit;
+      if (!resolved.every(c => c.suit === s0)) return false;
+      const sorted = resolved.map(c => c.val).sort((a, b) => a - b);
+      for (const st of SEQ5_STARTS) {
+        const t = [...seq5Ranks(st)].sort((a, b) => a - b);
+        if (t.every((v, i) => v === sorted[i])) return true;
+      }
+      return false;
+    })
+  },
+  {
+    name: '黒龍', score: 18, catId: 3, catName: '中級役', catHeader: '【中級役・18点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: true,
+    desc: '絵札なし・黒スート（♠または♣）の偶数5枚（2,4,6,8,10）（JOKER代替可）。',
+    sample: [
+      { suit: '♠', val: 2, isJoker: false }, { suit: '♠', val: 4, isJoker: false },
+      { suit: '♠', val: 6, isJoker: false }, { suit: '♠', val: 8, isJoker: false }, { suit: '♠', val: 10, isJoker: false }
+    ],
+    check: (c5) => hasMatchingAssignment5(c5, (resolved) => {
+      if (!resolved.every(c => BLACK_SUITS.has(c.suit))) return false;
+      const sorted = resolved.map(c => c.val).sort((a, b) => a - b);
+      return JSON.stringify(sorted) === JSON.stringify([2, 4, 6, 8, 10]);
+    })
+  },
+  {
+    name: '赤龍', score: 18, catId: 3, catName: '中級役', catHeader: '【中級役・18点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: true,
+    desc: '絵札なし・赤スート（♥または♦）の偶数5枚（2,4,6,8,10）（JOKER代替可）。',
+    sample: [
+      { suit: '♥', val: 2, isJoker: false }, { suit: '♥', val: 4, isJoker: false },
+      { suit: '♥', val: 6, isJoker: false }, { suit: '♥', val: 8, isJoker: false }, { suit: '♥', val: 10, isJoker: false }
+    ],
+    check: (c5) => hasMatchingAssignment5(c5, (resolved) => {
+      if (!resolved.every(c => RED_SUITS.has(c.suit))) return false;
+      const sorted = resolved.map(c => c.val).sort((a, b) => a - b);
+      return JSON.stringify(sorted) === JSON.stringify([2, 4, 6, 8, 10]);
+    })
+  },
+
+  // catId: 4 役満級（20〜30点・ダマテン可）
+  {
+    name: '4カード', score: 20, catId: 4, catName: '役満', catHeader: '【役満級・20点・JOKER使用不可・ダマテン可】',
+    jokerType: 'forbidden', requireReach: false, isRare: false,
+    desc: '同じ数字4枚（素のカードのみ・JOKER不可）＋残り1枚はフリー。',
+    sample: [
+      { suit: '♠', val: 9, isJoker: false }, { suit: '♥', val: 9, isJoker: false },
+      { suit: '♦', val: 9, isJoker: false }, { suit: '♣', val: 9, isJoker: false }, { suit: '♠', val: 3, isJoker: false }
+    ],
+    check: (_c5, jokers, normals) => {
+      if (jokers.length > 0 || normals.length !== 5) return false;
+      const counts = countByVal(normals);
+      return [...counts.values()].some(cnt => cnt >= 4);
+    }
+  },
+  {
+    name: '七三元', score: 21, catId: 4, catName: '役満', catHeader: '【役満級・21点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: true,
+    desc: '777 ＋ AA の特殊フルハウス（JOKER代替可）。',
+    sample: [
+      { suit: '♠', val: 7, isJoker: false }, { suit: '♥', val: 7, isJoker: false }, { suit: '♦', val: 7, isJoker: false },
+      { suit: '♠', val: 14, isJoker: false }, { suit: '♥', val: 14, isJoker: false }
+    ],
+    check: (c5) => hasMatchingAssignment5(c5, (resolved) => {
+      const fh = parseFullHouse5(resolved);
+      return Boolean(fh && fh.threeVal === 7 && fh.pairVal === 14);
+    })
+  },
+  {
+    name: 'ロイヤルストレートフラッシュ', score: 30, catId: 4, catName: '役満', catHeader: '【役満級・30点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: true,
+    desc: '同一スートの 10・J・Q・K・A（JOKER代替可）。',
+    sample: [
+      { suit: '♠', val: 10, isJoker: false }, { suit: '♠', val: 11, isJoker: false },
+      { suit: '♠', val: 12, isJoker: false }, { suit: '♠', val: 13, isJoker: false }, { suit: '♠', val: 14, isJoker: false }
+    ],
+    check: (c5) => hasMatchingAssignment5(c5, (resolved) => {
+      const s0 = resolved[0].suit;
+      if (!resolved.every(c => c.suit === s0)) return false;
+      const sorted = resolved.map(c => c.val).sort((a, b) => a - b);
+      return sorted[0] === 10 && sorted[1] === 11 && sorted[2] === 12 && sorted[3] === 13 && sorted[4] === 14;
+    })
+  },
+
+  // catId: 5 JOKER必須役（−2pt免除・ダマテン可）
+  {
+    name: 'AKB48', score: 24, catId: 5, catName: 'JOKER必須役', catHeader: '【JOKER必須役・24点・−2pt免除・ダマテン可】',
+    jokerType: 'required', requireReach: false, isRare: true,
+    desc: 'スート問わず A・K・4・8 ＋ JOKER の5枚。',
+    sample: [
+      { suit: '♠', val: 14, isJoker: false }, { suit: '♥', val: 13, isJoker: false },
+      { suit: '♦', val: 4, isJoker: false }, { suit: '♣', val: 8, isJoker: false }, { suit: '', val: 0, isJoker: true }
+    ],
+    check: (_c5, jokers, normals) => {
+      if (jokers.length < 1 || normals.length !== 4) return false;
+      const sorted = normals.map(c => c.val).sort((a, b) => a - b);
+      return JSON.stringify(sorted) === JSON.stringify([4, 8, 13, 14]);
+    }
+  },
+  {
+    name: '5カード', score: 25, catId: 5, catName: 'JOKER必須役', catHeader: '【JOKER必須役・25点・−2pt免除・ダマテン可】',
+    jokerType: 'required', requireReach: false, isRare: true,
+    desc: '同じ数字4枚 ＋ JOKER の5枚。',
+    sample: [
+      { suit: '♠', val: 10, isJoker: false }, { suit: '♥', val: 10, isJoker: false },
+      { suit: '♦', val: 10, isJoker: false }, { suit: '♣', val: 10, isJoker: false }, { suit: '', val: 0, isJoker: true }
+    ],
+    check: (_c5, jokers, normals) => {
+      if (jokers.length < 1 || normals.length !== 4) return false;
+      const v0 = normals[0].val;
+      return normals.every(c => c.val === v0);
+    }
+  },
+  {
+    name: '酷使苦情', score: 29, catId: 5, catName: 'JOKER必須役', catHeader: '【JOKER必須役・29点・−2pt免除・ダマテン可】',
+    jokerType: 'required', requireReach: false, isRare: true,
+    desc: '5・9・4・9 ＋ JOKER かつ通常カード4枚が4スート（♠・♥・♦・♣）コンプリート。',
+    sample: [
+      { suit: '♠', val: 5, isJoker: false }, { suit: '♥', val: 9, isJoker: false },
+      { suit: '♦', val: 4, isJoker: false }, { suit: '♣', val: 9, isJoker: false }, { suit: '', val: 0, isJoker: true }
+    ],
+    check: (_c5, jokers, normals, _v, suits, uniqueSuits) => {
+      if (jokers.length < 1 || normals.length !== 4 || uniqueSuits.length !== 4) return false;
+      const sorted = normals.map(c => c.val).sort((a, b) => a - b);
+      return JSON.stringify(sorted) === JSON.stringify([4, 5, 9, 9]);
+    }
+  },
+  {
+    name: 'シン・AKB48', score: 48, catId: 5, catName: 'JOKER必須役', catHeader: '【JOKER必須役・48点・−2pt免除・ダマテン可】',
+    jokerType: 'required', requireReach: false, isRare: true,
+    desc: 'A・K・4・8 の4枚がすべてハート（♥）＋ JOKER の5枚。',
+    sample: [
+      { suit: '♥', val: 14, isJoker: false }, { suit: '♥', val: 13, isJoker: false },
+      { suit: '♥', val: 4, isJoker: false }, { suit: '♥', val: 8, isJoker: false }, { suit: '', val: 0, isJoker: true }
+    ],
+    check: (_c5, jokers, normals) => {
+      if (jokers.length < 1 || normals.length !== 4) return false;
+      if (!normals.every(c => c.suit === '♥')) return false;
+      const sorted = normals.map(c => c.val).sort((a, b) => a - b);
+      return JSON.stringify(sorted) === JSON.stringify([4, 8, 13, 14]);
+    }
+  }
+];
+
+function formatRawPt(pt) {
+  return `${pt}pt`;
+}
+
+function formatSignedPt(pt) {
+  return pt >= 0 ? `+${pt}pt` : `${pt}pt`;
+}
+</script>
+<script>
+const gameState = {
+  mode: 'beginner',
+  isOnline: false,
+  isRoomSingle: false,
+  roomRule: 'shoushi',
+  isHost: false,
+  roomId: '',
+  spadePlayer: 'YOU',
+  heartPlayer: '相手',
+  cycle: 1,
+  fieldSuit: '♠',
+  streakCount: 0,
+  isPlayerParent: true,
+  playerScore: 30,
+  cpuScore: 30,
+  kyotaku: 0,
+  deck: [],
+  doraCards: [],
+  uraDoraCards: [],
+  playerHand: [],
+  cpuHand: [],
+  playerRiver: [],
+  cpuRiver: [],
+  renderedPlayerRiverCount: 0,
+  renderedCpuRiverCount: 0,
+  selectedCardIdx: null,
+  hasDrawn: false,
+  isPlayerReach: false,
+  isPlayerReachPending: false,
+  isDoubleReach: false,
+  cpuIsDoubleReach: false,
+  playerReachTurn: null,
+  cpuReachTurn: null,
+  playerIppatsuEligible: false,
+  cpuIppatsuEligible: false,
+  turnCount: 0,
+  playerReachTileIndex: null,
+  cpuReachTileIndex: null,
+  cpuIsReach: false,
+  isColdWinTriggered: false,
+  endedByHeartParentFlow: false,
+  pendingRonCard: null,
+  masterFailedReason: '',
+  isGameOver: false,
+  isCpuActing: false
+};
+
+let activeCutinLocks = 0;
+const cutinTimers = [];
+
+function resetCutinLossTimeLocks() {
+  activeCutinLocks = 0;
+  while (cutinTimers.length > 0) {
+    const id = cutinTimers.pop();
+    clearTimeout(id);
+  }
+  const ov = document.getElementById('cutin-overlay');
+  if (ov) ov.style.display = 'none';
+  syncTimerPauseBadgeUI();
+}
+
+function syncTimerPauseBadgeUI() {
+  const badge = document.getElementById('board-timer-center-badge');
+  if (!badge) return;
+  if (!gameState.isOnline) {
+    badge.style.display = 'none';
+    badge.classList.remove('paused');
+    return;
+  }
+  badge.style.display = 'inline-block';
+  const isPaused = activeCutinLocks > 0;
+  badge.classList.toggle('paused', isPaused);
+  badge.innerText = isPaused ? `⏸ ${Math.max(0, turnTimeLeft)}s` : `⏱ ${Math.max(0, turnTimeLeft)}s`;
+}
+
+function playPreEntryFadeIn(titleText, subText, onDone, isSpecial = false) {
+  const overlay = document.getElementById('cutin-overlay');
+  const banner = document.getElementById('cutin-banner');
+  if (!overlay || !banner) {
+    if (onDone) onDone();
+    return;
+  }
+  activeCutinLocks++;
+  syncTimerPauseBadgeUI();
+  banner.className = 'cutin-banner entry-fadein' + (isSpecial ? ' yakuman-cutin' : '');
+  banner.innerHTML = `
+    <div style="font-size:0.72rem; color:#ffd43b; font-weight:900; letter-spacing:0.12em;">ENTRY / 入室演出</div>
+    <div style="font-size:1.38rem; font-weight:950; color:#fff; margin:6px 0;">${titleText}</div>
+    <div style="font-size:0.76rem; color:#ffeaa7; font-weight:800;">${subText || ''}</div>
+  `;
+  overlay.style.display = 'flex';
+  const t = setTimeout(() => {
+    overlay.style.display = 'none';
+    activeCutinLocks = Math.max(0, activeCutinLocks - 1);
+    syncTimerPauseBadgeUI();
+    if (onDone) onDone();
+  }, 2100);
+  cutinTimers.push(t);
+}
+
+function playCycleStartSlideInAndDealSE(onDone) {
+  const banner = document.getElementById('cycle-slidein-banner');
+  const mainEl = document.getElementById('cycle-slide-main');
+  const subEl = document.getElementById('cycle-slide-sub');
+  const isOrasu = gameState.cycle >= 2;
+  const label = isOrasu ? `オーラスサイクル ${gameState.fieldSuit}場` : `第${gameState.cycle}サイクル ${gameState.fieldSuit}場`;
+  const doraNum = getDoraCountForCycle();
+  if (banner && mainEl && subEl) {
+    activeCutinLocks++;
+    syncTimerPauseBadgeUI();
+    mainEl.innerText = label;
+    subEl.innerText = `表ドラ${doraNum}枚・裏ドラ${doraNum}枚 / 配札開始！`;
+    banner.style.display = 'block';
+    banner.style.animation = 'none';
+    void banner.offsetWidth;
+    banner.style.animation = 'cycleSlideInBanner 2.2s cubic-bezier(0.18, 0.92, 0.25, 1) forwards';
+    const t1 = setTimeout(() => {
+      SoundEngine.playSE('deal_shushu');
+    }, 220);
+    const t2 = setTimeout(() => {
+      banner.style.display = 'none';
+      activeCutinLocks = Math.max(0, activeCutinLocks - 1);
+      syncTimerPauseBadgeUI();
+      if (onDone) onDone();
+    }, 2200);
+    cutinTimers.push(t1, t2);
+  } else {
+    SoundEngine.playSE('deal_shushu');
+    if (onDone) onDone();
+  }
+}
+
+function showRenchanStepUpBanner(streak) {
+  const banner = document.getElementById('renchan-step-banner');
+  if (!banner) return;
+  banner.innerText = `🔥 👑 ${streak}連チャン突破！ 👑 🔥`;
+  banner.style.display = 'block';
+  banner.style.animation = 'none';
+  void banner.offsetWidth;
+  banner.style.animation = 'renchanStepBurst 2.15s cubic-bezier(0.18, 0.92, 0.25, 1) forwards';
+  const t = setTimeout(() => {
+    banner.style.display = 'none';
+  }, 2150);
+  cutinTimers.push(t);
+}
+
+function triggerInfoCutinBanner(title, sub, seName = 'reach_cutin') {
+  const overlay = document.getElementById('cutin-overlay');
+  const banner = document.getElementById('cutin-banner');
+  if (!overlay || !banner) return;
+  activeCutinLocks++;
+  syncTimerPauseBadgeUI();
+  SoundEngine.playSE(seName);
+  banner.className = 'cutin-banner ' + (seName === 'ippatsu_shout' ? 'ippatsu-cutin' : 'mid-cutin');
+  banner.innerHTML = `
+    <div style="font-size:1.25rem; font-weight:950; color:#fff;">${title}</div>
+    <div style="font-size:0.78rem; color:#ffeaa7; font-weight:800; margin-top:4px;">${sub}</div>
+  `;
+  overlay.style.display = 'flex';
+  const t = setTimeout(() => {
+    overlay.style.display = 'none';
+    activeCutinLocks = Math.max(0, activeCutinLocks - 1);
+    syncTimerPauseBadgeUI();
+  }, 1600);
+  cutinTimers.push(t);
+}
+
+function triggerWinCutinExclusive(winType, yaku, points, meta, onDone) {
+  const overlay = document.getElementById('cutin-overlay');
+  const banner = document.getElementById('cutin-banner');
+  if (!overlay || !banner) {
+    if (onDone) onDone();
+    return;
+  }
+  activeCutinLocks++;
+  syncTimerPauseBadgeUI();
+  const isPlayerWin = meta && meta.winner === 'player';
+  const isRare = Boolean(yaku && yaku.isRare);
+  if (isPlayerWin) {
+    if (meta.isIppatsu || meta.isDoubleReach) {
+      SoundEngine.playSE('ippatsu_shout');
+      const tSe = setTimeout(() => {
+        SoundEngine.playSE(isRare ? 'win_rare' : (yaku.catId >= 4 ? 'win_yakuman' : (yaku.catId === 3 ? 'win_mid' : 'win_basic')));
+      }, 420);
+      cutinTimers.push(tSe);
+    } else {
+      SoundEngine.playSE(isRare ? 'win_rare' : (yaku.catId >= 4 ? 'win_yakuman' : (yaku.catId === 3 ? 'win_mid' : 'win_basic')));
+    }
+  }
+  const styleClass = isRare
+    ? 'rare-card-cutin'
+    : (yaku.catId >= 4 ? 'yakuman-cutin' : (yaku.catId === 3 ? 'mid-cutin' : 'basic-cutin'));
+  banner.className = 'cutin-banner ' + styleClass;
+  const displayName = meta && meta.isTenchi ? `天地人和・${yaku.name}` : yaku.name;
+  banner.innerHTML = `
+    <div style="font-size:0.74rem; color:#ffd43b; font-weight:900;">${isPlayerWin ? 'YOU' : '相手'} ${winType}和了！</div>
+    <div class="yaku-logo-title" style="margin:6px 0;">${displayName}！</div>
+    <div style="font-size:0.84rem; color:#fff3b0; font-weight:900;">${points}pt</div>
+  `;
+  overlay.style.display = 'flex';
+  const dur = isRare || yaku.catId >= 4 ? 2200 : 1800;
+  const t = setTimeout(() => {
+    overlay.style.display = 'none';
+    activeCutinLocks = Math.max(0, activeCutinLocks - 1);
+    syncTimerPauseBadgeUI();
+    if (onDone) onDone();
+  }, dur);
+  cutinTimers.push(t);
+}
+
+/* ==========================================================================
+   全役共通オールマイティ判定ヘルパー（ブラックジャック／レッドクイーン等も全構成牌でJOKER有効）
+   ========================================================================== */
+const BLACK_SUITS = new Set(['♠', '♣']);
+const RED_SUITS = new Set(['♥', '♦']);
+const PICTURE_VALS = new Set([11, 12, 13, 14]); // J=11, Q=12, K=13, A=14
+// 連番開始値: 1 = A-2-3(-4-5), 2..10 = 通常連番, 12 = Q-K-A / (10-J-)Q-K-A（※K-A-2のようなA跨ぎは除外）
+const SEQ3_STARTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
+const SEQ5_STARTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+function seq3Ranks(start) {
+  if (start === 1) return [14, 2, 3];
+  if (start === 12) return [12, 13, 14];
+  return [start, start + 1, start + 2];
+}
+
+function seq5Ranks(start) {
+  if (start === 1) return [14, 2, 3, 4, 5];
+  return [start, start + 1, start + 2, start + 3, start + 4];
+}
+
+function countByVal(cards) {
+  const m = new Map();
+  for (const c of cards) {
+    m.set(c.val, (m.get(c.val) || 0) + 1);
+  }
+  return m;
+}
+
+// 任意の5枚（JOKERを含む場合もJOKERを任意の[suit, val]に割り当てて全探索）
+function hasMatchingAssignment5(cards5, predicateOn5) {
+  const jokers = cards5.filter(c => c.isJoker);
+  const normals = cards5.filter(c => !c.isJoker);
+  if (jokers.length === 0) {
+    return predicateOn5(normals);
+  }
+  const allSuits = ['♠', '♥', '♦', '♣'];
+  const allVals = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+  const pool = [];
+  for (const s of allSuits) {
+    for (const v of allVals) pool.push({ suit: s, val: v, isJoker: false, isWild: true });
+  }
+  function dfs(idx, assigned) {
+    if (assigned.length === 5) return predicateOn5(assigned);
+    if (idx >= jokers.length) return predicateOn5([...normals, ...assigned]);
+    for (const cand of pool) {
+      assigned.push(cand);
+      if (dfs(idx + 1, assigned)) return true;
+      assigned.pop();
+    }
+    return false;
+  }
+  return dfs(0, []);
+}
+
+// 5枚がワンペア(2)＋スリーカード(3)に分解できるか（ペアと3枚の数字は異なる）
+function parseFullHouse5(cards5) {
+  const counts = countByVal(cards5);
+  let threeVal = null;
+  let pairVal = null;
+  for (const [v, cnt] of counts.entries()) {
+    if (cnt === 3 && threeVal === null) threeVal = v;
+    else if (cnt === 2 && pairVal === null) pairVal = v;
+  }
+  if (threeVal !== null && pairVal !== null && threeVal !== pairVal) {
+    return { threeVal, pairVal };
+  }
+  return null;
+}
+
+// ブラックジャック（12点）：黒J(val=11)のワンペア ＋ 黒スート(♠・♣混合可)の3連番（A跨ぎNG）。JOKERはペア・3連番どこでも代替可。
+function checkBlackJack5(cards5) {
+  return hasMatchingAssignment5(cards5, (resolved) => {
+    if (resolved.length !== 5) return false;
+    // 5枚から黒J(val=11, BLACK_SUITS)2枚と残り3枚の黒スート3連番に分割可能か
+    const blackJIndices = [];
+    resolved.forEach((c, i) => {
+      if (c.val === 11 && BLACK_SUITS.has(c.suit)) blackJIndices.push(i);
+    });
+    if (blackJIndices.length < 2) return false;
+    for (let a = 0; a < blackJIndices.length; a++) {
+      for (let b = a + 1; b < blackJIndices.length; b++) {
+        const i1 = blackJIndices[a];
+        const i2 = blackJIndices[b];
+        const rem3 = resolved.filter((_, idx) => idx !== i1 && idx !== i2);
+        if (!rem3.every(c => BLACK_SUITS.has(c.suit))) continue;
+        const rVals = rem3.map(c => c.val).sort((x, y) => x - y);
+        for (const st of SEQ3_STARTS) {
+          const target = [...seq3Ranks(st)].sort((x, y) => x - y);
+          if (rVals[0] === target[0] && rVals[1] === target[1] && rVals[2] === target[2]) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  });
+}
+
+// レッドクイーン（12点）：赤Q(val=12)のワンペア ＋ 赤スート(♥・♦混合可)の3連番（A跨ぎNG）。JOKERはペア・3連番どこでも代替可。
+function checkRedQueen5(cards5) {
+  return hasMatchingAssignment5(cards5, (resolved) => {
+    if (resolved.length !== 5) return false;
+    const redQIndices = [];
+    resolved.forEach((c, i) => {
+      if (c.val === 12 && RED_SUITS.has(c.suit)) redQIndices.push(i);
+    });
+    if (redQIndices.length < 2) return false;
+    for (let a = 0; a < redQIndices.length; a++) {
+      for (let b = a + 1; b < redQIndices.length; b++) {
+        const i1 = redQIndices[a];
+        const i2 = redQIndices[b];
+        const rem3 = resolved.filter((_, idx) => idx !== i1 && idx !== i2);
+        if (!rem3.every(c => RED_SUITS.has(c.suit))) continue;
+        const rVals = rem3.map(c => c.val).sort((x, y) => x - y);
+        for (const st of SEQ3_STARTS) {
+          const target = [...seq3Ranks(st)].sort((x, y) => x - y);
+          if (rVals[0] === target[0] && rVals[1] === target[1] && rVals[2] === target[2]) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  });
+}
+
+const YAKU_REGISTRY = [
+  // catId: 1 状態役
+  {
+    name: '天地人和', score: 5, catId: 1, catName: '状態役', catHeader: '【状態役・初手特例（+5pt）】',
+    jokerType: 'allowed', requireReach: false, isRare: true,
+    desc: '初手5枚完成時点（turnCount === 0）でベース役が成立している場合に +5pt を加算します。ワンペア等の単体では不成立です。',
+    sample: [
+      { suit: '♠', val: 10, isJoker: false }, { suit: '♠', val: 11, isJoker: false },
+      { suit: '♠', val: 12, isJoker: false }, { suit: '♠', val: 13, isJoker: false }, { suit: '♠', val: 14, isJoker: false }
+    ],
+    check: () => false
+  },
+  {
+    name: 'リーチ', score: 2, catId: 1, catName: '状態役', catHeader: '【状態役・宣言役（+2pt）】',
+    jokerType: 'forbidden', requireReach: false, isRare: false,
+    desc: 'テンパイ宣言と打牌で成立（供託1pt）。基本役（10点以下）の和了に必須です。',
+    sample: [], check: () => false
+  },
+  {
+    name: 'ダブルリーチ', score: 3, catId: 1, catName: '状態役', catHeader: '【状態役・宣言役（+3pt）】',
+    jokerType: 'forbidden', requireReach: false, isRare: false,
+    desc: '第1打牌（0巡目）でのリーチ宣言で成立（供託1pt、通常リーチ+2ptと非重複）。',
+    sample: [], check: () => false
+  },
+  {
+    name: '一発', score: 1, catId: 1, catName: '状態役', catHeader: '【状態役・チャンス役（+1pt）】',
+    jokerType: 'forbidden', requireReach: false, isRare: false,
+    desc: 'リーチ宣言後、相手の打牌または自身の次のツモの1巡以内に和了すると +1pt。',
+    sample: [], check: () => false
+  },
+  {
+    name: '海底', score: 1, catId: 1, catName: '状態役', catHeader: '【状態役・最終牌役（+1pt）】',
+    jokerType: 'forbidden', requireReach: false, isRare: false,
+    desc: '山札最後の牌をツモって和了すると +1pt。',
+    sample: [], check: () => false
+  },
+  {
+    name: '親権', score: 1, catId: 1, catName: '状態役', catHeader: '【状態役・親番加点（+1pt）】',
+    jokerType: 'forbidden', requireReach: false, isRare: false,
+    desc: '親番での和了時に毎回 +1pt 加算されます。',
+    sample: [], check: () => false
+  },
+
+  // catId: 2 基本役（10点以下・JOKER不可・原則要リーチ）
+  {
+    name: 'ストレート', score: 4, catId: 2, catName: '基本役', catHeader: '【基本役・4点・JOKER不可・要リーチ】',
+    jokerType: 'forbidden', requireReach: true, isRare: false,
+    desc: '絵札（J,Q,K,A）が1枚以上絡む5枚連番（A始点・終点可、A跨ぎNG、混色可）。',
+    sample: [
+      { suit: '♠', val: 7, isJoker: false }, { suit: '♥', val: 8, isJoker: false },
+      { suit: '♦', val: 9, isJoker: false }, { suit: '♣', val: 10, isJoker: false }, { suit: '♠', val: 11, isJoker: false }
+    ],
+    check: (_c5, _j, normals) => {
+      if (normals.length !== 5) return false;
+      if (!normals.some(c => PICTURE_VALS.has(c.val))) return false;
+      const sorted = normals.map(c => c.val).sort((a, b) => a - b);
+      for (const st of SEQ5_STARTS) {
+        const t = [...seq5Ranks(st)].sort((a, b) => a - b);
+        if (t.every((v, i) => v === sorted[i])) return true;
+      }
+      return false;
+    }
+  },
+  {
+    name: 'フラッシュ', score: 5, catId: 2, catName: '基本役', catHeader: '【基本役・5点・JOKER不可・要リーチ】',
+    jokerType: 'forbidden', requireReach: true, isRare: false,
+    desc: '同一スート5枚のうち絵札（J,Q,K,A）が2枚以上絡む形（自スートなら+1ptボーナス）。',
+    sample: [
+      { suit: '♠', val: 2, isJoker: false }, { suit: '♠', val: 5, isJoker: false },
+      { suit: '♠', val: 9, isJoker: false }, { suit: '♠', val: 11, isJoker: false }, { suit: '♠', val: 14, isJoker: false }
+    ],
+    check: (_c5, _j, normals, _v, _s, uniqueSuits) => {
+      if (normals.length !== 5 || uniqueSuits.length !== 1) return false;
+      return normals.filter(c => PICTURE_VALS.has(c.val)).length >= 2;
+    }
+  },
+  {
+    name: 'フルハウス', score: 6, catId: 2, catName: '基本役', catHeader: '【基本役・6点・JOKER不可・要リーチ】',
+    jokerType: 'forbidden', requireReach: true, isRare: false,
+    desc: 'ワンペア＋スリーカードのうち、少なくとも片方が絵札（両方絵札はトイハウス）。',
+    sample: [
+      { suit: '♠', val: 11, isJoker: false }, { suit: '♥', val: 11, isJoker: false }, { suit: '♦', val: 11, isJoker: false },
+      { suit: '♠', val: 6, isJoker: false }, { suit: '♣', val: 6, isJoker: false }
+    ],
+    check: (c5) => {
+      const fh = parseFullHouse5(c5);
+      if (!fh) return false;
+      const bothPic = PICTURE_VALS.has(fh.threeVal) && PICTURE_VALS.has(fh.pairVal);
+      if (bothPic) return false;
+      return PICTURE_VALS.has(fh.threeVal) || PICTURE_VALS.has(fh.pairVal);
+    }
+  },
+  {
+    name: 'ニューハウス', score: 7, catId: 2, catName: '基本役', catHeader: '【基本役・7点・JOKER不可・要リーチ】',
+    jokerType: 'forbidden', requireReach: true, isRare: false,
+    desc: '任意のワンペア＋同一スートの3連番（ジュンツ）。同色混合の3連番は対象外です。',
+    sample: [
+      { suit: '♥', val: 8, isJoker: false }, { suit: '♣', val: 8, isJoker: false },
+      { suit: '♦', val: 4, isJoker: false }, { suit: '♦', val: 5, isJoker: false }, { suit: '♦', val: 6, isJoker: false }
+    ],
+    check: (c5) => {
+      for (let i = 0; i < 5; i++) {
+        for (let j = i + 1; j < 5; j++) {
+          if (c5[i].val !== c5[j].val) continue;
+          const rem3 = c5.filter((_, idx) => idx !== i && idx !== j);
+          if (rem3[0].suit === rem3[1].suit && rem3[1].suit === rem3[2].suit) {
+            const s3 = rem3.map(x => x.val).sort((a, b) => a - b);
+            for (const st of SEQ3_STARTS) {
+              const t = [...seq3Ranks(st)].sort((a, b) => a - b);
+              if (t[0] === s3[0] && t[1] === s3[1] && t[2] === s3[2]) return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+  },
+  {
+    name: 'ロイヤルストレート', score: 8, catId: 2, catName: '基本役', catHeader: '【基本役・8点・JOKER不可・要リーチ】',
+    jokerType: 'forbidden', requireReach: true, isRare: false,
+    desc: '10・J・Q・K・Aの5枚（スート混色可）。同一スートならストレートフラッシュ/ロイヤルSFへ。',
+    sample: [
+      { suit: '♠', val: 10, isJoker: false }, { suit: '♥', val: 11, isJoker: false },
+      { suit: '♦', val: 12, isJoker: false }, { suit: '♣', val: 13, isJoker: false }, { suit: '♠', val: 14, isJoker: false }
+    ],
+    check: (_c5, _j, normals) => {
+      if (normals.length !== 5) return false;
+      const sorted = normals.map(c => c.val).sort((a, b) => a - b);
+      return sorted[0] === 10 && sorted[1] === 11 && sorted[2] === 12 && sorted[3] === 13 && sorted[4] === 14;
+    }
+  },
+
+  // catId: 3 中級役（11〜19点・JOKER使用可＝−2pt・ダマテン可・全役共通オールマイティ）
+  {
+    name: 'ブラックジャック', score: 12, catId: 3, catName: '中級役', catHeader: '【中級役・12点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: true,
+    desc: '黒Jのワンペア＋黒スート（♠・♣混合可）の3連番（A跨ぎNG）。JOKERはペア・3連番どこでも代替可能。',
+    sample: [
+      { suit: '♠', val: 11, isJoker: false }, { suit: '', val: 0, isJoker: true },
+      { suit: '♠', val: 3, isJoker: false }, { suit: '♣', val: 4, isJoker: false }, { suit: '♠', val: 5, isJoker: false }
+    ],
+    check: (c5) => checkBlackJack5(c5)
+  },
+  {
+    name: 'レッドクイーン', score: 12, catId: 3, catName: '中級役', catHeader: '【中級役・12点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: true,
+    desc: '赤Qのワンペア＋赤スート（♥・♦混合可）の3連番（A跨ぎNG）。JOKERはペア・3連番どこでも代替可能。',
+    sample: [
+      { suit: '♥', val: 12, isJoker: false }, { suit: '♦', val: 12, isJoker: false },
+      { suit: '♥', val: 12, isJoker: false }, { suit: '♦', val: 13, isJoker: false }, { suit: '', val: 0, isJoker: true }
+    ],
+    check: (c5) => checkRedQueen5(c5)
+  },
+  {
+    name: 'ツーペイコウ', score: 13, catId: 3, catName: '中級役', catHeader: '【中級役・13点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: false,
+    desc: '絵札ワンペア2組を連番でジョイントする JJQKK または QQKAA の2パターンのみ（JOKER代替可）。',
+    sample: [
+      { suit: '♠', val: 11, isJoker: false }, { suit: '♥', val: 11, isJoker: false },
+      { suit: '♣', val: 12, isJoker: false }, { suit: '♠', val: 13, isJoker: false }, { suit: '♦', val: 13, isJoker: false }
+    ],
+    check: (c5) => hasMatchingAssignment5(c5, (resolved) => {
+      const counts = countByVal(resolved);
+      const pairs = [...counts.entries()].filter(([, cnt]) => cnt === 2).map(([v]) => v).sort((a, b) => a - b);
+      if (pairs.length !== 2) return false;
+      const hasSingle = [...counts.values()].includes(1);
+      if (!hasSingle) return false;
+      const isJJKK = (pairs[0] === 11 && pairs[1] === 13 && counts.get(12) === 1);
+      const isQQAA = (pairs[0] === 12 && pairs[1] === 14 && counts.get(13) === 1);
+      return isJJKK || isQQAA;
+    })
+  },
+  {
+    name: 'トイハウス', score: 14, catId: 3, catName: '中級役', catHeader: '【中級役・14点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: false,
+    desc: 'ワンペア＋スリーカードの5枚すべてが絵札（J,Q,K,A）で構成されるフルハウス（JOKER代替可）。',
+    sample: [
+      { suit: '♠', val: 14, isJoker: false }, { suit: '♥', val: 14, isJoker: false }, { suit: '♦', val: 14, isJoker: false },
+      { suit: '♠', val: 12, isJoker: false }, { suit: '♣', val: 12, isJoker: false }
+    ],
+    check: (c5) => hasMatchingAssignment5(c5, (resolved) => {
+      const fh = parseFullHouse5(resolved);
+      if (!fh) return false;
+      return PICTURE_VALS.has(fh.threeVal) && PICTURE_VALS.has(fh.pairVal);
+    })
+  },
+  {
+    name: 'ストレートフラッシュ', score: 15, catId: 3, catName: '中級役', catHeader: '【中級役・15点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: false,
+    desc: '同一スートの5枚連番（A始点・終点可、A跨ぎNG、JOKER代替可）。',
+    sample: [
+      { suit: '♦', val: 5, isJoker: false }, { suit: '♦', val: 6, isJoker: false },
+      { suit: '♦', val: 7, isJoker: false }, { suit: '♦', val: 8, isJoker: false }, { suit: '♦', val: 9, isJoker: false }
+    ],
+    check: (c5) => hasMatchingAssignment5(c5, (resolved) => {
+      const s0 = resolved[0].suit;
+      if (!resolved.every(c => c.suit === s0)) return false;
+      const sorted = resolved.map(c => c.val).sort((a, b) => a - b);
+      for (const st of SEQ5_STARTS) {
+        const t = [...seq5Ranks(st)].sort((a, b) => a - b);
+        if (t.every((v, i) => v === sorted[i])) return true;
+      }
+      return false;
+    })
+  },
+  {
+    name: '黒龍', score: 18, catId: 3, catName: '中級役', catHeader: '【中級役・18点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: true,
+    desc: '絵札なし・黒スート（♠または♣）の偶数5枚（2,4,6,8,10）（JOKER代替可）。',
+    sample: [
+      { suit: '♠', val: 2, isJoker: false }, { suit: '♠', val: 4, isJoker: false },
+      { suit: '♠', val: 6, isJoker: false }, { suit: '♠', val: 8, isJoker: false }, { suit: '♠', val: 10, isJoker: false }
+    ],
+    check: (c5) => hasMatchingAssignment5(c5, (resolved) => {
+      if (!resolved.every(c => BLACK_SUITS.has(c.suit))) return false;
+      const sorted = resolved.map(c => c.val).sort((a, b) => a - b);
+      return JSON.stringify(sorted) === JSON.stringify([2, 4, 6, 8, 10]);
+    })
+  },
+  {
+    name: '赤龍', score: 18, catId: 3, catName: '中級役', catHeader: '【中級役・18点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: true,
+    desc: '絵札なし・赤スート（♥または♦）の偶数5枚（2,4,6,8,10）（JOKER代替可）。',
+    sample: [
+      { suit: '♥', val: 2, isJoker: false }, { suit: '♥', val: 4, isJoker: false },
+      { suit: '♥', val: 6, isJoker: false }, { suit: '♥', val: 8, isJoker: false }, { suit: '♥', val: 10, isJoker: false }
+    ],
+    check: (c5) => hasMatchingAssignment5(c5, (resolved) => {
+      if (!resolved.every(c => RED_SUITS.has(c.suit))) return false;
+      const sorted = resolved.map(c => c.val).sort((a, b) => a - b);
+      return JSON.stringify(sorted) === JSON.stringify([2, 4, 6, 8, 10]);
+    })
+  },
+
+  // catId: 4 役満級（20〜30点・ダマテン可）
+  {
+    name: '4カード', score: 20, catId: 4, catName: '役満', catHeader: '【役満級・20点・JOKER使用不可・ダマテン可】',
+    jokerType: 'forbidden', requireReach: false, isRare: false,
+    desc: '同じ数字4枚（素のカードのみ・JOKER不可）＋残り1枚はフリー。',
+    sample: [
+      { suit: '♠', val: 9, isJoker: false }, { suit: '♥', val: 9, isJoker: false },
+      { suit: '♦', val: 9, isJoker: false }, { suit: '♣', val: 9, isJoker: false }, { suit: '♠', val: 3, isJoker: false }
+    ],
+    check: (_c5, jokers, normals) => {
+      if (jokers.length > 0 || normals.length !== 5) return false;
+      const counts = countByVal(normals);
+      return [...counts.values()].some(cnt => cnt >= 4);
+    }
+  },
+  {
+    name: '七三元', score: 21, catId: 4, catName: '役満', catHeader: '【役満級・21点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: true,
+    desc: '777 ＋ AA の特殊フルハウス（JOKER代替可）。',
+    sample: [
+      { suit: '♠', val: 7, isJoker: false }, { suit: '♥', val: 7, isJoker: false }, { suit: '♦', val: 7, isJoker: false },
+      { suit: '♠', val: 14, isJoker: false }, { suit: '♥', val: 14, isJoker: false }
+    ],
+    check: (c5) => hasMatchingAssignment5(c5, (resolved) => {
+      const fh = parseFullHouse5(resolved);
+      return Boolean(fh && fh.threeVal === 7 && fh.pairVal === 14);
+    })
+  },
+  {
+    name: 'ロイヤルストレートフラッシュ', score: 30, catId: 4, catName: '役満', catHeader: '【役満級・30点・JOKERオールマイティ可(−2pt)・ダマテン可】',
+    jokerType: 'allowed', requireReach: false, isRare: true,
+    desc: '同一スートの 10・J・Q・K・A（JOKER代替可）。',
+    sample: [
+      { suit: '♠', val: 10, isJoker: false }, { suit: '♠', val: 11, isJoker: false },
+      { suit: '♠', val: 12, isJoker: false }, { suit: '♠', val: 13, isJoker: false }, { suit: '♠', val: 14, isJoker: false }
+    ],
+    check: (c5) => hasMatchingAssignment5(c5, (resolved) => {
+      const s0 = resolved[0].suit;
+      if (!resolved.every(c => c.suit === s0)) return false;
+      const sorted = resolved.map(c => c.val).sort((a, b) => a - b);
+      return sorted[0] === 10 && sorted[1] === 11 && sorted[2] === 12 && sorted[3] === 13 && sorted[4] === 14;
+    })
+  },
+
+  // catId: 5 JOKER必須役（−2pt免除・ダマテン可）
+  {
+    name: 'AKB48', score: 24, catId: 5, catName: 'JOKER必須役', catHeader: '【JOKER必須役・24点・−2pt免除・ダマテン可】',
+    jokerType: 'required', requireReach: false, isRare: true,
+    desc: 'スート問わず A・K・4・8 ＋ JOKER の5枚。',
+    sample: [
+      { suit: '♠', val: 14, isJoker: false }, { suit: '♥', val: 13, isJoker: false },
+      { suit: '♦', val: 4, isJoker: false }, { suit: '♣', val: 8, isJoker: false }, { suit: '', val: 0, isJoker: true }
+    ],
+    check: (_c5, jokers, normals) => {
+      if (jokers.length < 1 || normals.length !== 4) return false;
+      const sorted = normals.map(c => c.val).sort((a, b) => a - b);
+      return JSON.stringify(sorted) === JSON.stringify([4, 8, 13, 14]);
+    }
+  },
+  {
+    name: '5カード', score: 25, catId: 5, catName: 'JOKER必須役', catHeader: '【JOKER必須役・25点・−2pt免除・ダマテン可】',
+    jokerType: 'required', requireReach: false, isRare: true,
+    desc: '同じ数字4枚 ＋ JOKER の5枚。',
+    sample: [
+      { suit: '♠', val: 10, isJoker: false }, { suit: '♥', val: 10, isJoker: false },
+      { suit: '♦', val: 10, isJoker: false }, { suit: '♣', val: 10, isJoker: false }, { suit: '', val: 0, isJoker: true }
+    ],
+    check: (_c5, jokers, normals) => {
+      if (jokers.length < 1 || normals.length !== 4) return false;
+      const v0 = normals[0].val;
+      return normals.every(c => c.val === v0);
+    }
+  },
+  {
+    name: '酷使苦情', score: 29, catId: 5, catName: 'JOKER必須役', catHeader: '【JOKER必須役・29点・−2pt免除・ダマテン可】',
+    jokerType: 'required', requireReach: false, isRare: true,
+    desc: '5・9・4・9 ＋ JOKER かつ通常カード4枚が4スート（♠・♥・♦・♣）コンプリート。',
+    sample: [
+      { suit: '♠', val: 5, isJoker: false }, { suit: '♥', val: 9, isJoker: false },
+      { suit: '♦', val: 4, isJoker: false }, { suit: '♣', val: 9, isJoker: false }, { suit: '', val: 0, isJoker: true }
+    ],
+    check: (_c5, jokers, normals, _v, suits, uniqueSuits) => {
+      if (jokers.length < 1 || normals.length !== 4 || uniqueSuits.length !== 4) return false;
+      const sorted = normals.map(c => c.val).sort((a, b) => a - b);
+      return JSON.stringify(sorted) === JSON.stringify([4, 5, 9, 9]);
+    }
+  },
+  {
+    name: 'シン・AKB48', score: 48, catId: 5, catName: 'JOKER必須役', catHeader: '【JOKER必須役・48点・−2pt免除・ダマテン可】',
+    jokerType: 'required', requireReach: false, isRare: true,
+    desc: 'A・K・4・8 の4枚がすべてハート（♥）＋ JOKER の5枚。',
+    sample: [
+      { suit: '♥', val: 14, isJoker: false }, { suit: '♥', val: 13, isJoker: false },
+      { suit: '♥', val: 4, isJoker: false }, { suit: '♥', val: 8, isJoker: false }, { suit: '', val: 0, isJoker: true }
+    ],
+    check: (_c5, jokers, normals) => {
+      if (jokers.length < 1 || normals.length !== 4) return false;
+      if (!normals.every(c => c.suit === '♥')) return false;
+      const sorted = normals.map(c => c.val).sort((a, b) => a - b);
+      return JSON.stringify(sorted) === JSON.stringify([4, 8, 13, 14]);
+    }
+  }
+];
+
+function formatRawPt(pt) {
+  return `${pt}pt`;
+}
+
+function formatSignedPt(pt) {
+  return pt >= 0 ? `+${pt}pt` : `${pt}pt`;
+}
 </script>
 <script>
 const ONLINE_STORAGE_KEY = 'JP2_ONLINE_ROOM_DATA_v8';
@@ -1404,7 +2285,6 @@ const CPU_MODE_DIALOGUES = {
     react: ["見事な一打だ！", "熱い勝負だぜ！", "勝たせてもらう", "まだ終わらんよ"]
   }
 };
-
 let turnTimer = null, turnTimeLeft = 30;
 let resTimer = null, resTimeLeft = 30;
 let cpuActionTimer = null, cpuThinkTimer = null;
@@ -1677,7 +2557,7 @@ function hasActiveRemotePeer() {
 const beginnerAdviceList = [
   "💡 ヒント：10点以下の基本役と4カード（4カード＋JOKERは5カードへ）にはJOKERは使えないよ！",
   "💡 ヒント：捨て札のJOKERはJOKER必須役のみロン対象（他は無効）！",
-  "💡 ヒント：11点以上の役でJOKERを使うと「阿漕なJOKER」で−2pt！",
+  "💡 ヒント：JOKERは全役共通のオールマイティ！11点以上の非必須役で使うと「阿漕なJOKER」で−2pt！",
   "💡 ヒント：JOKER必須役は−2pt免除！ドラ・裏ドラはJOKER無効！",
   "💡 ヒント：リーチ後の相手捨て札と次ドローは「一発（+1pt）」のチャンス！"
 ];
@@ -1912,8 +2792,8 @@ function startRoomMatch(roomRule) {
   const roomSub = roomRule === 'shiren'
     ? '【要リーチ基本役のみ】主と対戦（30秒制限・演出中停止）'
     : roomRule === 'damaten'
-    ? '【リーチ禁止・ダマテン特化】主と対戦（30秒制限・演出中停止）'
-    : '【公式ガチンコ勝負】主と対戦（30秒制限・演出中停止）';
+      ? '【リーチ禁止・ダマテン特化】主と対戦（30秒制限・演出中停止）'
+      : '【公式ガチンコ勝負】主と対戦（30秒制限・演出中停止）';
   document.getElementById('online-status-msg').innerText = `✨ ${roomTitle} へ入室中...`;
   playPreEntryFadeIn(roomTitle, roomSub, () => {
     switchScreen('screen-roulette');
@@ -2085,13 +2965,13 @@ function selectMode(mode) {
   const modeTitle = mode === 'master'
     ? '👑 鬼レンチャレンジ 👑'
     : mode === 'main'
-    ? '⚔️ メインモード'
-    : '🌱 ビギナーモード';
+      ? '⚔️ メインモード'
+      : '🌱 ビギナーモード';
   const modeSub = mode === 'master'
     ? '10連チャン達成で完全制覇！オーラスサイクル終了までチャンス！'
     : mode === 'main'
-    ? 'ダマテン策士と読み合う中級編・オーラスサイクル決着'
-    : '役を覚える初級編・オーラスサイクル決着';
+      ? 'ダマテン策士と読み合う中級編・オーラスサイクル決着'
+      : '役を覚える初級編・オーラスサイクル決着';
   playPreEntryFadeIn(modeTitle, modeSub, () => {
     switchScreen('screen-roulette');
     document.getElementById('roulette-warning-banner').style.display = 'none';
@@ -2948,8 +3828,8 @@ function cpuTurnRoutine() {
       const reachProb = (persona === 'shiren')
         ? 0.92
         : (persona === 'master' || persona === 'shoushi')
-        ? 0.80
-        : (persona === 'main' ? 0.28 : 0.55);
+          ? 0.80
+          : (persona === 'main' ? 0.28 : 0.55);
       if (canCpuReach && Math.random() < reachProb) {
         gameState.cpuIsReach = true;
         gameState.cpuReachTurn = gameState.turnCount;
@@ -3315,10 +4195,11 @@ function openRuleModal(mode = 'yaku') {
     document.getElementById('rule-category-panels').style.display = 'none';
     document.getElementById('menu-slide-guide-text').style.display = 'none';
     document.getElementById('rule-menu-bar').innerHTML = '';
-    document.getElementById('rule-yaku-header').innerText = '【 基本ルール・JOKER制約・サイクル進行 】';
+    document.getElementById('rule-yaku-header').innerText = '【 基本ルール・JOKER共通原則・サイクル進行 】';
     document.getElementById('rule-yaku-title').innerText = '2人打ち ジャンポーカー概要';
     document.getElementById('rule-yaku-desc').innerHTML =
-      '・JOKERはオールマイティですが、10点以下の基本役と4カード（4カード＋JOKERは5カードへ）には使用不可です。<br>' +
+      '・ワンペア／ツーペア／スリーカードは独立役ではなく役構成の状態です。初手5枚でベース役成立時は「天地人和（+5pt）」が有効です。<br>' +
+      '・JOKERはどの役でもオールマイティ（ペア・連番・構成牌の代替）として扱いますが、10点以下の基本役と4カード（4カード＋JOKERは5カードへ）には使用不可です。<br>' +
       '・捨て札（河）のJOKERはJOKER必須役のみロン対象で、それ以外は無効となります。ドラ・裏ドラでのJOKERも無効です。<br>' +
       '・11点以上の非必須役でJOKERを使うと「阿漕なJOKER（−2pt）」となり、JOKER必須役は−2pt免除されます。<br>' +
       '・全モード第2サイクル（オーラスサイクル）まで進行し、鬼レンチャレンジはオーラスサイクル終了までに10連チャン達成で制覇となります。';
@@ -3443,7 +4324,7 @@ window.addEventListener('DOMContentLoaded', () => {
   } catch (e) {}
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && peerInstance && !peerInstance.destroyed && peerInstance.disconnected) {
-      peerInstance.reconnect();
+      try { peerInstance.reconnect(); } catch (e) {}
     }
   });
 });
