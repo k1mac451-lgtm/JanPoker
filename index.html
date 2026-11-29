@@ -1,763 +1,713 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>２人打ち ジャンポーカー 〜ジャンP２〜</title>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      width: 100%; height: 100%; background-color: #091315; color: #f5f6fa;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
-      display: flex; justify-content: center; align-items: center; overflow: hidden;
-    }
-    #game-wrapper {
-      width: 100%; max-width: 420px; height: 100dvh; max-height: 880px;
-      background: radial-gradient(circle at top, #152b30 0%, #0b181b 75%);
-      display: flex; flex-direction: column; position: relative;
-      box-shadow: 0 0 24px rgba(0, 0, 0, 0.92); overflow: hidden;
-    }
-    .screen {
-      display: none; position: absolute; inset: 0; width: 100%; height: 100%;
-      flex-direction: column; padding: 12px 14px; overflow-y: auto; z-index: 1;
-    }
-    .screen.active { display: flex; z-index: 10; }
-    .screen-header-title {
-      color: #f1c40f; font-size: 1.08rem; font-weight: 900; text-align: center; letter-spacing: 0.04em;
-    }
-    .screen-sub-note {
-      font-size: 0.74rem; color: #b8c7cc; text-align: center; line-height: 1.45;
-    }
-    .panel-card {
-      width: 100%; background: #152b30; border: 1px solid #29525a; border-radius: 8px; padding: 8px 10px;
-    }
-    .btn-gold {
-      background: linear-gradient(180deg, #f9d423 0%, #d4a017 100%);
-      color: #10181a; border: 2px solid #fff3b0; border-radius: 8px;
-      font-weight: 900; cursor: pointer;
-      box-shadow: 0 3px 0 #7a5400, 0 5px 12px rgba(0, 0, 0, 0.45);
-      transition: transform 0.08s ease, filter 0.12s ease;
-    }
-    .btn-gold:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #7a5400; }
-    .btn-gold:disabled {
-      background: #3b4244; color: #7e888a; border-color: #4f585a;
-      box-shadow: none; cursor: not-allowed; filter: grayscale(0.5);
-    }
-    #screen-title { justify-content: center; align-items: center; text-align: center; gap: 9px; padding: 16px 18px; }
-    .credit-box {
-      width: 100%; max-width: 320px; background: rgba(241, 196, 15, 0.12);
-      border: 1.5px solid #c9a318; border-radius: 8px; padding: 8px 12px;
-      font-size: 0.8rem; font-weight: 800; line-height: 1.55; color: #fff;
-    }
-    #screen-mode {
-      justify-content: center; align-items: center; text-align: center; gap: 10px; padding: 14px 16px;
-    }
-    .mode-card-btn {
-      width: 100%; max-width: 344px; padding: 12px 14px; border-radius: 10px;
-      color: #fff; text-align: center; cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-      transition: transform 0.08s ease;
-    }
-    .mode-card-btn:active { transform: translateY(2px); }
-    .mode-card-beginner {
-      background: linear-gradient(180deg, rgba(24, 58, 84, 0.92) 0%, rgba(14, 34, 50, 0.96) 100%);
-      border: 2px solid #2980b9;
-    }
-    .mode-card-main {
-      background: linear-gradient(180deg, rgba(20, 66, 52, 0.92) 0%, rgba(12, 41, 32, 0.96) 100%);
-      border: 2px solid #27ae60;
-    }
-    .mode-card-master {
-      background: linear-gradient(135deg, #c0241a 0%, #96281b 52%, #b95a14 100%);
-      border: 2px solid #ff7654;
-      box-shadow: 0 6px 18px rgba(192, 36, 26, 0.38);
-      padding: 13px 14px;
-    }
-    .master-pill-badge {
-      display: inline-block; background: linear-gradient(90deg, #f39c12 0%, #e67e22 100%);
-      color: #1a0d05; font-size: 0.68rem; font-weight: 950; letter-spacing: 0.05em;
-      padding: 2px 12px; border-radius: 999px; border: 1px solid #ffe082; margin-bottom: 2px;
-    }
-    .jp-card {
-      width: 55px; height: 76px;
-      background: linear-gradient(165deg, #ffffff 0%, #eef2f5 100%);
-      color: #141a1f; border: 2px solid #2c3e50; border-radius: 7px;
-      position: relative; display: flex; flex-direction: column; justify-content: space-between;
-      padding: 4px 6px; box-shadow: 0 3px 7px rgba(0, 0, 0, 0.5);
-      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
-      flex-shrink: 0; cursor: pointer; will-change: transform;
-    }
-    .jp-card.selected {
-      transform: translate3d(0, -8px, 0); border-color: #f1c40f;
-      box-shadow: 0 8px 16px rgba(241, 196, 15, 0.5);
-    }
-    .jp-card.locked { opacity: 0.72; filter: brightness(0.82); }
-    .jp-card.win-tile-mark {
-      border: 2.5px solid #ff3838 !important;
-      box-shadow: 0 0 12px rgba(255, 56, 56, 0.85) !important;
-    }
-    .jp-card.red-suit { color: #d62828; }
-    .jp-card-suit-tl {
-      align-self: flex-start; font-size: 1.4rem; font-weight: 900; line-height: 1;
-    }
-    .jp-card-rank-br {
-      align-self: flex-end; font-size: 1.54rem; font-weight: 950;
-      font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.03em;
-    }
-    .win-corner-badge {
-      position: absolute; top: 2px; right: 2px; z-index: 4;
-      background: #ff3838; color: #fff; font-size: 0.52rem; font-weight: 900;
-      padding: 1px 3px; border-radius: 3px; line-height: 1.1; box-shadow: 0 1px 3px rgba(0,0,0,0.6);
-    }
-    .jp-card.joker-card {
-      background: linear-gradient(160deg, #0b1017 0%, #15212d 55%, #090d12 100%);
-      border: 2px solid #f1c40f; color: #111; justify-content: center; align-items: center;
-      box-shadow: 0 0 10px rgba(241, 196, 15, 0.35), inset 0 0 8px rgba(241, 196, 15, 0.18);
-      padding: 0; overflow: hidden;
-    }
-    .jp-joker-ribbon {
-      width: 132%;
-      background: linear-gradient(180deg, #ffd43b 0%, #e0a800 100%);
-      color: #0e1419;
-      border-top: 1px solid #fff3b0;
-      border-bottom: 1px solid #8a6200;
-      font-size: 0.68rem;
-      font-weight: 950;
-      letter-spacing: 0.06em;
-      text-align: center;
-      line-height: 1.25;
-      transform: rotate(-26deg);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
-    }
-    .rule-sample-card {
-      width: 46px; height: 64px;
-      background: linear-gradient(165deg, #ffffff 0%, #eef2f5 100%);
-      color: #141a1f; border: 1.5px solid #2c3e50; border-radius: 6px;
-      position: relative; display: flex; flex-direction: column; justify-content: space-between;
-      padding: 3px 5px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
-      flex-shrink: 0;
-    }
-    .rule-sample-card.red-suit { color: #d62828; }
-    .rule-sample-suit { font-size: 1.08rem; font-weight: 900; line-height: 1; align-self: flex-start; }
-    .rule-sample-rank { font-size: 1.18rem; font-weight: 950; line-height: 1; align-self: flex-end; font-variant-numeric: tabular-nums; }
-    .rule-sample-card.joker-card {
-      background: linear-gradient(160deg, #0b1017 0%, #15212d 55%, #090d12 100%);
-      border: 1.5px solid #f1c40f; justify-content: center; align-items: center; padding: 0; overflow: hidden;
-    }
-    .rule-sample-joker-ribbon {
-      width: 136%; background: linear-gradient(180deg, #ffd43b 0%, #e0a800 100%);
-      color: #0e1419; font-size: 0.56rem; font-weight: 950; text-align: center;
-      line-height: 1.2; transform: rotate(-26deg);
-    }
-    .mini-card {
-      width: 28px; height: 35px; background: #f8f9fa; color: #111;
-      border: 1.5px solid #2c3e50; border-radius: 4px; display: inline-flex; flex-direction: column;
-      align-items: center; justify-content: center; font-size: 0.76rem; font-weight: 900;
-      font-variant-numeric: tabular-nums; line-height: 1.05; flex-shrink: 0;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
-    }
-    .mini-card.red { color: #e74c3c; }
-    .mini-card.joker {
-      background: #10151d; border-color: #f1c40f; color: #ffd43b; font-size: 0.8rem; letter-spacing: 0.02em;
-    }
-    .mini-card.reach-tile { border: 2px solid #ff3838; box-shadow: 0 0 8px rgba(255, 56, 56, 0.85); }
-    .mini-card.win-tile-mark { border: 2px solid #ff3838; box-shadow: 0 0 8px rgba(255, 56, 56, 0.9); }
-    .cutin-motif-card {
-      width: 38px; height: 52px;
-      background: linear-gradient(165deg, #ffffff 0%, #eef2f5 100%);
-      color: #141a1f; border: 2px solid #2c3e50; border-radius: 6px;
-      display: inline-flex; flex-direction: column; justify-content: space-between;
-      padding: 3px 4px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75);
-      opacity: 0;
-    }
-    .cutin-motif-card.red { color: #d62828; }
-    .cutin-motif-card.joker {
-      background: linear-gradient(160deg, #0b1017 0%, #192836 100%);
-      border-color: #ffd43b; color: #ffd43b; justify-content: center; align-items: center;
-      font-size: 0.65rem; font-weight: 950;
-    }
-    .cutin-motif-suit { font-size: 0.85rem; font-weight: 900; line-height: 1; align-self: flex-start; }
-    .cutin-motif-rank { font-size: 0.98rem; font-weight: 950; line-height: 1; align-self: flex-end; }
-    @keyframes cardSlideInLeft {
-      0% { opacity: 0; transform: translateX(-44px) rotate(-14deg) scale(0.8); }
-      65% { opacity: 1; transform: translateX(4px) rotate(2deg) scale(1.06); }
-      100% { opacity: 1; transform: translateX(0) rotate(-3deg) scale(1); }
-    }
-    @keyframes cardSlideInRight {
-      0% { opacity: 0; transform: translateX(44px) rotate(14deg) scale(0.8); }
-      65% { opacity: 1; transform: translateX(-4px) rotate(-2deg) scale(1.06); }
-      100% { opacity: 1; transform: translateX(0) rotate(3deg) scale(1); }
-    }
-    @keyframes cardFadeZoom {
-      0% { opacity: 0; transform: translateY(16px) scale(0.75); }
-      70% { opacity: 1; transform: translateY(-2px) scale(1.05); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .cutin-motif-card.anim-left { animation: cardSlideInLeft 0.6s cubic-bezier(0.2, 0.9, 0.25, 1) forwards; }
-    .cutin-motif-card.anim-right { animation: cardSlideInRight 0.6s cubic-bezier(0.2, 0.9, 0.25, 1) 0.14s forwards; }
-    .cutin-motif-card.anim-pop { animation: cardFadeZoom 0.55s cubic-bezier(0.2, 0.9, 0.25, 1) 0.1s forwards; }
-    .cutin-typo-stage {
-      display: flex; justify-content: center; align-items: center; min-height: 62px; margin: 6px 0 8px 0;
-    }
-    .yaku-logo-title {
-      font-size: 1.56rem; font-weight: 950; letter-spacing: 0.06em; line-height: 1.2;
-      color: #fff8c4; text-shadow: 0 3px 10px rgba(0, 0, 0, 0.85), 0 0 18px rgba(255, 212, 59, 0.75);
-    }
-    .rare-font-shin { color: #ffe8a3; text-shadow: 0 0 18px #ff3838, 0 0 32px #ffd43b, 0 3px 6px #000; letter-spacing: 0.08em; }
-    .rare-font-kushi { color: #fff3bf; text-shadow: 0 0 16px #ff922b, 0 0 28px #f03e3e, 0 3px 6px #000; }
-    .rare-font-akb { color: #ffdeeb; text-shadow: 0 0 16px #f06595, 0 0 28px #ffd43b, 0 3px 6px #000; }
-    .rare-font-royal { color: #fff9db; text-shadow: 0 0 18px #fcc419, 0 0 30px #339af0, 0 3px 6px #000; }
-    .rare-font-dragon-black { color: #e7f5ff; text-shadow: 0 0 18px #4dabf7, 0 0 30px #1864ab, 0 3px 6px #000; }
-    .rare-font-dragon-red { color: #ffe3e3; text-shadow: 0 0 18px #ff6b6b, 0 0 30px #c92a2a, 0 3px 6px #000; }
-    .nanasan-slot-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
-    .nanasan-reel-char {
-      width: 44px; height: 52px; border-radius: 8px;
-      background: linear-gradient(180deg, #1b2432 0%, #0b0f17 100%);
-      border: 2.5px solid #ffd43b; color: #ffe066;
-      font-size: 1.55rem; font-weight: 950;
-      display: inline-flex; align-items: center; justify-content: center;
-      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.85), 0 0 12px rgba(255, 212, 59, 0.55);
-      transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease;
-    }
-    .nanasan-reel-char.stopped {
-      background: linear-gradient(180deg, #fff3bf 0%, #fcc419 100%);
-      color: #7a0c0c; border-color: #ffffff;
-      transform: scale(1.12);
-      box-shadow: 0 0 20px rgba(255, 224, 102, 0.95);
-    }
-    @keyframes brandStampSlam {
-      0% { opacity: 0; transform: scale(2.3) rotate(-18deg); }
-      65% { opacity: 1; transform: scale(0.92) rotate(-5deg); }
-      100% { opacity: 1; transform: scale(1) rotate(-7deg); }
-    }
-    .stamp-mark-badge {
-      display: inline-flex; align-items: center; justify-content: center;
-      padding: 6px 18px; border-radius: 10px;
-      font-size: 1.5rem; font-weight: 950; letter-spacing: 0.12em;
-      opacity: 0.25; transform: scale(1.3) rotate(-7deg);
-    }
-    .stamp-mark-badge.black-jj {
-      background: linear-gradient(135deg, #101622 0%, #1e293b 100%);
-      color: #93c5fd; border: 3px solid #60a5fa;
-      box-shadow: 0 0 18px rgba(59, 130, 246, 0.7);
-    }
-    .stamp-mark-badge.red-qq {
-      background: linear-gradient(135deg, #450a0a 0%, #991b1b 100%);
-      color: #fef08a; border: 3px solid #f87171;
-      box-shadow: 0 0 18px rgba(248, 113, 113, 0.8);
-    }
-    .stamp-mark-badge.stamped {
-      animation: brandStampSlam 0.36s cubic-bezier(0.18, 0.92, 0.25, 1) forwards;
-    }
-    @keyframes cycleSlideInBanner {
-      0% { opacity: 0; transform: translate(-120%, -50%) skewX(-14deg) scale(0.85); }
-      18% { opacity: 1; transform: translate(-50%, -50%) skewX(-6deg) scale(1.06); }
-      84% { opacity: 1; transform: translate(-50%, -50%) skewX(0deg) scale(1); }
-      100% { opacity: 0; transform: translate(40%, -50%) skewX(8deg) scale(0.95); }
-    }
-    #cycle-slidein-banner {
-      display: none; position: fixed; top: 44%; left: 50%; transform: translate(-50%, -50%);
-      z-index: 250; pointer-events: none; padding: 14px 26px; border-radius: 12px;
-      background: linear-gradient(135deg, rgba(10, 26, 32, 0.97) 0%, rgba(120, 26, 22, 0.97) 100%);
-      border: 3px solid #ffd43b;
-      box-shadow: 0 0 36px rgba(255, 212, 59, 0.92), 0 10px 26px rgba(0, 0, 0, 0.85);
-      text-align: center; white-space: nowrap;
-      animation: cycleSlideInBanner 2.2s cubic-bezier(0.18, 0.92, 0.25, 1) forwards;
-    }
-    .cycle-slide-main {
-      font-size: 1.55rem; font-weight: 950; color: #fff8c4; letter-spacing: 0.08em;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 18px rgba(255, 193, 7, 0.8);
-    }
-    .cycle-slide-sub {
-      font-size: 0.78rem; font-weight: 800; color: #7ef9ff; margin-top: 3px; letter-spacing: 0.05em;
-    }
-    @keyframes renchanStepBurst {
-      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.72); }
-      20% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
-      82% { opacity: 1; transform: translate(-50%, -50%) scale(1.0); }
-      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.14); }
-    }
-    #renchan-step-banner {
-      display: none; position: fixed; top: 30%; left: 50%; transform: translate(-50%, -50%);
-      z-index: 245; pointer-events: none; text-align: center; white-space: nowrap;
-      padding: 10px 22px; border-radius: 14px;
-      animation: renchanStepBurst 2.15s cubic-bezier(0.18, 0.92, 0.25, 1) forwards;
-    }
-    #screen-game { padding: 6px 10px 4px 10px; gap: 4px; justify-content: flex-start; overflow-y: auto; }
-    .speech-bubble-slot {
-      height: 36px; min-height: 36px; max-height: 36px;
-      display: flex; align-items: center; flex-shrink: 0; overflow: hidden;
-    }
-    .speech-bubble-row {
-      display: none; width: 100%; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 3px 8px; background: rgba(255, 252, 238, 0.97); color: #102023;
-      border: 1.5px solid #f1c40f; border-radius: 9px; height: 34px;
-      font-size: 0.82rem; font-weight: 900; line-height: 1.2;
-    }
-    .speech-bubble-text {
-      flex: 1; min-width: 0; white-space: normal; word-break: break-all;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-    }
-    .speech-hide-btn {
-      background: #162a2d; color: #f1c40f; border: 1px solid #f1c40f;
-      border-radius: 6px; padding: 3px 7px; font-size: 0.68rem; font-weight: 800;
-      cursor: pointer; white-space: nowrap; flex-shrink: 0;
-    }
-    .river-strip {
-      background: #091315; border: 1px solid #1e3b40; border-radius: 6px;
-      padding: 2px 6px; height: 39px; min-height: 39px; max-height: 39px;
-      display: flex; align-items: center; gap: 4px;
-      overflow-x: auto; scroll-behavior: auto; flex-shrink: 0;
-    }
-    .center-status-board {
-      background: #182e33; border: 2px solid #f1c40f; border-radius: 8px;
-      padding: 5px 8px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
-    }
-    .center-board-top {
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; font-size: 0.72rem;
-    }
-    .cycle-stack-box {
-      display: flex; flex-direction: column; align-items: flex-start; justify-content: center; line-height: 1.25;
-    }
-    .board-right-stats {
-      display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
-      font-size: 0.7rem; color: #d5dbdb; font-weight: bold; line-height: 1.3;
-    }
-    .center-board-3col {
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px;
-    }
-    .seat-info-box {
-      border-radius: 6px; padding: 4px 6px; display: flex; flex-direction: column; justify-content: center; gap: 1px;
-      font-size: 0.73rem; line-height: 1.25;
-    }
-    .seat-top-line {
-      display: flex; justify-content: space-between; align-items: center; gap: 4px;
-      white-space: nowrap; overflow: hidden;
-    }
-    .seat-name-span {
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    }
-    .dora-center-box {
-      background: #0d1c20; border: 1px solid #2b4f57; border-radius: 6px;
-      padding: 3px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-      min-width: 72px;
-    }
-    #board-timer-center-badge {
-      display: none; background: linear-gradient(180deg, #ff7675 0%, #c0392b 100%);
-      color: #fff; border: 2px solid #ffd43b; border-radius: 12px;
-      padding: 3px 11px; font-size: 1.06rem; font-weight: 950; font-variant-numeric: tabular-nums;
-      box-shadow: 0 0 12px rgba(255, 118, 117, 0.85); line-height: 1.15; text-align: center;
-      letter-spacing: 0.02em;
-    }
-    #board-timer-center-badge.paused {
-      background: linear-gradient(180deg, #f39c12 0%, #b9770e 100%);
-      border-color: #fff3b0;
-      box-shadow: 0 0 12px rgba(243, 156, 18, 0.85);
-    }
-    #player-hand-container {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
-      height: 82px; min-height: 82px; align-items: end; padding-top: 6px; justify-items: center;
-    }
-    .hand-empty-slot {
-      width: 55px; height: 76px; border-radius: 7px;
-      border: 1px dashed rgba(241, 196, 15, 0.3); background: rgba(0, 0, 0, 0.22);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 0.64rem; font-weight: 800; color: rgba(241, 196, 15, 0.55);
-    }
-    #beginner-guide-box {
-      background: rgba(241, 196, 15, 0.14); border: 1px solid rgba(241, 196, 15, 0.45);
-      border-radius: 6px; padding: 1px 8px; font-size: 0.67rem; color: #ffeaa7;
-      font-weight: 700; height: 20px; min-height: 20px; line-height: 18px; white-space: nowrap;
-      overflow: hidden; text-overflow: ellipsis;
-    }
-    #hand-status-msg {
-      font-size: 0.7rem; color: #d5e3e6; text-align: center; font-weight: bold;
-      height: 17px; line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    #signal-bar {
-      display: flex; gap: 5px; overflow-x: auto; padding: 1px 0; height: 28px; min-height: 28px; flex-shrink: 0;
-    }
-    .signal-chip {
-      flex: 0 0 auto; background: #14282c; color: #b9d2d6; border: 1px solid #2e5961;
-      border-radius: 6px; padding: 3px 8px; font-size: 0.68rem; font-weight: 800; cursor: pointer;
-    }
-    .signal-chip.active { background: #f1c40f; color: #111; border-color: #fff0a8; }
-    @keyframes logoFadeIn {
-      0% { opacity: 0; transform: scale(0.9); }
-      16% { opacity: 1; transform: scale(1.02); }
-      88% { opacity: 1; transform: scale(1); }
-      100% { opacity: 0.94; transform: scale(0.99); }
-    }
-    @keyframes ippatsuPulse {
-      0% { transform: scale(0.84) rotate(-1.5deg); filter: brightness(1.35); }
-      35% { transform: scale(1.06) rotate(1deg); filter: brightness(1.5); }
-      70% { transform: scale(0.98) rotate(-0.5deg); filter: brightness(1.2); }
-      100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
-    }
-    #cutin-overlay {
-      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.84);
-      z-index: 200; align-items: center; justify-content: center; padding: 16px; pointer-events: none;
-    }
-    .cutin-banner {
-      width: 100%; max-width: 364px; padding: 16px 18px; border-radius: 12px;
-      background: linear-gradient(135deg, #1b2f36 0%, #0d191d 100%);
-      border: 2px solid #f1c40f; color: #fff; text-align: center;
-      box-shadow: 0 0 26px rgba(241, 196, 15, 0.5);
-    }
-    .cutin-banner.entry-fadein { animation: logoFadeIn 2.1s ease-in-out forwards; }
-    .cutin-banner.basic-cutin {
-      background: linear-gradient(135deg, #16323a 0%, #0c1b20 100%);
-      border: 2px solid #5dade2; box-shadow: 0 0 20px rgba(93, 173, 226, 0.45);
-    }
-    .cutin-banner.mid-cutin {
-      background: linear-gradient(135deg, #162447 0%, #1f4068 60%, #1b1b2f 100%);
-      border: 2.5px solid #38bdf8; box-shadow: 0 0 26px rgba(56, 189, 248, 0.65);
-    }
-    .cutin-banner.yakuman-cutin {
-      background: linear-gradient(135deg, #6e0d12 0%, #2d0914 55%, #592607 100%);
-      border: 3px solid #ff9f1a; box-shadow: 0 0 34px rgba(255, 159, 16, 0.85);
-      animation: ippatsuPulse 0.7s ease-out;
-    }
-    .cutin-banner.rare-card-cutin {
-      background: radial-gradient(circle at top, #3b0d24 0%, #140826 55%, #090b14 100%);
-      border: 3px solid #ffd43b; outline: 2px solid #ff477e;
-      box-shadow: 0 0 40px rgba(255, 212, 59, 0.9), 0 0 65px rgba(255, 71, 126, 0.65);
-      animation: ippatsuPulse 0.72s ease-out;
-    }
-    .cutin-banner.ippatsu-cutin {
-      background: linear-gradient(135deg, #a80c0c 0%, #7a3b00 45%, #3d0404 100%);
-      border: 3.5px solid #ffd43b; outline: 2px solid #ff3838;
-      box-shadow: 0 0 42px rgba(255, 212, 59, 1), 0 0 70px rgba(255, 56, 56, 0.92), inset 0 0 20px rgba(255, 243, 176, 0.65);
-      animation: ippatsuPulse 0.75s ease-out; padding: 20px 18px;
-    }
-    #special-logo-banner {
-      position: fixed; top: 38%; left: 50%; transform: translate(-50%, -50%);
-      z-index: 240; display: none; pointer-events: none; white-space: nowrap;
-      text-align: center; letter-spacing: 0.08em; padding: 10px 20px; border-radius: 10px;
-      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(127, 29, 29, 0.96));
-      border: 2px solid #ffd700; box-shadow: 0 0 26px rgba(255, 215, 0, 0.85);
-      color: #fef08a; font-size: 1.05rem; font-weight: 950;
-      animation: logoFadeIn 2.1s ease-in-out forwards;
-    }
-    .cutin-card-stage {
-      display: flex; justify-content: center; align-items: center; gap: 6px;
-      min-height: 56px; margin: 6px 0 8px 0;
-    }
-    #res-details-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px;
-      text-align: left; font-size: 0.72rem; line-height: 1.4;
-    }
-    #rule-modal, #extra-modal {
-      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.86);
-      z-index: 160; align-items: center; justify-content: center; padding: 12px;
-    }
-    .rule-modal-card {
-      width: 100%; max-width: 392px; max-height: 88dvh; background: #102327;
-      border: 2px solid #f1c40f; border-radius: 12px; padding: 12px;
-      display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
-    }
-    #rule-category-panels {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
-    }
-    .cat-select-btn {
-      padding: 6px 2px; border-radius: 6px; border: 1px solid #355f66; background: #162e33;
-      color: #dcebf0; font-size: 0.66rem; font-weight: 900; cursor: pointer;
-      text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .cat-select-btn.active { background: #f1c40f; color: #111; border-color: #fff0a8; }
-    #rule-menu-bar {
-      display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px 0;
-    }
-    .yaku-tab-btn {
-      flex: 0 0 auto; padding: 5px 10px; border-radius: 6px; border: 1px solid #2e5961;
-      background: #0c191c; color: #c5dce0; font-size: 0.72rem; font-weight: 800;
-      cursor: pointer; white-space: nowrap;
-    }
-    .yaku-tab-btn.active { background: #2980b9; color: #fff; border-color: #85c1e9; }
-    #rule-sample-cards {
-      display: flex; flex-direction: row; justify-content: center; align-items: center;
-      gap: 6px; flex-wrap: nowrap; width: 100%; margin-top: 2px;
-    }
-    .friend-item-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 6px;
-      background: #0b181b; border: 1px solid #254850; border-radius: 6px; padding: 6px 8px; font-size: 0.72rem;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>２人打ち ジャンポーカー 〜ジャンP２〜</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+html, body {
+  width: 100%; height: 100%; background-color: #091315; color: #f5f6fa;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  display: flex; justify-content: center; align-items: center; overflow: hidden;
+}
+#game-wrapper {
+  width: 100%; max-width: 420px; height: 100dvh; max-height: 880px;
+  background: radial-gradient(circle at top, #152b30 0%, #0b181b 75%);
+  display: flex; flex-direction: column; position: relative;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.92); overflow: hidden;
+}
+.screen {
+  display: none; position: absolute; inset: 0; width: 100%; height: 100%;
+  flex-direction: column; padding: 12px 14px; overflow-y: auto; z-index: 1;
+}
+.screen.active { display: flex; z-index: 10; }
+.screen-header-title {
+  color: #f1c40f; font-size: 1.08rem; font-weight: 900; text-align: center; letter-spacing: 0.04em;
+}
+.screen-sub-note {
+  font-size: 0.74rem; color: #b8c7cc; text-align: center; line-height: 1.45;
+}
+.panel-card {
+  width: 100%; background: #152b30; border: 1px solid #29525a; border-radius: 8px; padding: 8px 10px;
+}
+.btn-gold {
+  background: linear-gradient(180deg, #f9d423 0%, #d4a017 100%);
+  color: #10181a; border: 2px solid #fff3b0; border-radius: 8px;
+  font-weight: 900; cursor: pointer;
+  box-shadow: 0 3px 0 #7a5400, 0 5px 12px rgba(0, 0, 0, 0.45);
+  transition: transform 0.08s ease, filter 0.12s ease;
+}
+.btn-gold:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #7a5400; }
+.btn-gold:disabled {
+  background: #3b4244; color: #7e888a; border-color: #4f585a;
+  box-shadow: none; cursor: not-allowed; filter: grayscale(0.5);
+}
+#screen-title { justify-content: center; align-items: center; text-align: center; gap: 9px; padding: 16px 18px; }
+.credit-box {
+  width: 100%; max-width: 320px; background: rgba(241, 196, 15, 0.12);
+  border: 1.5px solid #c9a318; border-radius: 8px; padding: 8px 12px;
+  font-size: 0.8rem; font-weight: 800; line-height: 1.55; color: #fff;
+}
+#screen-mode {
+  justify-content: center; align-items: center; text-align: center; gap: 10px; padding: 14px 16px;
+}
+.mode-card-btn {
+  width: 100%; max-width: 344px; padding: 12px 14px; border-radius: 10px;
+  color: #fff; text-align: center; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  transition: transform 0.08s ease;
+}
+.mode-card-btn:active { transform: translateY(2px); }
+.mode-card-beginner {
+  background: linear-gradient(180deg, rgba(24, 58, 84, 0.92) 0%, rgba(14, 34, 50, 0.96) 100%);
+  border: 2px solid #2980b9;
+}
+.mode-card-main {
+  background: linear-gradient(180deg, rgba(20, 66, 52, 0.92) 0%, rgba(12, 41, 32, 0.96) 100%);
+  border: 2px solid #27ae60;
+}
+.mode-card-master {
+  background: linear-gradient(135deg, #c0241a 0%, #96281b 52%, #b95a14 100%);
+  border: 2px solid #ff7654;
+  box-shadow: 0 6px 18px rgba(192, 36, 26, 0.38);
+  padding: 13px 14px;
+}
+.master-pill-badge {
+  display: inline-block; background: linear-gradient(90deg, #f39c12 0%, #e67e22 100%);
+  color: #1a0d05; font-size: 0.68rem; font-weight: 950; letter-spacing: 0.05em;
+  padding: 2px 12px; border-radius: 999px; border: 1px solid #ffe082; margin-bottom: 2px;
+}
+.jp-card {
+  width: 55px; height: 76px;
+  background: linear-gradient(165deg, #ffffff 0%, #eef2f5 100%);
+  color: #141a1f; border: 2px solid #2c3e50; border-radius: 7px;
+  position: relative; display: flex; flex-direction: column; justify-content: space-between;
+  padding: 4px 6px; box-shadow: 0 3px 7px rgba(0, 0, 0, 0.5);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  flex-shrink: 0; cursor: pointer; will-change: transform;
+}
+.jp-card.selected {
+  transform: translate3d(0, -8px, 0); border-color: #f1c40f;
+  box-shadow: 0 8px 16px rgba(241, 196, 15, 0.5);
+}
+.jp-card.locked { opacity: 0.72; filter: brightness(0.82); }
+.jp-card.win-tile-mark {
+  border: 2.5px solid #ff3838 !important;
+  box-shadow: 0 0 12px rgba(255, 56, 56, 0.85) !important;
+}
+.jp-card.red-suit { color: #d62828; }
+.jp-card-suit-tl {
+  align-self: flex-start; font-size: 1.4rem; font-weight: 900; line-height: 1;
+}
+.jp-card-rank-br {
+  align-self: flex-end; font-size: 1.54rem; font-weight: 950;
+  font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.03em;
+}
+.win-corner-badge {
+  position: absolute; top: 2px; right: 2px; z-index: 4;
+  background: #ff3838; color: #fff; font-size: 0.52rem; font-weight: 900;
+  padding: 1px 3px; border-radius: 3px; line-height: 1.1; box-shadow: 0 1px 3px rgba(0,0,0,0.6);
+}
+.jp-card.joker-card {
+  background: linear-gradient(160deg, #0b1017 0%, #15212d 55%, #090d12 100%);
+  border: 2px solid #f1c40f; color: #111; justify-content: center; align-items: center;
+  box-shadow: 0 0 10px rgba(241, 196, 15, 0.35), inset 0 0 8px rgba(241, 196, 15, 0.18);
+  padding: 0; overflow: hidden;
+}
+.jp-joker-ribbon {
+  width: 132%;
+  background: linear-gradient(180deg, #ffd43b 0%, #e0a800 100%);
+  color: #0e1419;
+  border-top: 1px solid #fff3b0;
+  border-bottom: 1px solid #8a6200;
+  font-size: 0.68rem;
+  font-weight: 950;
+  letter-spacing: 0.06em;
+  text-align: center;
+  line-height: 1.25;
+  transform: rotate(-26deg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+.rule-sample-card {
+  width: 46px; height: 64px;
+  background: linear-gradient(165deg, #ffffff 0%, #eef2f5 100%);
+  color: #141a1f; border: 1.5px solid #2c3e50; border-radius: 6px;
+  position: relative; display: flex; flex-direction: column; justify-content: space-between;
+  padding: 3px 5px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
+}
+.rule-sample-card.red-suit { color: #d62828; }
+.rule-sample-suit { font-size: 1.08rem; font-weight: 900; line-height: 1; align-self: flex-start; }
+.rule-sample-rank { font-size: 1.18rem; font-weight: 950; line-height: 1; align-self: flex-end; font-variant-numeric: tabular-nums; }
+.rule-sample-card.joker-card {
+  background: linear-gradient(160deg, #0b1017 0%, #15212d 55%, #090d12 100%);
+  border: 1.5px solid #f1c40f; justify-content: center; align-items: center; padding: 0; overflow: hidden;
+}
+.rule-sample-joker-ribbon {
+  width: 136%; background: linear-gradient(180deg, #ffd43b 0%, #e0a800 100%);
+  color: #0e1419; font-size: 0.56rem; font-weight: 950; text-align: center;
+  line-height: 1.2; transform: rotate(-26deg);
+}
+.mini-card {
+  width: 28px; height: 35px; background: #f8f9fa; color: #111;
+  border: 1.5px solid #2c3e50; border-radius: 4px; display: inline-flex; flex-direction: column;
+  align-items: center; justify-content: center; font-size: 0.76rem; font-weight: 900;
+  font-variant-numeric: tabular-nums; line-height: 1.05; flex-shrink: 0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+.mini-card.red { color: #e74c3c; }
+.mini-card.joker {
+  background: #10151d; border-color: #f1c40f; color: #ffd43b; font-size: 0.8rem; letter-spacing: 0.02em;
+}
+.mini-card.reach-tile { border: 2px solid #ff3838; box-shadow: 0 0 8px rgba(255, 56, 56, 0.85); }
+.mini-card.win-tile-mark { border: 2px solid #ff3838; box-shadow: 0 0 8px rgba(255, 56, 56, 0.9); }
+@keyframes cycleSlideInBanner {
+  0% { opacity: 0; transform: translate(-120%, -50%) skewX(-14deg) scale(0.85); }
+  18% { opacity: 1; transform: translate(-50%, -50%) skewX(-6deg) scale(1.06); }
+  84% { opacity: 1; transform: translate(-50%, -50%) skewX(0deg) scale(1); }
+  100% { opacity: 0; transform: translate(40%, -50%) skewX(8deg) scale(0.95); }
+}
+#cycle-slidein-banner {
+  display: none;
+  position: fixed;
+  top: 44%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 250;
+  pointer-events: none;
+  padding: 14px 26px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(10, 26, 32, 0.97) 0%, rgba(120, 26, 22, 0.97) 100%);
+  border: 3px solid #ffd43b;
+  box-shadow: 0 0 36px rgba(255, 212, 59, 0.92), 0 10px 26px rgba(0, 0, 0, 0.85);
+  text-align: center;
+  white-space: nowrap;
+  animation: cycleSlideInBanner 2.2s cubic-bezier(0.18, 0.92, 0.25, 1) forwards;
+}
+.cycle-slide-main {
+  font-size: 1.55rem;
+  font-weight: 950;
+  color: #fff8c4;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 18px rgba(255, 193, 7, 0.8);
+}
+.cycle-slide-sub {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #7ef9ff;
+  margin-top: 3px;
+  letter-spacing: 0.05em;
+}
+@keyframes renchanStepBurst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.72); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  82% { opacity: 1; transform: translate(-50%, -50%) scale(1.0); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.14); }
+}
+#renchan-step-banner {
+  display: none;
+  position: fixed;
+  top: 30%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 245;
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+  padding: 10px 22px;
+  border-radius: 14px;
+  animation: renchanStepBurst 2.15s cubic-bezier(0.18, 0.92, 0.25, 1) forwards;
+}
+#screen-game { padding: 6px 10px 4px 10px; gap: 4px; justify-content: flex-start; overflow-y: auto; }
+.speech-bubble-slot {
+  height: 36px; min-height: 36px; max-height: 36px;
+  display: flex; align-items: center; flex-shrink: 0; overflow: hidden;
+}
+.speech-bubble-row {
+  display: none; width: 100%; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 3px 8px; background: rgba(255, 252, 238, 0.97); color: #102023;
+  border: 1.5px solid #f1c40f; border-radius: 9px; height: 34px;
+  font-size: 0.82rem; font-weight: 900; line-height: 1.2;
+}
+.speech-bubble-text {
+  flex: 1; min-width: 0; white-space: normal; word-break: break-all;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.speech-hide-btn {
+  background: #162a2d; color: #f1c40f; border: 1px solid #f1c40f;
+  border-radius: 6px; padding: 3px 7px; font-size: 0.68rem; font-weight: 800;
+  cursor: pointer; white-space: nowrap; flex-shrink: 0;
+}
+.river-strip {
+  background: #091315; border: 1px solid #1e3b40; border-radius: 6px;
+  padding: 2px 6px; height: 39px; min-height: 39px; max-height: 39px;
+  display: flex; align-items: center; gap: 4px;
+  overflow-x: auto; scroll-behavior: auto; flex-shrink: 0;
+}
+.center-status-board {
+  background: #182e33; border: 2px solid #f1c40f; border-radius: 8px;
+  padding: 5px 8px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
+}
+.center-board-top {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; font-size: 0.72rem;
+}
+.cycle-stack-box {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; line-height: 1.25;
+}
+.board-right-stats {
+  display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
+  font-size: 0.7rem; color: #d5dbdb; font-weight: bold; line-height: 1.3;
+}
+.center-board-3col {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px;
+}
+.seat-info-box {
+  border-radius: 6px; padding: 4px 6px; display: flex; flex-direction: column; justify-content: center; gap: 1px;
+  font-size: 0.73rem; line-height: 1.25;
+}
+.seat-top-line {
+  display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  white-space: nowrap; overflow: hidden;
+}
+.seat-name-span {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dora-center-box {
+  background: #0d1c20; border: 1px solid #2b4f57; border-radius: 6px;
+  padding: 3px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 72px;
+}
+#board-timer-center-badge {
+  display: none; background: linear-gradient(180deg, #ff7675 0%, #c0392b 100%);
+  color: #fff; border: 2px solid #ffd43b; border-radius: 12px;
+  padding: 3px 11px; font-size: 1.06rem; font-weight: 950; font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 12px rgba(255, 118, 117, 0.85); line-height: 1.15; text-align: center;
+  letter-spacing: 0.02em;
+}
+#board-timer-center-badge.paused {
+  background: linear-gradient(180deg, #f39c12 0%, #b9770e 100%);
+  border-color: #fff3b0;
+  box-shadow: 0 0 12px rgba(243, 156, 18, 0.85);
+}
+#player-hand-container {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+  height: 82px; min-height: 82px; align-items: end; padding-top: 6px; justify-items: center;
+}
+.hand-empty-slot {
+  width: 55px; height: 76px; border-radius: 7px;
+  border: 1px dashed rgba(241, 196, 15, 0.3); background: rgba(0, 0, 0, 0.22);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.64rem; font-weight: 800; color: rgba(241, 196, 15, 0.55);
+}
+#beginner-guide-box {
+  background: rgba(241, 196, 15, 0.14); border: 1px solid rgba(241, 196, 15, 0.45);
+  border-radius: 6px; padding: 1px 8px; font-size: 0.67rem; color: #ffeaa7;
+  font-weight: 700; height: 20px; min-height: 20px; line-height: 18px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+#hand-status-msg {
+  font-size: 0.7rem; color: #d5e3e6; text-align: center; font-weight: bold;
+  height: 17px; line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#signal-bar {
+  display: flex; gap: 5px; overflow-x: auto; padding: 1px 0; height: 28px; min-height: 28px; flex-shrink: 0;
+}
+.signal-chip {
+  flex: 0 0 auto; background: #14282c; color: #b9d2d6; border: 1px solid #2e5961;
+  border-radius: 6px; padding: 3px 8px; font-size: 0.68rem; font-weight: 800; cursor: pointer;
+}
+.signal-chip.active { background: #f1c40f; color: #111; border-color: #fff0a8; }
+@keyframes logoFadeIn {
+  0% { opacity: 0; transform: scale(0.9); }
+  16% { opacity: 1; transform: scale(1.02); }
+  88% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0.94; transform: scale(0.99); }
+}
+@keyframes ippatsuPulse {
+  0% { transform: scale(0.84) rotate(-1.5deg); filter: brightness(1.35); }
+  35% { transform: scale(1.06) rotate(1deg); filter: brightness(1.5); }
+  70% { transform: scale(0.98) rotate(-0.5deg); filter: brightness(1.2); }
+  100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+}
+#cutin-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.84);
+  z-index: 200; align-items: center; justify-content: center; padding: 16px; pointer-events: none;
+}
+.cutin-banner {
+  width: 100%; max-width: 364px; padding: 16px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, #1b2f36 0%, #0d191d 100%);
+  border: 2px solid #f1c40f; color: #fff; text-align: center;
+  box-shadow: 0 0 26px rgba(241, 196, 15, 0.5);
+}
+.cutin-banner.entry-fadein { animation: logoFadeIn 2.1s ease-in-out forwards; }
+.cutin-banner.basic-cutin {
+  background: linear-gradient(135deg, #16323a 0%, #0c1b20 100%);
+  border: 2px solid #5dade2;
+  box-shadow: 0 0 20px rgba(93, 173, 226, 0.45);
+}
+.cutin-banner.mid-cutin {
+  background: linear-gradient(135deg, #162447 0%, #1f4068 60%, #1b1b2f 100%);
+  border: 2.5px solid #38bdf8;
+  box-shadow: 0 0 26px rgba(56, 189, 248, 0.65);
+}
+.cutin-banner.yakuman-cutin {
+  background: linear-gradient(135deg, #6e0d12 0%, #2d0914 55%, #592607 100%);
+  border: 3px solid #ff9f1a;
+  box-shadow: 0 0 34px rgba(255, 159, 16, 0.85);
+  animation: ippatsuPulse 0.7s ease-out;
+}
+.cutin-banner.rare-card-cutin {
+  background: radial-gradient(circle at top, #3b0d24 0%, #140826 55%, #090b14 100%);
+  border: 3px solid #ffd43b;
+  outline: 2px solid #ff477e;
+  box-shadow: 0 0 40px rgba(255, 212, 59, 0.9), 0 0 65px rgba(255, 71, 126, 0.65);
+  animation: ippatsuPulse 0.72s ease-out;
+}
+.cutin-banner.ippatsu-cutin {
+  background: linear-gradient(135deg, #a80c0c 0%, #7a3b00 45%, #3d0404 100%);
+  border: 3.5px solid #ffd43b;
+  outline: 2px solid #ff3838;
+  box-shadow: 0 0 42px rgba(255, 212, 59, 1), 0 0 70px rgba(255, 56, 56, 0.92), inset 0 0 20px rgba(255, 243, 176, 0.65);
+  animation: ippatsuPulse 0.75s ease-out;
+  padding: 20px 18px;
+}
+#special-logo-banner {
+  position: fixed;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 240;
+  display: none;
+  pointer-events: none;
+  white-space: nowrap;
+  text-align: center;
+  letter-spacing: 0.08em;
+  padding: 10px 20px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(127, 29, 29, 0.96));
+  border: 2px solid #ffd700;
+  box-shadow: 0 0 26px rgba(255, 215, 0, 0.85);
+  color: #fef08a;
+  font-size: 1.05rem;
+  font-weight: 950;
+  animation: logoFadeIn 2.1s ease-in-out forwards;
+}
+#res-details-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px;
+  text-align: left; font-size: 0.72rem; line-height: 1.4;
+}
+#rule-modal, #extra-modal {
+  display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.86);
+  z-index: 160; align-items: center; justify-content: center; padding: 12px;
+}
+.rule-modal-card {
+  width: 100%; max-width: 392px; max-height: 88dvh; background: #102327;
+  border: 2px solid #f1c40f; border-radius: 12px; padding: 12px;
+  display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
+}
+#rule-category-panels {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+}
+.cat-select-btn {
+  padding: 6px 2px; border-radius: 6px; border: 1px solid #355f66; background: #162e33;
+  color: #dcebf0; font-size: 0.66rem; font-weight: 900; cursor: pointer;
+  text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cat-select-btn.active { background: #f1c40f; color: #111; border-color: #fff0a8; }
+#rule-menu-bar {
+  display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px 0;
+}
+.yaku-tab-btn {
+  flex: 0 0 auto; padding: 5px 10px; border-radius: 6px; border: 1px solid #2e5961;
+  background: #0c191c; color: #c5dce0; font-size: 0.72rem; font-weight: 800;
+  cursor: pointer; white-space: nowrap;
+}
+.yaku-tab-btn.active { background: #2980b9; color: #fff; border-color: #85c1e9; }
+#rule-sample-cards {
+  display: flex; flex-direction: row; justify-content: center; align-items: center;
+  gap: 6px; flex-wrap: nowrap; width: 100%; margin-top: 2px;
+}
+.friend-item-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  background: #0b181b; border: 1px solid #254850; border-radius: 6px; padding: 6px 8px; font-size: 0.72rem;
+}
+</style>
 </head>
 <body>
-  <div id="game-wrapper">
-    <div id="cutin-overlay"><div id="cutin-banner" class="cutin-banner"></div></div>
-    <div id="special-logo-banner"></div>
-    <div id="renchan-step-banner"></div>
-    <div id="cycle-slidein-banner">
-      <div id="cycle-slide-main" class="cycle-slide-main">第1サイクル ♠場</div>
-      <div id="cycle-slide-sub" class="cycle-slide-sub">配札完了・対局開始！</div>
-    </div>
+<div id="game-wrapper">
+  <div id="cutin-overlay"><div id="cutin-banner" class="cutin-banner"></div></div>
+  <div id="special-logo-banner"></div>
+  <div id="renchan-step-banner"></div>
+  <div id="cycle-slidein-banner">
+    <div id="cycle-slide-main" class="cycle-slide-main">第1サイクル ♠場</div>
+    <div id="cycle-slide-sub" class="cycle-slide-sub">配札完了・対局開始！</div>
+  </div>
 
-    <!-- 1. タイトル画面 -->
-    <div id="screen-title" class="screen active">
-      <div style="font-size: 0.96rem; color: #f1c40f; font-weight: 900; letter-spacing: 2px;">２人打ち</div>
-      <div style="font-size: 2.05rem; font-weight: 900; color: #fff; letter-spacing: 2px; text-shadow: 0 3px 10px rgba(0,0,0,0.6);">ジャンポーカー</div>
-      <div style="font-size: 0.98rem; color: #f1c40f; font-weight: 900; letter-spacing: 2px;">〜 ジャンP２ 〜</div>
-      <div style="font-size: 0.76rem; color: #2ecc71; font-weight: 800;">『麻雀✕ポーカーの融合したオリジナル５枚役！』</div>
-      <div id="title-nickname-badge" style="font-size: 0.72rem; color: #ffeaa7; font-weight: 800; background: rgba(41, 128, 185, 0.22); border: 1px solid rgba(93, 173, 226, 0.5); border-radius: 999px; padding: 3px 12px;">
-        👤 プレイヤー: <span id="title-nickname-val">プレイヤー</span>
-      </div>
-      <div class="credit-box">制作／ボドゲ厨房：美理慈庵<br>企画：料理長K</div>
-      <button id="btn-start-cpu" class="btn-gold" style="width: 100%; max-width: 310px; height: 42px; font-size: 0.92rem;">🎮 CPU対戦スタート</button>
-      <button id="btn-start-online" class="btn-gold" style="width: 100%; max-width: 310px; height: 42px; font-size: 0.92rem; background: linear-gradient(180deg, #3498db 0%, #1f6391 100%); border-color: #5dade2; color: #fff;">🌐 通信・ルール部屋へ参戦</button>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 7px; width: 100%; max-width: 310px;">
-        <button id="btn-open-yaku" class="btn-gold" style="height: 34px; font-size: 0.78rem;">📜 役一覧確認</button>
-        <button id="btn-open-manual" class="btn-gold" style="height: 34px; font-size: 0.78rem;">📖 jp2マニュアル</button>
-        <button id="btn-open-profile" class="btn-gold" style="height: 34px; font-size: 0.78rem; background: linear-gradient(180deg, #2ecc71 0%, #1e8449 100%); border-color: #82e0aa; color: #fff;">👤 名前・友達リスト</button>
-        <button id="btn-open-bubble-edit" class="btn-gold" style="height: 34px; font-size: 0.78rem; background: linear-gradient(180deg, #9b59b6 0%, #6c3483 100%); border-color: #d2b4de; color: #fff;">💬 吹き出し編集</button>
-      </div>
+  <!-- 1. タイトル画面 -->
+  <div id="screen-title" class="screen active">
+    <div style="font-size: 0.96rem; color: #f1c40f; font-weight: 900; letter-spacing: 2px;">２人打ち</div>
+    <div style="font-size: 2.05rem; font-weight: 900; color: #fff; letter-spacing: 2px; text-shadow: 0 3px 10px rgba(0,0,0,0.6);">ジャンポーカー</div>
+    <div style="font-size: 0.98rem; color: #f1c40f; font-weight: 900; letter-spacing: 2px;">〜 ジャンP２ 〜</div>
+    <div style="font-size: 0.76rem; color: #2ecc71; font-weight: 800;">『麻雀✕ポーカーの融合したオリジナル５枚役！』</div>
+    <div id="title-nickname-badge" style="font-size: 0.72rem; color: #ffeaa7; font-weight: 800; background: rgba(41, 128, 185, 0.22); border: 1px solid rgba(93, 173, 226, 0.5); border-radius: 999px; padding: 3px 12px;">
+      👤 プレイヤー: <span id="title-nickname-val">プレイヤー</span>
     </div>
-
-    <!-- 2. CPU対戦モード選択画面 -->
-    <div id="screen-mode" class="screen">
-      <h3 class="screen-header-title">CPU対戦モードを選択</h3>
-      <div class="screen-sub-note">全モード第2サイクル（オーラスサイクル）はドラ2枚・裏ドラ2枚！</div>
-      <button class="mode-card-btn mode-card-beginner" onclick="SoundEngine.playSE('select_card'); selectMode('beginner');">
-        <div style="font-size: 1rem; font-weight: 900; color: #fff;">🌱 ビギナーモード</div>
-        <div style="font-size: 0.74rem; color: #d6eaf8; font-weight: 700;">『役を覚える初級編・オーラスサイクル決着』</div>
-      </button>
-      <button class="mode-card-btn mode-card-main" onclick="SoundEngine.playSE('select_card'); selectMode('main');">
-        <div style="font-size: 1rem; font-weight: 900; color: #fff;">⚔️ メインモード</div>
-        <div style="font-size: 0.74rem; color: #d4efdf; font-weight: 700;">『ダマテン策士と読み合う中級編・オーラスサイクル決着』</div>
-      </button>
-      <button class="mode-card-btn mode-card-master" onclick="SoundEngine.playSE('select_card'); selectMode('master');">
-        <span class="master-pill-badge">🔥 MASTER CHALLENGE 🔥</span>
-        <div style="font-size: 1.06rem; font-weight: 950; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.5);">👑 鬼レンチャレンジ 👑</div>
-        <div style="font-size: 0.74rem; color: #fff3d1; font-weight: 800; line-height: 1.4;">
-          【10連チャン達成で完全制覇！】<br>オーラスサイクル終了までチャンス！鬼畜CPUを撃破せよ！
-        </div>
-      </button>
-      <button onclick="SoundEngine.playSE('select_card'); showTitle();" style="background: transparent; color: #bdc3c7; border: none; margin-top: 2px; cursor: pointer; font-size: 0.82rem;">＜ タイトルに戻る</button>
+    <div class="credit-box">制作／ボドゲ厨房：美理慈庵<br>企画：料理長K</div>
+    <button id="btn-start-cpu" class="btn-gold" style="width: 100%; max-width: 310px; height: 42px; font-size: 0.92rem;">🎮 CPU対戦スタート</button>
+    <button id="btn-start-online" class="btn-gold" style="width: 100%; max-width: 310px; height: 42px; font-size: 0.92rem; background: linear-gradient(180deg, #3498db 0%, #1f6391 100%); border-color: #5dade2; color: #fff;">🌐 通信・ルール部屋へ参戦</button>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 7px; width: 100%; max-width: 310px;">
+      <button id="btn-open-yaku" class="btn-gold" style="height: 34px; font-size: 0.78rem;">📜 役一覧確認</button>
+      <button id="btn-open-manual" class="btn-gold" style="height: 34px; font-size: 0.78rem;">📖 jp2マニュアル</button>
+      <button id="btn-open-profile" class="btn-gold" style="height: 34px; font-size: 0.78rem; background: linear-gradient(180deg, #2ecc71 0%, #1e8449 100%); border-color: #82e0aa; color: #fff;">👤 名前・友達リスト</button>
+      <button id="btn-open-bubble-edit" class="btn-gold" style="height: 34px; font-size: 0.78rem; background: linear-gradient(180deg, #9b59b6 0%, #6c3483 100%); border-color: #d2b4de; color: #fff;">💬 吹き出し編集</button>
     </div>
+  </div>
 
-    <!-- 3. 通信＆ルール部屋ロビー画面 -->
-    <div id="screen-online" class="screen" style="justify-content: center; align-items: center; text-align: center; gap: 7px;">
-      <h3 class="screen-header-title" style="color: #5dade2;">通信＆ルール部屋ロビー</h3>
-      <div style="font-size: 0.69rem; color: #ff7675; font-weight: bold; background: rgba(255,118,117,0.12); border: 1px solid rgba(255,118,117,0.4); padding: 4px 8px; border-radius: 5px; width: 100%;">
-        ⚠️ 通信モード全般（シングル参戦含む）30秒制限適用（※演出中はロスタイム停止）
+  <!-- 2. CPU対戦モード選択画面 -->
+  <div id="screen-mode" class="screen">
+    <h3 class="screen-header-title">CPU対戦モードを選択</h3>
+    <div class="screen-sub-note">全モード第2サイクル（オーラスサイクル）はドラ2枚・裏ドラ2枚！</div>
+    <button class="mode-card-btn mode-card-beginner" onclick="SoundEngine.playSE('select_card'); selectMode('beginner');">
+      <div style="font-size: 1rem; font-weight: 900; color: #fff;">🌱 ビギナーモード</div>
+      <div style="font-size: 0.74rem; color: #d6eaf8; font-weight: 700;">『役を覚える初級編・オーラスサイクル決着』</div>
+    </button>
+    <button class="mode-card-btn mode-card-main" onclick="SoundEngine.playSE('select_card'); selectMode('main');">
+      <div style="font-size: 1rem; font-weight: 900; color: #fff;">⚔️ メインモード</div>
+      <div style="font-size: 0.74rem; color: #d4efdf; font-weight: 700;">『ダマテン策士と読み合う中級編・オーラスサイクル決着』</div>
+    </button>
+    <button class="mode-card-btn mode-card-master" onclick="SoundEngine.playSE('select_card'); selectMode('master');">
+      <span class="master-pill-badge">🔥 MASTER CHALLENGE 🔥</span>
+      <div style="font-size: 1.06rem; font-weight: 950; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.5);">👑 鬼レンチャレンジ 👑</div>
+      <div style="font-size: 0.74rem; color: #fff3d1; font-weight: 800; line-height: 1.4;">
+        【10連チャン達成で完全制覇！】<br>オーラスサイクル終了までチャンス！鬼畜CPUを撃破せよ！
       </div>
-      <div class="panel-card">
-        <div style="font-size: 0.71rem; color: #f1c40f; font-weight: bold; margin-bottom: 5px;">各ルール部屋へ参戦（主と対戦・対人戦と同一30秒環境）</div>
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;">
-          <button onclick="startRoomMatch('shiren');" style="background: #3b1c12; border: 1px solid #e67e22; color: #fff; border-radius: 6px; padding: 6px 4px; font-size: 0.68rem; font-weight: bold; cursor: pointer;">🔥 試練の部屋</button>
-          <button onclick="startRoomMatch('damaten');" style="background: #132e26; border: 1px solid #1abc9c; color: #fff; border-radius: 6px; padding: 6px 4px; font-size: 0.68rem; font-weight: bold; cursor: pointer;">🧠 ダマテン部屋</button>
-          <button onclick="startRoomMatch('shoushi');" style="background: #2b1526; border: 1px solid #e84393; color: #fff; border-radius: 6px; padding: 6px 4px; font-size: 0.68rem; font-weight: bold; cursor: pointer;">⚔️ 勝負師の部屋</button>
-        </div>
-      </div>
-      <div class="panel-card" style="display: flex; flex-direction: column; gap: 5px;">
-        <div style="font-size: 0.71rem; color: #5dade2; font-weight: bold;">【通信対戦ホスト】ルール選択して作成</div>
-        <select id="host-room-rule-select" style="background: #0c191c; color: #fff; border: 1px solid #3498db; border-radius: 5px; padding: 5px 8px; font-size: 0.74rem;">
-          <option value="shoushi">⚔️ 勝負師の部屋（公式ガチンコ勝負）</option>
-          <option value="shiren">🔥 試練の部屋（要リーチ基本役のみ）</option>
-          <option value="damaten">🧠 ダマテンの部屋（リーチ禁止）</option>
-        </select>
-        <button class="btn-gold" onclick="createOnlineRoom();" style="height: 34px; font-size: 0.8rem;">通信ルームを開設する</button>
-        <div id="online-room-id-box" style="display: none; flex-direction: column; gap: 4px; background: #0b1619; border: 1px solid #f1c40f; border-radius: 6px; padding: 5px;">
-          <div style="font-size: 0.71rem; color: #f1c40f;">ルームID: <strong id="online-room-id-val" style="font-size: 0.86rem; letter-spacing: 0.06em;">-</strong></div>
-          <div style="display: flex; gap: 5px; justify-content: center; flex-wrap: wrap;">
-            <button onclick="copyOnlineRoomId();" style="background: #2980b9; color: #fff; border: none; border-radius: 4px; padding: 3px 8px; font-size: 0.66rem; font-weight: bold; cursor: pointer;">📋 ID＆招待URLコピー</button>
-            <button onclick="shareOnlineRoomInvite();" style="background: #27ae60; color: #fff; border: none; border-radius: 4px; padding: 3px 8px; font-size: 0.66rem; font-weight: bold; cursor: pointer;">📤 招待共有</button>
-            <button onclick="saveCurrentRoomToFriends();" style="background: #8e44ad; color: #fff; border: none; border-radius: 4px; padding: 3px 8px; font-size: 0.66rem; font-weight: bold; cursor: pointer;">⭐ 友達登録</button>
-          </div>
-        </div>
-      </div>
-      <div class="panel-card" style="display: flex; flex-direction: column; gap: 5px;">
-        <div style="font-size: 0.71rem; color: #2ecc71; font-weight: bold;">【通信対戦ゲスト】IDでルームに参加</div>
-        <div style="display: flex; gap: 6px;">
-          <input id="online-join-input" type="text" placeholder="例: JP2-1234" style="flex: 1; background: #0b1619; color: #fff; border: 1px solid #2ecc71; border-radius: 5px; padding: 5px 8px; font-size: 0.76rem;" />
-          <button onclick="joinOnlineRoom();" style="background: #27ae60; color: #fff; border: none; border-radius: 5px; padding: 0 11px; font-size: 0.76rem; font-weight: bold; cursor: pointer;">参加する</button>
-        </div>
-      </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%;">
-        <button onclick="SoundEngine.playSE('select_card'); openExtraModal('profile');" style="background: #163a2b; border: 1px solid #2ecc71; color: #a9dfbf; border-radius: 6px; padding: 5px; font-size: 0.7rem; font-weight: 800; cursor: pointer;">👤 ニックネーム・友達リスト</button>
-        <button onclick="SoundEngine.playSE('select_card'); openExtraModal('bubble');" style="background: #2c1838; border: 1px solid #af7ac5; color: #e8daef; border-radius: 6px; padding: 5px; font-size: 0.7rem; font-weight: 800; cursor: pointer;">💬 吹き出しエディット</button>
-      </div>
-      <div id="online-status-msg" style="font-size: 0.71rem; color: #f9d423; min-height: 16px; font-weight: bold;"></div>
-      <button onclick="SoundEngine.playSE('select_card'); showTitle();" style="background: transparent; color: #bdc3c7; border: none; cursor: pointer; font-size: 0.82rem;">＜ タイトルに戻る</button>
+    </button>
+    <button onclick="SoundEngine.playSE('select_card'); showTitle();" style="background: transparent; color: #bdc3c7; border: none; margin-top: 2px; cursor: pointer; font-size: 0.82rem;">＜ タイトルに戻る</button>
+  </div>
+
+  <!-- 3. 通信＆ルール部屋ロビー画面 -->
+  <div id="screen-online" class="screen" style="justify-content: center; align-items: center; text-align: center; gap: 7px;">
+    <h3 class="screen-header-title" style="color: #5dade2;">通信＆ルール部屋ロビー</h3>
+    <div style="font-size: 0.69rem; color: #ff7675; font-weight: bold; background: rgba(255,118,117,0.12); border: 1px solid rgba(255,118,117,0.4); padding: 4px 8px; border-radius: 5px; width: 100%;">
+      ⚠️ 通信モード全般（シングル参戦含む）30秒制限適用（※演出中はロスタイム停止）
     </div>
-
-    <!-- 4. 場所決めルーレット画面 -->
-    <div id="screen-roulette" class="screen" style="justify-content: center; align-items: center; text-align: center; gap: 10px;">
-      <h3 class="screen-header-title">場所決めルーレット（2択）</h3>
-      <div id="roulette-warning-banner" style="display: none; font-size: 0.7rem; color: #ff7675; font-weight: bold;">⚠️ 通信モード全般：30秒制限タイマー適用（演出中ロスタイム停止）</div>
-      <div id="roulette-suit" style="font-size: 4rem; font-weight: 900; color: #3498db; line-height: 1.1;">♠</div>
-      <div id="roulette-result-text" style="font-size: 0.82rem; color: #ecf0f1; font-weight: bold; min-height: 34px;">「ルーレットスタート」を押してください</div>
-      <button id="btn-cpu-spin" class="btn-gold" onclick="startCpuManualRoulette();" style="padding: 9px 20px; font-size: 0.9rem;">ルーレットスタート</button>
-      <button id="btn-online-game-start" class="btn-gold" onclick="confirmOnlineGameStart();" style="display: none; padding: 9px 20px; font-size: 0.9rem;">🚀 ゲーム開始</button>
-      <div id="roulette-wait-msg" style="display: none; font-size: 0.76rem; color: #5dade2; font-weight: bold;">ホストがゲームを開始するのを待っています...</div>
-      <button onclick="showModeSelect();" style="background: transparent; color: #bdc3c7; border: none; cursor: pointer; font-size: 0.82rem;">＜ モード選択へ戻る</button>
-    </div>
-
-    <!-- 5. メイン対戦画面 -->
-    <div id="screen-game" class="screen">
-      <div style="display: flex; justify-content: space-between; align-items: center; padding: 3px 9px; background: #162a2d; border-radius: 5px; border: 1px solid #244348; flex-shrink: 0;">
-        <span id="opponent-label" style="font-size: 0.76rem; color: #e74c3c; font-weight: bold;">相手手札</span>
-        <div id="cpu-hand-mini" style="display: flex; gap: 3px;"></div>
-      </div>
-      <div id="speech-bubble-top-slot" class="speech-bubble-slot">
-        <div id="speech-bubble-top" class="speech-bubble-row">
-          <span id="speech-top-text" class="speech-bubble-text"></span>
-          <button class="speech-hide-btn" onclick="hideSpeechBubble('top');">非表示</button>
-        </div>
-      </div>
-      <div id="cpu-river-scroll" class="river-strip"></div>
-      <div class="center-status-board">
-        <div class="center-board-top">
-          <div class="cycle-stack-box">
-            <div id="board-cycle-label" style="color: #f1c40f; font-weight: 900; font-size: 0.74rem; white-space: nowrap;">第1サイクル ♠場</div>
-            <div id="board-streak-label" style="color: #2ecc71; font-weight: 800; font-size: 0.7rem; white-space: nowrap;">(0連チャン)</div>
-          </div>
-          <span id="board-timer-center-badge">⏱ 30s</span>
-          <div class="board-right-stats">
-            <div style="white-space: nowrap;">供託:<strong id="board-kyotaku" style="color: #f1c40f;">0pt</strong></div>
-            <div style="white-space: nowrap;">山:<strong id="board-deck-count" style="color: #5dade2;">42</strong></div>
-          </div>
-        </div>
-        <div class="center-board-3col">
-          <div class="seat-info-box" style="background: rgba(52, 152, 219, 0.14); border: 1px solid rgba(52, 152, 219, 0.5);">
-            <div class="seat-top-line">
-              <span id="board-spade-player" class="seat-name-span" style="color: #5dade2; font-weight: 900;">YOU</span>
-              <span id="board-spade-role" style="color: #f1c40f; font-weight: 900; font-size: 0.66rem; flex-shrink: 0;">[先親]</span>
-            </div>
-            <div id="board-spade-score" style="color: #ecf0f1; font-weight: 900; font-size: 0.78rem;">30pt</div>
-          </div>
-          <div class="dora-center-box">
-            <span id="board-dora-label" style="font-size: 0.62rem; color: #f9d423; font-weight: 800; white-space: nowrap;">表ドラ(1枚)</span>
-            <div id="board-dora-container" style="display: flex; gap: 3px; align-items: center;"></div>
-          </div>
-          <div class="seat-info-box" style="background: rgba(231, 76, 60, 0.14); border: 1px solid rgba(231, 76, 60, 0.5);">
-            <div class="seat-top-line">
-              <span id="board-heart-player" class="seat-name-span" style="color: #ff7675; font-weight: 900;">相手</span>
-              <span id="board-heart-role" style="color: #bdc3c7; font-weight: 900; font-size: 0.66rem; flex-shrink: 0;">[子]</span>
-            </div>
-            <div id="board-heart-score" style="color: #ecf0f1; font-weight: 900; font-size: 0.78rem;">30pt</div>
-          </div>
-        </div>
-      </div>
-      <div id="player-river-scroll" class="river-strip"></div>
-      <div id="speech-bubble-bottom-slot" class="speech-bubble-slot">
-        <div id="speech-bubble-bottom" class="speech-bubble-row">
-          <span id="speech-bottom-text" class="speech-bubble-text"></span>
-          <button class="speech-hide-btn" onclick="hideSpeechBubble('bottom');">非表示</button>
-        </div>
-      </div>
-      <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; flex-shrink: 0;">
-        <button class="btn-gold" onclick="SoundEngine.playSE('select_card'); openRuleModal('yaku');" style="height: 33px; font-size: 0.8rem; background: #f1c40f; color: #000;">役一覧</button>
-        <button id="btn-reach" class="btn-gold" onclick="togglePlayerReach();" style="height: 33px; font-size: 0.8rem; background: #f1c40f; color: #000;" disabled>リーチ</button>
-        <button id="btn-win" class="btn-gold" onclick="playerWin();" style="height: 33px; font-size: 0.8rem; background: #555544; color: #888;" disabled>和了</button>
-        <button id="btn-draw" class="btn-gold" onclick="playerDraw();" style="height: 33px; font-size: 0.8rem; background: #555544; color: #888;" disabled>ドロー</button>
-      </div>
-      <div style="background: #162a2d; border: 1px solid #254449; border-radius: 8px; padding: 4px 6px; display: flex; flex-direction: column; gap: 2px; flex-shrink: 0;">
-        <div id="player-hand-container"></div>
-        <div id="beginner-guide-box" style="visibility: hidden;"></div>
-        <div id="hand-status-msg">準備中...</div>
-      </div>
-      <div id="signal-bar"></div>
-    </div>
-
-    <!-- 6. リザルト画面 -->
-    <div id="screen-result" class="screen" style="justify-content: center; align-items: center; text-align: center; gap: 6px;">
-      <div id="res-streak-banner" style="min-height: 26px; font-weight: 900; display: flex; align-items: center; justify-content: center;"></div>
-      <h3 id="res-title" class="screen-header-title">リザルト</h3>
-      <div id="res-subtitle" style="font-size: 0.8rem; color: #ecf0f1; font-weight: bold;"></div>
-      <div id="res-hand-container" style="display: flex; gap: 4px; justify-content: center; flex-wrap: nowrap; min-height: 80px; align-items: center;"></div>
-      <div style="display: flex; align-items: center; gap: 6px; justify-content: center; flex-wrap: wrap; background: rgba(13,28,32,0.75); padding: 4px 8px; border-radius: 6px; border: 1px solid #24474e;">
-        <span style="font-size: 0.68rem; color: #f9d423; font-weight: bold;">表ドラ / 裏ドラ開示:</span>
-        <div id="res-dora-container" style="display: flex; gap: 3px; align-items: center;"></div>
-      </div>
-      <div style="width: 100%; max-width: 350px; background: rgba(0,0,0,0.38); border: 1px solid #2c5259; border-radius: 8px; padding: 6px 9px;">
-        <div id="res-details-header" style="font-size: 0.69rem; color: #f1c40f; font-weight: 800; margin-bottom: 3px;">【収支内訳】</div>
-        <div id="res-details-grid"></div>
-      </div>
-      <div id="res-total-score-badge" style="font-size: 0.9rem; font-weight: 900; color: #f1c40f;"></div>
-      <div id="res-total-pt" style="font-size: 0.8rem; font-weight: 800; color: #a3e4d7;"></div>
-      <div id="res-ending-msg" style="font-size: 0.9rem; font-weight: 900; color: #ffd43b; min-height: 20px;"></div>
-      <div id="res-timer-badge" style="display: none; font-size: 0.76rem; color: #ff7675; font-weight: 900;"></div>
-      <div id="rematch-status-msg" style="font-size: 0.72rem; color: #5dade2; font-weight: bold; min-height: 16px;"></div>
-      <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
-        <button id="btn-next-round" class="btn-gold" onclick="handleResultNextAction();" style="padding: 8px 16px; font-size: 0.84rem;">次の対戦へ</button>
-        <button id="btn-rematch" class="btn-gold" onclick="requestRematch();" style="display: none; padding: 8px 16px; font-size: 0.84rem; background: linear-gradient(180deg, #3498db 0%, #21618c 100%); border-color: #85c1e9; color: #fff;">🔁 もう一度対戦する</button>
-        <button class="btn-gold" onclick="showTitle();" style="padding: 8px 14px; font-size: 0.82rem; background: #26383c; border-color: #4f737a; color: #ecf0f1;">終了する（タイトルへ）</button>
+    <div class="panel-card">
+      <div style="font-size: 0.71rem; color: #f1c40f; font-weight: bold; margin-bottom: 5px;">各ルール部屋へ参戦（主と対戦・対人戦と同一30秒環境）</div>
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;">
+        <button onclick="startRoomMatch('shiren');" style="background: #3b1c12; border: 1px solid #e67e22; color: #fff; border-radius: 6px; padding: 6px 4px; font-size: 0.68rem; font-weight: bold; cursor: pointer;">🔥 試練の部屋</button>
+        <button onclick="startRoomMatch('damaten');" style="background: #132e26; border: 1px solid #1abc9c; color: #fff; border-radius: 6px; padding: 6px 4px; font-size: 0.68rem; font-weight: bold; cursor: pointer;">🧠 ダマテン部屋</button>
+        <button onclick="startRoomMatch('shoushi');" style="background: #2b1526; border: 1px solid #e84393; color: #fff; border-radius: 6px; padding: 6px 4px; font-size: 0.68rem; font-weight: bold; cursor: pointer;">⚔️ 勝負師の部屋</button>
       </div>
     </div>
-
-    <!-- 7. 役一覧＆マニュアルモーダル -->
-    <div id="rule-modal">
-      <div class="rule-modal-card">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <h4 id="modal-main-title" style="color: #f1c40f; font-size: 0.98rem; font-weight: 900;">全役一覧データベース</h4>
-          <button onclick="closeRuleModal();" style="background: #c0392b; color: #fff; border: none; border-radius: 6px; padding: 5px 11px; font-size: 0.74rem; font-weight: bold; cursor: pointer;">閉じる</button>
-        </div>
-        <div id="rule-category-panels">
-          <button class="cat-select-btn" onclick="filterYakuCategory(1);">状態役</button>
-          <button class="cat-select-btn active" onclick="filterYakuCategory(2);">基本役</button>
-          <button class="cat-select-btn" onclick="filterYakuCategory(3);">中級役</button>
-          <button class="cat-select-btn" onclick="filterYakuCategory(4);">役満</button>
-          <button class="cat-select-btn" onclick="filterYakuCategory(5);">JOKER</button>
-        </div>
-        <div id="menu-slide-guide-text" style="font-size: 0.66rem; color: #a3e4d7;">※横スクロールで各役を選択できます</div>
-        <div id="rule-menu-bar"></div>
-        <div style="background: #0b181b; border: 1px solid #24474e; border-radius: 8px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px;">
-          <div id="rule-yaku-header" style="font-size: 0.7rem; color: #f9d423; font-weight: 800;"></div>
-          <div id="rule-yaku-title" style="font-size: 0.95rem; color: #fff; font-weight: 900;"></div>
-          <div id="rule-yaku-desc" style="font-size: 0.75rem; color: #d5e3e6; line-height: 1.5;"></div>
-          <div id="rule-sample-label" style="font-size: 0.72rem; color: #f1c40f; font-weight: 800; margin-top: 2px;">構成カード例（5枚横並び）：</div>
-          <div id="rule-sample-cards"></div>
+    <div class="panel-card" style="display: flex; flex-direction: column; gap: 5px;">
+      <div style="font-size: 0.71rem; color: #5dade2; font-weight: bold;">【通信対戦ホスト】ルール選択して作成</div>
+      <select id="host-room-rule-select" style="background: #0c191c; color: #fff; border: 1px solid #3498db; border-radius: 5px; padding: 5px 8px; font-size: 0.74rem;">
+        <option value="shoushi">⚔️ 勝負師の部屋（公式ガチンコ勝負）</option>
+        <option value="shiren">🔥 試練の部屋（要リーチ基本役のみ）</option>
+        <option value="damaten">🧠 ダマテンの部屋（リーチ禁止）</option>
+      </select>
+      <button class="btn-gold" onclick="createOnlineRoom();" style="height: 34px; font-size: 0.8rem;">通信ルームを開設する</button>
+      <div id="online-room-id-box" style="display: none; flex-direction: column; gap: 4px; background: #0b1619; border: 1px solid #f1c40f; border-radius: 6px; padding: 5px;">
+        <div style="font-size: 0.71rem; color: #f1c40f;">ルームID: <strong id="online-room-id-val" style="font-size: 0.86rem; letter-spacing: 0.06em;">-</strong></div>
+        <div style="display: flex; gap: 5px; justify-content: center; flex-wrap: wrap;">
+          <button onclick="copyOnlineRoomId();" style="background: #2980b9; color: #fff; border: none; border-radius: 4px; padding: 3px 8px; font-size: 0.66rem; font-weight: bold; cursor: pointer;">📋 ID＆招待URLコピー</button>
+          <button onclick="shareOnlineRoomInvite();" style="background: #27ae60; color: #fff; border: none; border-radius: 4px; padding: 3px 8px; font-size: 0.66rem; font-weight: bold; cursor: pointer;">📤 招待共有</button>
+          <button onclick="saveCurrentRoomToFriends();" style="background: #8e44ad; color: #fff; border: none; border-radius: 4px; padding: 3px 8px; font-size: 0.66rem; font-weight: bold; cursor: pointer;">⭐ 友達登録</button>
         </div>
       </div>
     </div>
+    <div class="panel-card" style="display: flex; flex-direction: column; gap: 5px;">
+      <div style="font-size: 0.71rem; color: #2ecc71; font-weight: bold;">【通信対戦ゲスト】IDでルームに参加</div>
+      <div style="display: flex; gap: 6px;">
+        <input id="online-join-input" type="text" placeholder="例: JP2-1234" style="flex: 1; background: #0b1619; color: #fff; border: 1px solid #2ecc71; border-radius: 5px; padding: 5px 8px; font-size: 0.76rem;" />
+        <button onclick="joinOnlineRoom();" style="background: #27ae60; color: #fff; border: none; border-radius: 5px; padding: 0 11px; font-size: 0.76rem; font-weight: bold; cursor: pointer;">参加する</button>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%;">
+      <button onclick="SoundEngine.playSE('select_card'); openExtraModal('profile');" style="background: #163a2b; border: 1px solid #2ecc71; color: #a9dfbf; border-radius: 6px; padding: 5px; font-size: 0.7rem; font-weight: 800; cursor: pointer;">👤 ニックネーム・友達リスト</button>
+      <button onclick="SoundEngine.playSE('select_card'); openExtraModal('bubble');" style="background: #2c1838; border: 1px solid #af7ac5; color: #e8daef; border-radius: 6px; padding: 5px; font-size: 0.7rem; font-weight: 800; cursor: pointer;">💬 吹き出しエディット</button>
+    </div>
+    <div id="online-status-msg" style="font-size: 0.71rem; color: #f9d423; min-height: 16px; font-weight: bold;"></div>
+    <button onclick="SoundEngine.playSE('select_card'); showTitle();" style="background: transparent; color: #bdc3c7; border: none; cursor: pointer; font-size: 0.82rem;">＜ タイトルに戻る</button>
+  </div>
 
-    <!-- 8. ニックネーム・友達リスト＆吹き出しエディットモーダル -->
-    <div id="extra-modal">
-      <div class="rule-modal-card">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <h4 id="extra-modal-title" style="color: #f1c40f; font-size: 0.96rem; font-weight: 900;">ニックネーム・友達リスト</h4>
-          <button onclick="closeExtraModal();" style="background: #c0392b; color: #fff; border: none; border-radius: 6px; padding: 5px 11px; font-size: 0.74rem; font-weight: bold; cursor: pointer;">閉じる</button>
+  <!-- 4. 場所決めルーレット画面 -->
+  <div id="screen-roulette" class="screen" style="justify-content: center; align-items: center; text-align: center; gap: 10px;">
+    <h3 class="screen-header-title">場所決めルーレット（2択）</h3>
+    <div id="roulette-warning-banner" style="display: none; font-size: 0.7rem; color: #ff7675; font-weight: bold;">⚠️ 通信モード全般：30秒制限タイマー適用（演出中ロスタイム停止）</div>
+    <div id="roulette-suit" style="font-size: 4rem; font-weight: 900; color: #3498db; line-height: 1.1;">♠</div>
+    <div id="roulette-result-text" style="font-size: 0.82rem; color: #ecf0f1; font-weight: bold; min-height: 34px;">「ルーレットスタート」を押してください</div>
+    <button id="btn-cpu-spin" class="btn-gold" onclick="startCpuManualRoulette();" style="padding: 9px 20px; font-size: 0.9rem;">ルーレットスタート</button>
+    <button id="btn-online-game-start" class="btn-gold" onclick="confirmOnlineGameStart();" style="display: none; padding: 9px 20px; font-size: 0.9rem;">🚀 ゲーム開始</button>
+    <div id="roulette-wait-msg" style="display: none; font-size: 0.76rem; color: #5dade2; font-weight: bold;">ホストがゲームを開始するのを待っています...</div>
+    <button onclick="showModeSelect();" style="background: transparent; color: #bdc3c7; border: none; cursor: pointer; font-size: 0.82rem;">＜ モード選択に戻る</button>
+  </div>
+
+  <!-- 5. メイン対戦画面 -->
+  <div id="screen-game" class="screen">
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 3px 9px; background: #162a2d; border-radius: 5px; border: 1px solid #244348; flex-shrink: 0;">
+      <span id="opponent-label" style="font-size: 0.76rem; color: #e74c3c; font-weight: bold;">相手手札</span>
+      <div id="cpu-hand-mini" style="display: flex; gap: 3px;"></div>
+    </div>
+    <div id="speech-bubble-top-slot" class="speech-bubble-slot">
+      <div id="speech-bubble-top" class="speech-bubble-row">
+        <span id="speech-top-text" class="speech-bubble-text"></span>
+        <button class="speech-hide-btn" onclick="hideSpeechBubble('top');">非表示</button>
+      </div>
+    </div>
+    <div id="cpu-river-scroll" class="river-strip"></div>
+    <div class="center-status-board">
+      <div class="center-board-top">
+        <div class="cycle-stack-box">
+          <div id="board-cycle-label" style="color: #f1c40f; font-weight: 900; font-size: 0.74rem; white-space: nowrap;">第1サイクル ♠場</div>
+          <div id="board-streak-label" style="color: #2ecc71; font-weight: 800; font-size: 0.7rem; white-space: nowrap;">(0連チャン)</div>
         </div>
-        <div id="extra-profile-panel" style="display: flex; flex-direction: column; gap: 8px;">
-          <div class="panel-card" style="display: flex; flex-direction: column; gap: 5px;">
-            <div style="font-size: 0.72rem; color: #5dade2; font-weight: 800;">自分のニックネーム＆自動ID</div>
-            <div style="display: flex; gap: 6px;">
-              <input id="input-my-nickname" type="text" maxlength="12" placeholder="ニックネーム（最大12文字）" style="flex: 1; background: #0b1619; color: #fff; border: 1px solid #5dade2; border-radius: 5px; padding: 5px 8px; font-size: 0.76rem;" />
-              <button onclick="saveMyNickname();" style="background: #27ae60; color: #fff; border: none; border-radius: 5px; padding: 0 10px; font-size: 0.74rem; font-weight: bold; cursor: pointer;">保存</button>
-            </div>
-            <div style="font-size: 0.66rem; color: #a3e4d7; display: flex; justify-content: space-between; align-items: center;">
-              <span>自動ID: <strong id="my-auto-player-id" style="color: #f1c40f;">-</strong></span>
-              <button onclick="copyMyInviteLink();" style="background: #2980b9; color: #fff; border: none; border-radius: 4px; padding: 2px 7px; font-size: 0.64rem; font-weight: bold; cursor: pointer;">招待URLコピー</button>
-            </div>
-          </div>
-          <div class="panel-card" style="display: flex; flex-direction: column; gap: 6px;">
-            <div style="font-size: 0.72rem; color: #f1c40f; font-weight: 800;">友達リスト（ワンタップ呼出・参加）</div>
-            <div style="display: flex; gap: 4px;">
-              <input id="input-friend-name" type="text" maxlength="12" placeholder="友達の名前" style="flex: 1; min-width: 0; background: #0b1619; color: #fff; border: 1px solid #2e5961; border-radius: 5px; padding: 5px 6px; font-size: 0.72rem;" />
-              <input id="input-friend-id" type="text" maxlength="16" placeholder="ルーム/友達ID" style="flex: 1; min-width: 0; background: #0b1619; color: #fff; border: 1px solid #2e5961; border-radius: 5px; padding: 5px 6px; font-size: 0.72rem;" />
-              <button onclick="addFriendEntry();" style="background: #f1c40f; color: #111; border: none; border-radius: 5px; padding: 0 8px; font-size: 0.72rem; font-weight: 900; cursor: pointer;">追加</button>
-            </div>
-            <div id="friends-list-container" style="display: flex; flex-direction: column; gap: 5px; max-height: 155px; overflow-y: auto;"></div>
-          </div>
+        <span id="board-timer-center-badge">⏱ 30s</span>
+        <div class="board-right-stats">
+          <div style="white-space: nowrap;">供託:<strong id="board-kyotaku" style="color: #f1c40f;">0pt</strong></div>
+          <div style="white-space: nowrap;">山:<strong id="board-deck-count" style="color: #5dade2;">42</strong></div>
         </div>
-        <div id="extra-bubble-panel" style="display: none; flex-direction: column; gap: 8px;">
-          <div class="panel-card" style="display: flex; flex-direction: column; gap: 6px;">
-            <div style="font-size: 0.72rem; color: #e8daef; font-weight: 800;">カスタム吹き出し編集（各最大10文字・シグナルバーに即反映）</div>
-            <div id="bubble-custom-inputs" style="display: flex; flex-direction: column; gap: 5px;"></div>
-            <div style="display: flex; gap: 6px; justify-content: flex-end; margin-top: 2px;">
-              <button onclick="resetBubblePresets();" style="background: #34495e; color: #ecf0f1; border: none; border-radius: 5px; padding: 5px 10px; font-size: 0.7rem; font-weight: bold; cursor: pointer;">初期値に戻す</button>
-              <button onclick="saveBubblePresets();" style="background: #9b59b6; color: #fff; border: none; border-radius: 5px; padding: 5px 12px; font-size: 0.72rem; font-weight: 900; cursor: pointer;">💾 保存して反映</button>
-            </div>
+      </div>
+      <div class="center-board-3col">
+        <div class="seat-info-box" style="background: rgba(52, 152, 219, 0.14); border: 1px solid rgba(52, 152, 219, 0.5);">
+          <div class="seat-top-line">
+            <span id="board-spade-player" class="seat-name-span" style="color: #5dade2; font-weight: 900;">YOU</span>
+            <span id="board-spade-role" style="color: #f1c40f; font-weight: 900; font-size: 0.66rem; flex-shrink: 0;">[先親]</span>
           </div>
+          <div id="board-spade-score" style="color: #ecf0f1; font-weight: 900; font-size: 0.78rem;">30pt</div>
         </div>
-        <div id="extra-modal-status" style="font-size: 0.7rem; color: #2ecc71; font-weight: bold; min-height: 16px;"></div>
+        <div class="dora-center-box">
+          <span id="board-dora-label" style="font-size: 0.62rem; color: #f9d423; font-weight: 800; white-space: nowrap;">表ドラ(1枚)</span>
+          <div id="board-dora-container" style="display: flex; gap: 3px; align-items: center;"></div>
+        </div>
+        <div class="seat-info-box" style="background: rgba(231, 76, 60, 0.14); border: 1px solid rgba(231, 76, 60, 0.5);">
+          <div class="seat-top-line">
+            <span id="board-heart-player" class="seat-name-span" style="color: #ff7675; font-weight: 900;">相手</span>
+            <span id="board-heart-role" style="color: #bdc3c7; font-weight: 900; font-size: 0.66rem; flex-shrink: 0;">[子]</span>
+          </div>
+          <div id="board-heart-score" style="color: #ecf0f1; font-weight: 900; font-size: 0.78rem;">30pt</div>
+        </div>
+      </div>
+    </div>
+    <div id="player-river-scroll" class="river-strip"></div>
+    <div id="speech-bubble-bottom-slot" class="speech-bubble-slot">
+      <div id="speech-bubble-bottom" class="speech-bubble-row">
+        <span id="speech-bottom-text" class="speech-bubble-text"></span>
+        <button class="speech-hide-btn" onclick="hideSpeechBubble('bottom');">非表示</button>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; flex-shrink: 0;">
+      <button class="btn-gold" onclick="SoundEngine.playSE('select_card'); openRuleModal('yaku');" style="height: 33px; font-size: 0.8rem; background: #f1c40f; color: #000;">役一覧</button>
+      <button id="btn-reach" class="btn-gold" onclick="togglePlayerReach();" style="height: 33px; font-size: 0.8rem; background: #f1c40f; color: #000;" disabled>リーチ</button>
+      <button id="btn-win" class="btn-gold" onclick="playerWin();" style="height: 33px; font-size: 0.8rem; background: #555544; color: #888;" disabled>和了</button>
+      <button id="btn-draw" class="btn-gold" onclick="playerDraw();" style="height: 33px; font-size: 0.8rem; background: #555544; color: #888;" disabled>ドロー</button>
+    </div>
+    <div style="background: #162a2d; border: 1px solid #254449; border-radius: 8px; padding: 4px 6px; display: flex; flex-direction: column; gap: 2px; flex-shrink: 0;">
+      <div id="player-hand-container"></div>
+      <div id="beginner-guide-box" style="visibility: hidden;"></div>
+      <div id="hand-status-msg">準備中...</div>
+    </div>
+    <div id="signal-bar"></div>
+  </div>
+
+  <!-- 6. リザルト画面 -->
+  <div id="screen-result" class="screen" style="justify-content: center; align-items: center; text-align: center; gap: 6px;">
+    <div id="res-streak-banner" style="min-height: 26px; font-weight: 900; display: flex; align-items: center; justify-content: center;"></div>
+    <h3 id="res-title" class="screen-header-title">リザルト</h3>
+    <div id="res-subtitle" style="font-size: 0.8rem; color: #ecf0f1; font-weight: bold;"></div>
+    <div id="res-hand-container" style="display: flex; gap: 4px; justify-content: center; flex-wrap: nowrap; min-height: 80px; align-items: center;"></div>
+    <div style="display: flex; align-items: center; gap: 6px; justify-content: center; flex-wrap: wrap; background: rgba(13,28,32,0.75); padding: 4px 8px; border-radius: 6px; border: 1px solid #24474e;">
+      <span style="font-size: 0.68rem; color: #f9d423; font-weight: bold;">表ドラ / 裏ドラ開示:</span>
+      <div id="res-dora-container" style="display: flex; gap: 3px; align-items: center;"></div>
+    </div>
+    <div style="width: 100%; max-width: 350px; background: rgba(0,0,0,0.38); border: 1px solid #2c5259; border-radius: 8px; padding: 6px 9px;">
+      <div id="res-details-header" style="font-size: 0.69rem; color: #f1c40f; font-weight: 800; margin-bottom: 3px;">【収支内訳】</div>
+      <div id="res-details-grid"></div>
+    </div>
+    <div id="res-total-score-badge" style="font-size: 0.9rem; font-weight: 900; color: #f1c40f;"></div>
+    <div id="res-total-pt" style="font-size: 0.8rem; font-weight: 800; color: #a3e4d7;"></div>
+    <div id="res-ending-msg" style="font-size: 0.9rem; font-weight: 900; color: #ffd43b; min-height: 20px;"></div>
+    <div id="res-timer-badge" style="display: none; font-size: 0.76rem; color: #ff7675; font-weight: 900;"></div>
+    <div id="rematch-status-msg" style="font-size: 0.72rem; color: #5dade2; font-weight: bold; min-height: 16px;"></div>
+    <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+      <button id="btn-next-round" class="btn-gold" onclick="handleResultNextAction();" style="padding: 8px 16px; font-size: 0.84rem;">次の対戦へ</button>
+      <button id="btn-rematch" class="btn-gold" onclick="requestRematch();" style="display: none; padding: 8px 16px; font-size: 0.84rem; background: linear-gradient(180deg, #3498db 0%, #21618c 100%); border-color: #85c1e9; color: #fff;">🔁 もう一度対戦する</button>
+      <button class="btn-gold" onclick="showTitle();" style="padding: 8px 14px; font-size: 0.82rem; background: #26383c; border-color: #4f737a; color: #ecf0f1;">終了する（タイトルへ）</button>
+    </div>
+  </div>
+
+  <!-- 7. 役一覧＆マニュアルモーダル -->
+  <div id="rule-modal">
+    <div class="rule-modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h4 id="modal-main-title" style="color: #f1c40f; font-size: 0.98rem; font-weight: 900;">全役一覧データベース</h4>
+        <button onclick="closeRuleModal();" style="background: #c0392b; color: #fff; border: none; border-radius: 6px; padding: 5px 11px; font-size: 0.74rem; font-weight: bold; cursor: pointer;">閉じる</button>
+      </div>
+      <div id="rule-category-panels">
+        <button class="cat-select-btn" onclick="filterYakuCategory(1);">状態役</button>
+        <button class="cat-select-btn active" onclick="filterYakuCategory(2);">基本役</button>
+        <button class="cat-select-btn" onclick="filterYakuCategory(3);">中級役</button>
+        <button class="cat-select-btn" onclick="filterYakuCategory(4);">役満</button>
+        <button class="cat-select-btn" onclick="filterYakuCategory(5);">JOKER</button>
+      </div>
+      <div id="menu-slide-guide-text" style="font-size: 0.66rem; color: #a3e4d7;">※横スクロールで各役を選択できます</div>
+      <div id="rule-menu-bar"></div>
+      <div style="background: #0b181b; border: 1px solid #24474e; border-radius: 8px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px;">
+        <div id="rule-yaku-header" style="font-size: 0.7rem; color: #f9d423; font-weight: 800;"></div>
+        <div id="rule-yaku-title" style="font-size: 0.95rem; color: #fff; font-weight: 900;"></div>
+        <div id="rule-yaku-desc" style="font-size: 0.75rem; color: #d5e3e6; line-height: 1.5;"></div>
+        <div id="rule-sample-label" style="font-size: 0.72rem; color: #f1c40f; font-weight: 800; margin-top: 2px;">構成カード例（5枚横並び）：</div>
+        <div id="rule-sample-cards"></div>
       </div>
     </div>
   </div>
-  <script>
+
+  <!-- 8. ニックネーム・友達リスト＆吹き出しエディットモーダル -->
+  <div id="extra-modal">
+    <div class="rule-modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h4 id="extra-modal-title" style="color: #f1c40f; font-size: 0.96rem; font-weight: 900;">ニックネーム・友達リスト</h4>
+        <button onclick="closeExtraModal();" style="background: #c0392b; color: #fff; border: none; border-radius: 6px; padding: 5px 11px; font-size: 0.74rem; font-weight: bold; cursor: pointer;">閉じる</button>
+      </div>
+      <div id="extra-profile-panel" style="display: flex; flex-direction: column; gap: 8px;">
+        <div class="panel-card" style="display: flex; flex-direction: column; gap: 5px;">
+          <div style="font-size: 0.72rem; color: #5dade2; font-weight: 800;">自分のニックネーム＆自動ID</div>
+          <div style="display: flex; gap: 6px;">
+            <input id="input-my-nickname" type="text" maxlength="12" placeholder="ニックネーム（最大12文字）" style="flex: 1; background: #0b1619; color: #fff; border: 1px solid #5dade2; border-radius: 5px; padding: 5px 8px; font-size: 0.76rem;" />
+            <button onclick="saveMyNickname();" style="background: #27ae60; color: #fff; border: none; border-radius: 5px; padding: 0 10px; font-size: 0.74rem; font-weight: bold; cursor: pointer;">保存</button>
+          </div>
+          <div style="font-size: 0.66rem; color: #a3e4d7; display: flex; justify-content: space-between; align-items: center;">
+            <span>自動ID: <strong id="my-auto-player-id" style="color: #f1c40f;">-</strong></span>
+            <button onclick="copyMyInviteLink();" style="background: #2980b9; color: #fff; border: none; border-radius: 4px; padding: 2px 7px; font-size: 0.64rem; font-weight: bold; cursor: pointer;">招待URLコピー</button>
+          </div>
+        </div>
+        <div class="panel-card" style="display: flex; flex-direction: column; gap: 6px;">
+          <div style="font-size: 0.72rem; color: #f1c40f; font-weight: 800;">友達リスト（ワンタップ呼出・参加）</div>
+          <div style="display: flex; gap: 4px;">
+            <input id="input-friend-name" type="text" maxlength="12" placeholder="友達の名前" style="flex: 1; min-width: 0; background: #0b1619; color: #fff; border: 1px solid #2e5961; border-radius: 5px; padding: 5px 6px; font-size: 0.72rem;" />
+            <input id="input-friend-id" type="text" maxlength="16" placeholder="ルーム/友達ID" style="flex: 1; min-width: 0; background: #0b1619; color: #fff; border: 1px solid #2e5961; border-radius: 5px; padding: 5px 6px; font-size: 0.72rem;" />
+            <button onclick="addFriendEntry();" style="background: #f1c40f; color: #111; border: none; border-radius: 5px; padding: 0 8px; font-size: 0.72rem; font-weight: 900; cursor: pointer;">追加</button>
+          </div>
+          <div id="friends-list-container" style="display: flex; flex-direction: column; gap: 5px; max-height: 155px; overflow-y: auto;"></div>
+        </div>
+      </div>
+      <div id="extra-bubble-panel" style="display: none; flex-direction: column; gap: 8px;">
+        <div class="panel-card" style="display: flex; flex-direction: column; gap: 6px;">
+          <div style="font-size: 0.72rem; color: #e8daef; font-weight: 800;">カスタム吹き出し編集（各最大10文字・シグナルバーに即反映）</div>
+          <div id="bubble-custom-inputs" style="display: flex; flex-direction: column; gap: 5px;"></div>
+          <div style="display: flex; gap: 6px; justify-content: flex-end; margin-top: 2px;">
+            <button onclick="resetBubblePresets();" style="background: #34495e; color: #ecf0f1; border: none; border-radius: 5px; padding: 5px 10px; font-size: 0.7rem; font-weight: bold; cursor: pointer;">初期値に戻す</button>
+            <button onclick="saveBubblePresets();" style="background: #9b59b6; color: #fff; border: none; border-radius: 5px; padding: 5px 12px; font-size: 0.72rem; font-weight: 900; cursor: pointer;">💾 保存して反映</button>
+          </div>
+        </div>
+      </div>
+      <div id="extra-modal-status" style="font-size: 0.7rem; color: #2ecc71; font-weight: bold; min-height: 16px;"></div>
+    </div>
+  </div>
+</div>
+<script>
 const SoundEngine = {
   ctx: null,
   noiseBuffer: null,
@@ -911,83 +861,453 @@ const SoundEngine = {
   }
 };
 
-function formatRawPt(val) {
-  return `${val}pt`;
+let activeCutinLocks = 0;
+let cutinSafetyTimer = null;
+
+function syncTimerPauseBadgeUI() {
+  const badge = document.getElementById('board-timer-center-badge');
+  if (!badge) return;
+  if (!gameState.isOnline) {
+    badge.style.display = 'none';
+    badge.classList.remove('paused');
+    return;
+  }
+  badge.style.display = 'inline-block';
+  const safeSec = Math.max(0, turnTimeLeft);
+  if (activeCutinLocks > 0) {
+    badge.innerText = `⏸ 演出中 ${safeSec}s`;
+    badge.classList.add('paused');
+  } else {
+    badge.innerText = `⏱ ${safeSec}s`;
+    badge.classList.remove('paused');
+  }
 }
 
-function formatSignedPt(val) {
-  return val > 0 ? `+${val}pt` : `${val}pt`;
+function resetCutinLossTimeLocks() {
+  activeCutinLocks = 0;
+  clearTimeout(cutinSafetyTimer);
+  cutinSafetyTimer = null;
+  const overlay = document.getElementById('cutin-overlay');
+  const special = document.getElementById('special-logo-banner');
+  if (overlay) overlay.style.display = 'none';
+  if (special) special.style.display = 'none';
+  syncTimerPauseBadgeUI();
 }
 
-function getEffectiveVals(cards5) {
-  const jokers = cards5.filter(c => c.isJoker);
-  const normals = cards5.filter(c => !c.isJoker);
-  return { jokers, normals, allVals: normals.map(c => c.val) };
+function acquireCutinLossTimeLock(maxHoldMs = 4500) {
+  activeCutinLocks++;
+  syncTimerPauseBadgeUI();
+  clearTimeout(cutinSafetyTimer);
+  cutinSafetyTimer = setTimeout(() => {
+    resetCutinLossTimeLocks();
+  }, maxHoldMs);
 }
 
-function isStraight5(cards5) {
-  if (!Array.isArray(cards5) || cards5.length !== 5) return false;
-  const jokers = cards5.filter(c => c.isJoker);
-  const normals = cards5.filter(c => !c.isJoker);
-  if (jokers.length > 1) return false;
-  const vals = normals.map(c => c.val);
-  if (new Set(vals).size !== vals.length) return false;
-  const seqs = [
-    [2, 3, 4, 5, 6], [3, 4, 5, 6, 7], [4, 5, 6, 7, 8], [5, 6, 7, 8, 9],
-    [6, 7, 8, 9, 10], [7, 8, 9, 10, 11], [8, 9, 10, 11, 12], [9, 10, 11, 12, 13],
-    [10, 11, 12, 13, 14], [14, 2, 3, 4, 5]
-  ];
-  return seqs.some(seq => vals.every(v => seq.includes(v)));
+function releaseCutinLossTimeLock() {
+  activeCutinLocks = Math.max(0, activeCutinLocks - 1);
+  if (activeCutinLocks === 0) {
+    clearTimeout(cutinSafetyTimer);
+    cutinSafetyTimer = null;
+  }
+  syncTimerPauseBadgeUI();
 }
 
-function isFlush5(cards5, allowJoker = false) {
-  const normals = cards5.filter(c => !c.isJoker);
-  const jokers = cards5.filter(c => c.isJoker);
-  if (!allowJoker && jokers.length > 0) return false;
-  if (normals.length === 0) return allowJoker;
-  const firstSuit = normals[0].suit;
-  return normals.every(c => c.suit === firstSuit);
+function playPreEntryFadeIn(mainTitle, subTitle, onComplete, isMasterOrShoushi = false) {
+  const banner = document.getElementById('special-logo-banner');
+  const overlay = document.getElementById('cutin-overlay');
+  const cutinBanner = document.getElementById('cutin-banner');
+  acquireCutinLossTimeLock(2600);
+  SoundEngine.playSE('reach_cutin');
+  if (isMasterOrShoushi && overlay && cutinBanner) {
+    cutinBanner.className = 'cutin-banner yakuman-cutin entry-fadein';
+    cutinBanner.innerHTML = `<div style="font-size:1.15rem; font-weight:950; color:#ffd43b;">${mainTitle}</div><div style="font-size:0.78rem; color:#fff; margin-top:4px;">${subTitle}</div>`;
+    overlay.style.display = 'flex';
+  } else if (banner) {
+    banner.style.animation = 'none';
+    void banner.offsetWidth;
+    banner.style.animation = 'logoFadeIn 2.1s ease-in-out forwards';
+    banner.innerHTML = `<div>${mainTitle}</div><div style="font-size:0.72rem; color:#fff; margin-top:2px;">${subTitle}</div>`;
+    banner.style.display = 'block';
+  }
+  setTimeout(() => {
+    if (overlay) overlay.style.display = 'none';
+    if (banner) banner.style.display = 'none';
+    releaseCutinLossTimeLock();
+    if (typeof onComplete === 'function') onComplete();
+  }, 2050);
+}
+
+function playCycleStartSlideInAndDealSE(onComplete) {
+  const banner = document.getElementById('cycle-slidein-banner');
+  const mainEl = document.getElementById('cycle-slide-main');
+  const subEl = document.getElementById('cycle-slide-sub');
+  const isOrasu = (gameState.cycle >= 2);
+  const labelMain = isOrasu ? `オーラスサイクル ${gameState.fieldSuit}場` : `第${gameState.cycle}サイクル ${gameState.fieldSuit}場`;
+  const labelSub = gameState.mode === 'master'
+    ? `鬼レンチャレンジ（現在 ${gameState.streakCount}/10連チャン）`
+    : `ドラ${getDoraCountForCycle()}枚・裏ドラ${getDoraCountForCycle()}枚`;
+  acquireCutinLossTimeLock(2500);
+  SoundEngine.playSE('deal_shushu');
+  if (banner && mainEl && subEl) {
+    mainEl.innerText = labelMain;
+    subEl.innerText = labelSub;
+    banner.style.display = 'none';
+    banner.style.animation = 'none';
+    void banner.offsetWidth;
+    banner.style.animation = 'cycleSlideInBanner 2.2s cubic-bezier(0.18, 0.92, 0.25, 1) forwards';
+    banner.style.display = 'block';
+  }
+  setTimeout(() => {
+    if (banner) banner.style.display = 'none';
+    releaseCutinLossTimeLock();
+    if (typeof onComplete === 'function') onComplete();
+  }, 1900);
+}
+
+function showRenchanStepUpBanner(streak) {
+  const banner = document.getElementById('renchan-step-banner');
+  if (!banner) return;
+  const colorArr = ['#f1c40f', '#ff9f1a', '#ff5e57', '#ff2e63'];
+  const c = colorArr[(streak - 2) % colorArr.length];
+  banner.style.background = 'linear-gradient(135deg, rgba(45, 10, 12, 0.96), rgba(140, 32, 12, 0.96))';
+  banner.style.border = `2.5px solid ${c}`;
+  banner.style.color = c;
+  banner.style.boxShadow = `0 0 28px ${c}`;
+  banner.innerHTML = `<div style="font-size:1.15rem; font-weight:950;">🔥 ${streak}連チャン突破！ 🔥</div>`;
+  banner.style.animation = 'none';
+  void banner.offsetWidth;
+  banner.style.animation = 'renchanStepBurst 2.15s cubic-bezier(0.18, 0.92, 0.25, 1) forwards';
+  banner.style.display = 'block';
+  setTimeout(() => {
+    banner.style.display = 'none';
+  }, 2100);
+}
+
+function triggerInfoCutinBanner(title, sub, seName = 'reach_cutin') {
+  const overlay = document.getElementById('cutin-overlay');
+  const banner = document.getElementById('cutin-banner');
+  if (!overlay || !banner) return;
+  acquireCutinLossTimeLock(2300);
+  SoundEngine.playSE(seName);
+  banner.className = 'cutin-banner basic-cutin entry-fadein';
+  banner.innerHTML = `<div style="font-size:1.12rem; font-weight:950; color:#ffd43b;">${title}</div><div style="font-size:0.78rem; color:#e0f7fa; margin-top:4px;">${sub}</div>`;
+  overlay.style.display = 'flex';
+  setTimeout(() => {
+    overlay.style.display = 'none';
+    releaseCutinLossTimeLock();
+  }, 1850);
+}
+
+function triggerWinCutinExclusive(winType, yaku, effectiveScore, flags, onDone) {
+  const overlay = document.getElementById('cutin-overlay');
+  const banner = document.getElementById('cutin-banner');
+  const specialLogo = document.getElementById('special-logo-banner');
+  const isSpecialRare = ['七三元', 'ブラックジャック', 'レッドクイーン', '黒龍', '赤龍', '酷使苦情', 'シン・AKB48', 'AKB48', '5カード', '天地人和'].includes(yaku.name);
+  const holdMs = (flags.isIppatsu || isSpecialRare || yaku.catId >= 4) ? 2450 : 2050;
+  acquireCutinLossTimeLock(holdMs + 600);
+
+  if (flags.isIppatsu) {
+    SoundEngine.playSE('ippatsu_shout');
+  } else if (yaku.catId >= 4 || yaku.catId === 5) {
+    SoundEngine.playSE('win_yakuman');
+  } else if (yaku.catId === 3) {
+    SoundEngine.playSE('win_mid');
+  } else {
+    SoundEngine.playSE('win_basic');
+  }
+
+  let bannerClass = 'cutin-banner entry-fadein ';
+  if (flags.isIppatsu) bannerClass += 'ippatsu-cutin';
+  else if (isSpecialRare) bannerClass += 'rare-card-cutin';
+  else if (yaku.catId >= 4) bannerClass += 'yakuman-cutin';
+  else if (yaku.catId === 3) bannerClass += 'mid-cutin';
+  else bannerClass += 'basic-cutin';
+
+  const badgeParts = [];
+  if (flags.isTenchi) badgeParts.push('天地人和');
+  if (flags.isDoubleReach) badgeParts.push('Wリーチ');
+  if (flags.isIppatsu) badgeParts.push('⚡ 一発！');
+  if (flags.isHaitei) badgeParts.push('海底');
+
+  if (banner && overlay) {
+    banner.className = bannerClass;
+    banner.innerHTML = `
+      <div style="font-size:0.74rem; color:#ffd43b; font-weight:900;">${winType}和了 ${badgeParts.join(' / ')}</div>
+      <div id="cutin-yaku-title-slot" style="font-size:1.38rem; font-weight:950; color:#fff; margin:4px 0;">${yaku.name}</div>
+      <div style="font-size:0.95rem; color:#ffeaa7; font-weight:900;">基本 ${yaku.score}点（補正後 ${effectiveScore}点）</div>
+    `;
+    overlay.style.display = 'flex';
+  }
+
+  if (yaku.name === '七三元') {
+    const slot = document.getElementById('cutin-yaku-title-slot');
+    if (slot) {
+      slot.innerText = '7 - 7 - 7';
+      setTimeout(() => { if (slot) slot.innerText = '七 - 7 - 7'; }, 420);
+      setTimeout(() => { if (slot) slot.innerText = '七 - 三 - 7'; }, 840);
+      setTimeout(() => { if (slot) slot.innerText = '七三元'; }, 1260);
+    }
+  } else if (yaku.name === 'ブラックジャック' || yaku.name === 'レッドクイーン') {
+    if (specialLogo) {
+      specialLogo.innerText = yaku.name === 'ブラックジャック' ? '♠♣ 黒JJ 刻印！' : '♥♦ 赤QQ 刻印！';
+      specialLogo.style.animation = 'none';
+      void specialLogo.offsetWidth;
+      specialLogo.style.animation = 'ippatsuPulse 0.65s ease-out forwards';
+      specialLogo.style.display = 'block';
+    }
+  } else if (yaku.catId >= 3 || flags.isIppatsu || flags.isTenchi) {
+    if (specialLogo) {
+      specialLogo.innerText = flags.isIppatsu ? '⚡ 一発炸裂！ ⚡' : `✦ ${yaku.name} ✦`;
+      specialLogo.style.animation = 'none';
+      void specialLogo.offsetWidth;
+      specialLogo.style.animation = 'logoFadeIn 2.0s ease-in-out forwards';
+      specialLogo.style.display = 'block';
+    }
+  }
+
+  setTimeout(() => {
+    if (overlay) overlay.style.display = 'none';
+    if (specialLogo) specialLogo.style.display = 'none';
+    releaseCutinLossTimeLock();
+    if (typeof onDone === 'function') onDone();
+  }, holdMs);
+}
+
+function isStraight5(vals) {
+  if (!Array.isArray(vals) || vals.length !== 5) return false;
+  const s = [...vals].sort((a, b) => a - b);
+  for (let i = 1; i < 5; i++) {
+    if (s[i] !== s[i - 1] + 1) return false;
+  }
+  return true;
+}
+
+function getRankCounts(vals) {
+  const map = {};
+  vals.forEach(v => { map[v] = (map[v] || 0) + 1; });
+  return Object.values(map).sort((a, b) => b - a);
+}
+
+function expandWithJokers(normals, jokerCount, predicate5) {
+  if (jokerCount === 0) {
+    return predicate5(normals);
+  }
+  const suits = ['♠', '♥', '♦', '♣'];
+  const pool = [];
+  for (const s of suits) {
+    for (let v = 2; v <= 14; v++) {
+      pool.push({ suit: s, val: v, isJoker: false });
+    }
+  }
+  function backtrack(idx, chosen) {
+    if (chosen.length === jokerCount) {
+      return predicate5([...normals, ...chosen]);
+    }
+    for (let i = idx; i < pool.length; i++) {
+      chosen.push(pool[i]);
+      if (backtrack(i + 1, chosen)) return true;
+      chosen.pop();
+    }
+    return false;
+  }
+  return backtrack(0, []);
 }
 
 const YAKU_REGISTRY = [
-  { catId: 1, catName: '状態役', catHeader: '【 状態役 】リーチ宣言・一発ボーナス', name: 'リーチ', score: 2, jokerType: 'forbidden', requireReach: true, desc: 'テンパイ状態で1pt供託して宣言。和了時に+2pt。', sample: [{ suit: '♠', val: 10 }, { suit: '♠', val: 11 }, { suit: '♠', val: 12 }, { suit: '♠', val: 13 }, { suit: '♥', val: 9 }] },
-  { catId: 1, catName: '状態役', catHeader: '【 状態役 】ダブルリーチボーナス', name: 'ダブルリーチ', score: 3, jokerType: 'forbidden', requireReach: true, desc: '第一打牌（自分の河0枚）でリーチ宣言し和了すると+3pt。', sample: [{ suit: '♦', val: 10 }, { suit: '♦', val: 11 }, { suit: '♦', val: 12 }, { suit: '♦', val: 13 }, { suit: '♣', val: 14 }] },
-  { catId: 1, catName: '状態役', catHeader: '【 状態役 】一発ボーナス', name: '一発', score: 1, jokerType: 'forbidden', requireReach: true, desc: 'リーチ宣言直後の相手打牌ロン、または直後の自分のツモで和了すると+1pt。', sample: [{ suit: '♥', val: 11 }, { suit: '♥', val: 12 }, { suit: '♥', val: 13 }, { suit: '♥', val: 14 }, { suit: '♠', val: 10 }] },
-  { catId: 1, catName: '状態役', catHeader: '【 状態役 】海底ボーナス', name: '海底', score: 1, jokerType: 'forbidden', requireReach: false, desc: '山札ラスト1枚（残り0枚になるツモ）で和了すると+1pt。', sample: [{ suit: '♣', val: 7 }, { suit: '♣', val: 8 }, { suit: '♣', val: 9 }, { suit: '♦', val: 7 }, { suit: '♠', val: 7 }] },
+  { name: 'リーチ', catId: 1, catName: '状態役', catHeader: '【 状態役 】リーチ宣言（供託1pt・和了時+2pt）', score: 2, jokerType: 'forbidden', requireReach: false, desc: 'テンパイ時に宣言すると成立。1巡以内の和了で「一発（+1pt）」のチャンスが付与されます。', sample: [{ suit: '♠', val: 10 }, { suit: '♥', val: 10 }, { suit: '♦', val: 7 }, { suit: '♣', val: 8 }, { suit: '♠', val: 9 }] },
+  { name: 'ダブルリーチ', catId: 1, catName: '状態役', catHeader: '【 状態役 】ダブルリーチ（供託1pt・和了時+3pt）', score: 3, jokerType: 'forbidden', requireReach: false, desc: '自身の第1打牌時にリーチを宣言して成立。通常リーチより高打点（+3pt）となります。', sample: [{ suit: '♥', val: 14 }, { suit: '♦', val: 14 }, { suit: '♠', val: 11 }, { suit: '♣', val: 12 }, { suit: '♥', val: 13 }] },
+  { name: '一発', catId: 1, catName: '状態役', catHeader: '【 状態役 】一発（+1pt）', score: 1, jokerType: 'allowed', requireReach: false, desc: 'リーチ宣言後、自分の次の打牌（または相手打牌〜次ドロー）までの1巡以内に和了すると+1pt。', sample: [{ suit: '♣', val: 9 }, { suit: '♠', val: 9 }, { suit: '♥', val: 5 }, { suit: '♦', val: 6 }, { suit: '♣', val: 7 }] },
+  { name: '海底', catId: 1, catName: '状態役', catHeader: '【 状態役 】海底（+1pt）', score: 1, jokerType: 'allowed', requireReach: false, desc: '山札の最後の1枚をツモって和了すると+1pt。', sample: [{ suit: '♦', val: 12 }, { suit: '♠', val: 12 }, { suit: '♥', val: 12 }, { suit: '♣', val: 4 }, { suit: '♦', val: 4 }] },
+  { name: '親権', catId: 1, catName: '状態役', catHeader: '【 状態役 】親権（+1pt）', score: 1, jokerType: 'allowed', requireReach: false, desc: '親番の状態で和了すると+1pt。連チャンが継続します。', sample: [{ suit: '♠', val: 6 }, { suit: '♥', val: 6 }, { suit: '♦', val: 6 }, { suit: '♣', val: 10 }, { suit: '♠', val: 10 }] },
 
-  { catId: 2, catName: '基本役', catHeader: '【 基本役（10点以下・JOKER使用不可） 】', name: 'ワンペア', score: 1, jokerType: 'forbidden', desc: '同じ数字2枚＋バラ3枚（10点以下はJOKER使用不可）。', sample: [{ suit: '♠', val: 9 }, { suit: '♥', val: 9 }, { suit: '♦', val: 4 }, { suit: '♣', val: 6 }, { suit: '♠', val: 12 }], check: (c, j, n, vals) => { const counts = {}; vals.forEach(v => counts[v] = (counts[v] || 0) + 1); return Object.values(counts).filter(x => x === 2).length === 1; } },
-  { catId: 2, catName: '基本役', catHeader: '【 基本役（10点以下・JOKER使用不可） 】', name: 'ツーペア', score: 2, jokerType: 'forbidden', desc: '同じ数字のペアが2組（10点以下はJOKER使用不可）。', sample: [{ suit: '♠', val: 8 }, { suit: '♥', val: 8 }, { suit: '♦', val: 5 }, { suit: '♣', val: 5 }, { suit: '♠', val: 11 }], check: (c, j, n, vals) => { const counts = {}; vals.forEach(v => counts[v] = (counts[v] || 0) + 1); return Object.values(counts).filter(x => x === 2).length === 2; } },
-  { catId: 2, catName: '基本役', catHeader: '【 基本役（10点以下・JOKER使用不可） 】', name: 'スリーカード', score: 3, jokerType: 'forbidden', desc: '同じ数字3枚＋異なる2枚（10点以下はJOKER使用不可）。', sample: [{ suit: '♠', val: 7 }, { suit: '♥', val: 7 }, { suit: '♦', val: 7 }, { suit: '♣', val: 3 }, { suit: '♠', val: 10 }], check: (c, j, n, vals) => { const counts = {}; vals.forEach(v => counts[v] = (counts[v] || 0) + 1); return Object.values(counts).some(x => x === 3) && !Object.values(counts).some(x => x === 2); } },
-  { catId: 2, catName: '基本役', catHeader: '【 基本役（10点以下・JOKER使用不可） 】', name: 'ストレート', score: 4, jokerType: 'forbidden', desc: 'スート不問で連番5枚（A-2-3-4-5も可・JOKER使用不可）。', sample: [{ suit: '♠', val: 5 }, { suit: '♥', val: 6 }, { suit: '♦', val: 7 }, { suit: '♣', val: 8 }, { suit: '♠', val: 9 }], check: (c, j) => j.length === 0 && isStraight5(c) && !isFlush5(c, false) },
-  { catId: 2, catName: '基本役', catHeader: '【 基本役（10点以下・JOKER使用不可） 】', name: 'フラッシュ', score: 6, jokerType: 'forbidden', desc: '同じスート5枚（JOKER使用不可）。', sample: [{ suit: '♥', val: 2 }, { suit: '♥', val: 5 }, { suit: '♥', val: 8 }, { suit: '♥', val: 11 }, { suit: '♥', val: 14 }], check: (c, j) => j.length === 0 && isFlush5(c, false) && !isStraight5(c) },
-  { catId: 2, catName: '基本役', catHeader: '【 基本役（10点以下・JOKER使用不可） 】', name: 'フルハウス', score: 8, jokerType: 'forbidden', desc: 'スリーカード＋ワンペア（JOKER使用不可）。', sample: [{ suit: '♠', val: 6 }, { suit: '♥', val: 6 }, { suit: '♦', val: 6 }, { suit: '♣', val: 10 }, { suit: '♠', val: 10 }], check: (c, j, n, vals) => { if (j.length > 0) return false; const counts = {}; vals.forEach(v => counts[v] = (counts[v] || 0) + 1); const arr = Object.values(counts); return arr.includes(3) && arr.includes(2); } },
+  {
+    name: 'ワンペア', catId: 2, catName: '基本役', catHeader: '【 基本役（10点以下・JOKER不可） 】', score: 2, jokerType: 'forbidden', requireReach: false,
+    desc: '同じ数字のカードが2枚揃った5枚形（10点以下基本役のためJOKER使用不可）。',
+    sample: [{ suit: '♠', val: 8 }, { suit: '♥', val: 8 }, { suit: '♦', val: 3 }, { suit: '♣', val: 6 }, { suit: '♠', val: 11 }],
+    check: (c5, j, n, vals) => getRankCounts(vals)[0] === 2 && getRankCounts(vals)[1] === 1
+  },
+  {
+    name: 'ツーペア', catId: 2, catName: '基本役', catHeader: '【 基本役（10点以下・JOKER不可） 】', score: 4, jokerType: 'forbidden', requireReach: false,
+    desc: '同じ数字のペアが2組揃った形（JOKER使用不可）。',
+    sample: [{ suit: '♠', val: 9 }, { suit: '♣', val: 9 }, { suit: '♥', val: 5 }, { suit: '♦', val: 5 }, { suit: '♠', val: 13 }],
+    check: (c5, j, n, vals) => { const rc = getRankCounts(vals); return rc[0] === 2 && rc[1] === 2; }
+  },
+  {
+    name: 'スリーカード', catId: 2, catName: '基本役', catHeader: '【 基本役（10点以下・JOKER不可） 】', score: 6, jokerType: 'forbidden', requireReach: false,
+    desc: '同じ数字のカードが3枚揃った形（JOKER使用不可）。',
+    sample: [{ suit: '♥', val: 7 }, { suit: '♦', val: 7 }, { suit: '♣', val: 7 }, { suit: '♠', val: 2 }, { suit: '♥', val: 10 }],
+    check: (c5, j, n, vals) => { const rc = getRankCounts(vals); return rc[0] === 3 && rc[1] === 1; }
+  },
+  {
+    name: 'ストレート', catId: 2, catName: '基本役', catHeader: '【 基本役（10点以下・JOKER不可） 】', score: 8, jokerType: 'forbidden', requireReach: false,
+    desc: '5枚の数字が連続した並び（JOKER使用不可）。',
+    sample: [{ suit: '♠', val: 4 }, { suit: '♥', val: 5 }, { suit: '♦', val: 6 }, { suit: '♣', val: 7 }, { suit: '♠', val: 8 }],
+    check: (c5, j, n, vals) => isStraight5(vals)
+  },
+  {
+    name: 'フラッシュ', catId: 2, catName: '基本役', catHeader: '【 基本役（10点以下・JOKER不可） 】', score: 10, jokerType: 'forbidden', requireReach: false,
+    desc: '5枚すべてが同じスート（JOKER使用不可）。自スートなら+1ptボーナス。',
+    sample: [{ suit: '♠', val: 2 }, { suit: '♠', val: 6 }, { suit: '♠', val: 9 }, { suit: '♠', val: 11 }, { suit: '♠', val: 14 }],
+    check: (c5, j, n, vals, suits, uSuits) => uSuits.length === 1
+  },
 
-  { catId: 3, catName: '中級役', catHeader: '【 中級役（11点以上・非必須役はJOKER使用で−2pt） 】', name: 'ツーペイコウ', score: 13, jokerType: 'allowed', desc: '絵札ペアを連番でジョイントするJJQKKまたはQQKAAの2パターンのみ（JOKER使用時は−2pt）。', sample: [{ suit: '♠', val: 11 }, { suit: '♥', val: 11 }, { suit: '♦', val: 12 }, { suit: '♣', val: 13 }, { suit: '♠', val: 13 }], check: (c, j, n, vals) => { const counts = {}; vals.forEach(v => counts[v] = (counts[v] || 0) + 1); const pairs = Object.values(counts).filter(x => x >= 2).length; return pairs >= 2 || (j.length === 1 && Object.values(counts).filter(x => x === 2).length === 1); } },
-  { catId: 3, catName: '中級役', catHeader: '【 中級役（11点以上・非必須役はJOKER使用で−2pt） 】', name: 'ストレートフラッシュ', score: 15, jokerType: 'allowed', desc: '同じスートの連番5枚（JOKER使用時は−2pt）。', sample: [{ suit: '♦', val: 6 }, { suit: '♦', val: 7 }, { suit: '♦', val: 8 }, { suit: '♦', val: 9 }, { suit: '♦', val: 10 }], check: (c, j) => isStraight5(c) && isFlush5(c, true) },
-  { catId: 3, catName: '中級役', catHeader: '【 中級役（11点以上・非必須役はJOKER使用で−2pt） 】', name: 'トイハウス', score: 16, jokerType: 'allowed', desc: '同数字3枚＋同数字2枚（JOKER使用時は−2pt）。', sample: [{ suit: '♣', val: 11 }, { suit: '♠', val: 11 }, { suit: '♥', val: 11 }, { suit: '♦', val: 8 }, { suit: '♣', val: 8 }], check: (c, j, n, vals) => { const counts = {}; vals.forEach(v => counts[v] = (counts[v] || 0) + 1); const arr = Object.values(counts); return (arr.includes(3) && arr.includes(2)) || (j.length === 1 && arr.filter(x => x === 2).length === 2); } },
-  { catId: 3, catName: '中級役', catHeader: '【 中級役（11点以上・非必須役はJOKER使用で−2pt） 】', name: '4カード', score: 18, jokerType: 'forbidden', desc: '同じ数字4枚（4カード＋JOKERは5カード扱い・JOKER使用不可）。', sample: [{ suit: '♠', val: 12 }, { suit: '♥', val: 12 }, { suit: '♦', val: 12 }, { suit: '♣', val: 12 }, { suit: '♠', val: 2 }], check: (c, j, n, vals) => { if (j.length > 0) return false; const counts = {}; vals.forEach(v => counts[v] = (counts[v] || 0) + 1); return Object.values(counts).some(x => x === 4); } },
+  {
+    name: 'フルハウス', catId: 3, catName: '中級役', catHeader: '【 中級役（11〜19点・JOKER使用時−2pt） 】', score: 12, jokerType: 'allowed', requireReach: false,
+    desc: 'スリーカード＋ワンペアの組み合わせ。',
+    sample: [{ suit: '♠', val: 10 }, { suit: '♥', val: 10 }, { suit: '♦', val: 10 }, { suit: '♣', val: 6 }, { suit: '♠', val: 6 }],
+    check: (c5, j, n) => expandWithJokers(n, j.length, all5 => {
+      const rc = getRankCounts(all5.map(x => x.val));
+      return rc[0] === 3 && rc[1] === 2;
+    })
+  },
+  {
+    name: 'ストレートフラッシュ', catId: 3, catName: '中級役', catHeader: '【 中級役（11〜19点・JOKER使用時−2pt） 】', score: 16, jokerType: 'allowed', requireReach: false,
+    desc: '同一スートで5枚の数字が連続した並び。',
+    sample: [{ suit: '♦', val: 5 }, { suit: '♦', val: 6 }, { suit: '♦', val: 7 }, { suit: '♦', val: 8 }, { suit: '♦', val: 9 }],
+    check: (c5, j, n) => expandWithJokers(n, j.length, all5 => {
+      const uS = new Set(all5.map(x => x.suit));
+      return uS.size === 1 && isStraight5(all5.map(x => x.val));
+    })
+  },
+  {
+    name: 'ツーペイコウ', catId: 3, catName: '中級役', catHeader: '【 中級役（11〜19点・JOKER使用時−2pt） 】', score: 15, jokerType: 'allowed', requireReach: false,
+    desc: 'JJQKK または QQKAA のペア構成（JOKER使用時−2pt）。',
+    sample: [{ suit: '♠', val: 11 }, { suit: '♥', val: 11 }, { suit: '♦', val: 12 }, { suit: '♣', val: 12 }, { suit: '♠', val: 13 }],
+    check: (c5, j, n) => expandWithJokers(n, j.length, all5 => {
+      const vSorted = all5.map(x => x.val).sort((a, b) => a - b).join(',');
+      return vSorted === '11,11,12,12,13' || vSorted === '12,12,13,13,14';
+    })
+  },
+  {
+    name: 'ブラックジャック', catId: 3, catName: '中級役', catHeader: '【 中級役（11〜19点・黒JJ刻印演出） 】', score: 18, jokerType: 'allowed', requireReach: false,
+    desc: '黒スート（♠・♣）の3連番（A跨ぎNG）を含む役。',
+    sample: [{ suit: '♠', val: 10 }, { suit: '♣', val: 11 }, { suit: '♠', val: 12 }, { suit: '♥', val: 5 }, { suit: '♦', val: 5 }],
+    check: (c5, j, n) => expandWithJokers(n, j.length, all5 => {
+      const blacks = all5.filter(x => x.suit === '♠' || x.suit === '♣').map(x => x.val).sort((a, b) => a - b);
+      const uB = [...new Set(blacks)];
+      for (let i = 0; i + 2 < uB.length; i++) {
+        if (uB[i + 1] === uB[i] + 1 && uB[i + 2] === uB[i] + 2) return true;
+      }
+      return false;
+    })
+  },
+  {
+    name: 'レッドクイーン', catId: 3, catName: '中級役', catHeader: '【 中級役（11〜19点・赤QQ刻印演出） 】', score: 18, jokerType: 'allowed', requireReach: false,
+    desc: '赤スート（♥・♦）の3連番（A跨ぎNG）を含む役。',
+    sample: [{ suit: '♥', val: 9 }, { suit: '♦', val: 10 }, { suit: '♥', val: 11 }, { suit: '♠', val: 14 }, { suit: '♣', val: 14 }],
+    check: (c5, j, n) => expandWithJokers(n, j.length, all5 => {
+      const reds = all5.filter(x => x.suit === '♥' || x.suit === '♦').map(x => x.val).sort((a, b) => a - b);
+      const uR = [...new Set(reds)];
+      for (let i = 0; i + 2 < uR.length; i++) {
+        if (uR[i + 1] === uR[i] + 1 && uR[i + 2] === uR[i] + 2) return true;
+      }
+      return false;
+    })
+  },
+  {
+    name: '七三元', catId: 3, catName: '中級役', catHeader: '【 中級役（11〜19点・777→七三元スロット演出） 】', score: 17, jokerType: 'allowed', requireReach: false,
+    desc: '7を核とした高打点中級役（777→七三元へ変化する専用演出）。',
+    sample: [{ suit: '♠', val: 7 }, { suit: '♥', val: 7 }, { suit: '♦', val: 7 }, { suit: '♣', val: 14 }, { suit: '♠', val: 14 }],
+    check: (c5, j, n) => expandWithJokers(n, j.length, all5 => all5.filter(x => x.val === 7).length >= 3)
+  },
 
-  { catId: 4, catName: '役満', catHeader: '【 役満（高打点役・非必須役はJOKER使用で−2pt） 】', name: '黒龍', score: 24, jokerType: 'allowed', desc: '♠と♣のみで構成された5枚役（JOKER使用時は−2pt）。', sample: [{ suit: '♠', val: 14 }, { suit: '♣', val: 13 }, { suit: '♠', val: 10 }, { suit: '♣', val: 7 }, { suit: '♠', val: 3 }], check: (c, j, n, vals, suits) => suits.length > 0 && suits.every(s => s === '♠' || s === '♣') && suits.includes('♠') && suits.includes('♣') },
-  { catId: 4, catName: '役満', catHeader: '【 役満（高打点役・非必須役はJOKER使用で−2pt） 】', name: '赤龍', score: 24, jokerType: 'allowed', desc: '♥と♦のみで構成された5枚役（JOKER使用時は−2pt）。', sample: [{ suit: '♥', val: 14 }, { suit: '♦', val: 12 }, { suit: '♥', val: 9 }, { suit: '♦', val: 6 }, { suit: '♥', val: 2 }], check: (c, j, n, vals, suits) => suits.length > 0 && suits.every(s => s === '♥' || s === '♦') && suits.includes('♥') && suits.includes('♦') },
-  { catId: 4, catName: '役満', catHeader: '【 役満（高打点役・非必須役はJOKER使用で−2pt） 】', name: '5カード', score: 28, jokerType: 'required', desc: '同数字4枚＋JOKERの5枚役（JOKER必須・−2pt免除）。', sample: [{ suit: '♠', val: 14 }, { suit: '♥', val: 14 }, { suit: '♦', val: 14 }, { suit: '♣', val: 14 }, { isJoker: true }], check: (c, j, n, vals) => { if (j.length === 0) return false; const counts = {}; vals.forEach(v => counts[v] = (counts[v] || 0) + 1); return Object.values(counts).some(x => x + j.length >= 5); } },
-  { catId: 4, catName: '役満', catHeader: '【 役満（高打点役・非必須役はJOKER使用で−2pt） 】', name: 'ロイヤルストレートフラッシュ', score: 30, jokerType: 'allowed', desc: '同一スートの10・J・Q・K・A（JOKER使用時は−2pt）。', sample: [{ suit: '♠', val: 10 }, { suit: '♠', val: 11 }, { suit: '♠', val: 12 }, { suit: '♠', val: 13 }, { suit: '♠', val: 14 }], check: (c, j) => isFlush5(c, true) && isStraight5(c) && c.filter(x => !x.isJoker).some(x => x.val === 14) && c.filter(x => !x.isJoker).some(x => x.val === 10) },
-  { catId: 4, catName: '役満', catHeader: '【 役満（天和・地和・人和） 】', name: '天地人和', score: 25, jokerType: 'allowed', desc: '第一巡（ターン0）での和了で成立する超レア役（JOKER使用時は−2pt）。', sample: [{ suit: '♥', val: 14 }, { suit: '♠', val: 14 }, { suit: '♦', val: 13 }, { suit: '♣', val: 13 }, { suit: '♥', val: 7 }], check: () => gameState && gameState.turnCount === 0 },
-  { catId: 4, catName: '役満', catHeader: '【 役満（特殊役・非必須役はJOKER使用で−2pt） 】', name: '酷使苦情', score: 29, jokerType: 'allowed', desc: '5・9・4・9＋JOKERかつ4スートコンプリート（JOKER使用時は−2pt）。', sample: [{ suit: '♠', val: 5 }, { suit: '♥', val: 9 }, { suit: '♦', val: 4 }, { suit: '♣', val: 9 }, { isJoker: true }], check: (c, j, n, vals, suits, uniqueSuits) => Array.isArray(uniqueSuits) && uniqueSuits.length === 4 && vals.filter(v => v >= 11).length + j.length >= 3 },
-  { catId: 4, catName: '役満', catHeader: '【 役満（特殊役・非必須役はJOKER使用で−2pt） 】', name: 'AKB48', score: 28, jokerType: 'allowed', desc: 'A(14)・K(13)・4・8を含む5枚構成（JOKER使用時は−2pt）。', sample: [{ suit: '♠', val: 14 }, { suit: '♥', val: 13 }, { suit: '♦', val: 4 }, { suit: '♣', val: 8 }, { suit: '♠', val: 10 }], check: (c, j, n, vals) => { const needed = [14, 13, 4, 8]; let missing = 0; needed.forEach(v => { if (!vals.includes(v)) missing++; }); return missing <= j.length; } },
+  {
+    name: '4カード', catId: 4, catName: '役満', catHeader: '【 役満（20〜30点・JOKER不可） 】', score: 20, jokerType: 'forbidden', requireReach: false,
+    desc: '同じ数字が4枚揃った役満（JOKER使用不可・JOKER含む場合は5カード扱い）。',
+    sample: [{ suit: '♠', val: 14 }, { suit: '♥', val: 14 }, { suit: '♦', val: 14 }, { suit: '♣', val: 14 }, { suit: '♠', val: 9 }],
+    check: (c5, j, n, vals) => getRankCounts(vals)[0] === 4
+  },
+  {
+    name: '黒龍', catId: 4, catName: '役満', catHeader: '【 役満（20〜30点） 】', score: 24, jokerType: 'allowed', requireReach: false,
+    desc: '♠と♣の黒スートのみで5連番を構成する役満。',
+    sample: [{ suit: '♠', val: 8 }, { suit: '♣', val: 9 }, { suit: '♠', val: 10 }, { suit: '♣', val: 11 }, { suit: '♠', val: 12 }],
+    check: (c5, j, n) => expandWithJokers(n, j.length, all5 =>
+      all5.every(x => x.suit === '♠' || x.suit === '♣') && isStraight5(all5.map(x => x.val))
+    )
+  },
+  {
+    name: '赤龍', catId: 4, catName: '役満', catHeader: '【 役満（20〜30点） 】', score: 24, jokerType: 'allowed', requireReach: false,
+    desc: '♥と♦の赤スートのみで5連番を構成する役満。',
+    sample: [{ suit: '♥', val: 8 }, { suit: '♦', val: 9 }, { suit: '♥', val: 10 }, { suit: '♦', val: 11 }, { suit: '♥', val: 12 }],
+    check: (c5, j, n) => expandWithJokers(n, j.length, all5 =>
+      all5.every(x => x.suit === '♥' || x.suit === '♦') && isStraight5(all5.map(x => x.val))
+    )
+  },
+  {
+    name: 'ロイヤルストレートフラッシュ', catId: 4, catName: '役満', catHeader: '【 役満（20〜30点） 】', score: 28, jokerType: 'allowed', requireReach: false,
+    desc: '同一スートで10・J・Q・K・Aの5枚を揃える最高峰のストレートフラッシュ。',
+    sample: [{ suit: '♠', val: 10 }, { suit: '♠', val: 11 }, { suit: '♠', val: 12 }, { suit: '♠', val: 13 }, { suit: '♠', val: 14 }],
+    check: (c5, j, n) => expandWithJokers(n, j.length, all5 => {
+      const uS = new Set(all5.map(x => x.suit));
+      const vSorted = all5.map(x => x.val).sort((a, b) => a - b).join(',');
+      return uS.size === 1 && vSorted === '10,11,12,13,14';
+    })
+  },
+  {
+    name: '天地人和', catId: 4, catName: '役満', catHeader: '【 役満（20〜30点） 】', score: 30, jokerType: 'allowed', requireReach: false,
+    desc: '第1巡目（turnCount === 0）に成立する超希少役満。',
+    sample: [{ suit: '♥', val: 14 }, { suit: '♦', val: 14 }, { suit: '♠', val: 14 }, { suit: '♣', val: 13 }, { suit: '♥', val: 13 }],
+    check: () => gameState.turnCount === 0
+  },
 
-  { catId: 5, catName: 'JOKER', catHeader: '【 JOKER専用・特殊役（−2pt免除） 】', name: '七三元', score: 27, jokerType: 'required', desc: 'JOKERを含む7・3関連の特殊役（777→スロット回転→「七三元」停止演出・−2pt免除）。', sample: [{ suit: '♠', val: 7 }, { suit: '♥', val: 3 }, { suit: '♦', val: 7 }, { suit: '♣', val: 3 }, { isJoker: true }], check: (c, j, n, vals) => j.length >= 1 && vals.filter(v => v === 7 || v === 3).length >= 2 },
-  { catId: 5, catName: 'JOKER', catHeader: '【 JOKER専用・特殊役（−2pt免除） 】', name: 'ブラックジャック', score: 21, jokerType: 'required', desc: 'JOKER＋A(14)＋J(11)系構成（役名ロゴ後に「黒JJ」刻印演出・−2pt免除）。', sample: [{ suit: '♠', val: 14 }, { suit: '♣', val: 11 }, { suit: '♠', val: 11 }, { suit: '♥', val: 10 }, { isJoker: true }], check: (c, j, n, vals) => j.length >= 1 && vals.includes(14) && vals.includes(11) },
-  { catId: 5, catName: 'JOKER', catHeader: '【 JOKER専用・特殊役（−2pt免除） 】', name: 'レッドクイーン', score: 21, jokerType: 'required', desc: 'JOKER＋赤スート(♥/♦)＋Q(12)構成（役名ロゴ後に「赤QQ」刻印演出・−2pt免除）。', sample: [{ suit: '♥', val: 12 }, { suit: '♦', val: 12 }, { suit: '♥', val: 14 }, { suit: '♦', val: 10 }, { isJoker: true }], check: (c, j, n, vals, suits) => j.length >= 1 && vals.includes(12) && suits.some(s => s === '♥' || s === '♦') },
-  { catId: 5, catName: 'JOKER', catHeader: '【 JOKER専用・特殊役（−2pt免除） 】', name: 'シン・AKB48', score: 32, jokerType: 'required', desc: 'JOKER＋A(14)・K(13)・4・8の究極構成（−2pt免除）。', sample: [{ suit: '♥', val: 14 }, { suit: '♦', val: 13 }, { suit: '♠', val: 4 }, { suit: '♣', val: 8 }, { isJoker: true }], check: (c, j, n, vals) => j.length >= 1 && [14, 13, 4, 8].filter(v => vals.includes(v)).length >= 3 }
+  {
+    name: '5カード', catId: 5, catName: 'JOKER必須役', catHeader: '【 JOKER必須役（−2pt免除・河JOKERロン可） 】', score: 25, jokerType: 'required', requireReach: false,
+    desc: '同ランク4枚＋JOKERで5枚同ランクを完成させるJOKER必須役。',
+    sample: [{ suit: '♠', val: 14 }, { suit: '♥', val: 14 }, { suit: '♦', val: 14 }, { suit: '♣', val: 14 }, { isJoker: true }],
+    check: (c5, j, n) => j.length >= 1 && n.length >= 4 && getRankCounts(n.map(x => x.val))[0] === 4
+  },
+  {
+    name: 'AKB48', catId: 5, catName: 'JOKER必須役', catHeader: '【 JOKER必須役（−2pt免除・河JOKERロン可） 】', score: 22, jokerType: 'required', requireReach: false,
+    desc: 'A(14)・K(13)・4・8の4枚＋JOKERで構成するJOKER必須役。',
+    sample: [{ suit: '♠', val: 14 }, { suit: '♥', val: 13 }, { suit: '♦', val: 4 }, { suit: '♣', val: 8 }, { isJoker: true }],
+    check: (c5, j, n) => {
+      if (j.length < 1 || n.length !== 4) return false;
+      const vSet = new Set(n.map(x => x.val));
+      return vSet.size === 4 && [14, 13, 4, 8].every(v => vSet.has(v));
+    }
+  },
+  {
+    name: 'シン・AKB48', catId: 5, catName: 'JOKER必須役', catHeader: '【 JOKER必須役（−2pt免除・河JOKERロン可） 】', score: 26, jokerType: 'required', requireReach: false,
+    desc: '♥のA・K・4・8＋JOKERで完成するJOKER必須役。',
+    sample: [{ suit: '♥', val: 14 }, { suit: '♥', val: 13 }, { suit: '♥', val: 4 }, { suit: '♥', val: 8 }, { isJoker: true }],
+    check: (c5, j, n) => {
+      if (j.length < 1 || n.length !== 4) return false;
+      if (!n.every(x => x.suit === '♥')) return false;
+      const vSet = new Set(n.map(x => x.val));
+      return vSet.size === 4 && [14, 13, 4, 8].every(v => vSet.has(v));
+    }
+  },
+  {
+    name: '酷使苦情', catId: 5, catName: 'JOKER必須役', catHeader: '【 JOKER必須役（−2pt免除・河JOKERロン可） 】', score: 24, jokerType: 'required', requireReach: false,
+    desc: '5・9・4・9＋JOKERかつ4スートコンプリートで成立するJOKER必須役。',
+    sample: [{ suit: '♠', val: 5 }, { suit: '♥', val: 9 }, { suit: '♦', val: 4 }, { suit: '♣', val: 9 }, { isJoker: true }],
+    check: (c5, j, n, vals, suits, uSuits) => {
+      if (j.length < 1 || n.length !== 4 || uSuits.length < 4) return false;
+      const vSorted = [...vals].sort((a, b) => a - b).join(',');
+      return vSorted === '4,5,9,9';
+    }
+  }
 ];
+
+function formatRawPt(val) {
+  const n = Number(val) || 0;
+  return n < 0 ? `−${Math.abs(n)}pt` : `${n}pt`;
+}
+
+function formatSignedPt(val) {
+  const n = Number(val) || 0;
+  if (n > 0) return `+${n} pt`;
+  if (n < 0) return `−${Math.abs(n)} pt`;
+  return `0 pt`;
+}
 
 const gameState = {
   mode: 'beginner',
   isOnline: false,
   isRoomSingle: false,
-  isHost: false,
-  roomId: '',
   roomRule: 'shoushi',
+  isHost: false,
+  roomId: null,
   spadePlayer: 'プレイヤー',
   heartPlayer: '相手',
   cycle: 1,
@@ -1021,404 +1341,15 @@ const gameState = {
   cpuReachTileIndex: null,
   cpuIsReach: false,
   isColdWinTriggered: false,
-  masterFailedReason: '',
   endedByHeartParentFlow: false,
+  masterFailedReason: '',
   isGameOver: false,
   pendingRonCard: null,
   isCpuActing: false
 };
-
-let activeCutinLocks = 0;
-let cutinHideTimer = null;
-let cutinCallbackTimer = null;
-let cutinSubTimers = [];
-let cutinSubIntervals = [];
-
-function syncTimerPauseBadgeUI() {
-  const badge = document.getElementById('board-timer-center-badge');
-  if (!badge) return;
-  if (!gameState.isOnline) {
-    badge.style.display = 'none';
-    badge.classList.remove('paused');
-    return;
-  }
-  badge.style.display = 'inline-block';
-  if (activeCutinLocks > 0) {
-    badge.classList.add('paused');
-    badge.innerText = `⏸ 停止(${Math.max(0, turnTimeLeft)}s)`;
-  } else {
-    badge.classList.remove('paused');
-    badge.innerText = `⏱ ${Math.max(0, turnTimeLeft)}s`;
-  }
-}
-
-function acquireCutinLossTimeLock() {
-  activeCutinLocks++;
-  syncTimerPauseBadgeUI();
-}
-
-function releaseCutinLossTimeLock() {
-  activeCutinLocks = Math.max(0, activeCutinLocks - 1);
-  syncTimerPauseBadgeUI();
-}
-
-function clearCutinSubEffects() {
-  cutinSubTimers.forEach(t => clearTimeout(t));
-  cutinSubIntervals.forEach(iv => clearInterval(iv));
-  cutinSubTimers = [];
-  cutinSubIntervals = [];
-}
-
-function resetCutinLossTimeLocks() {
-  activeCutinLocks = 0;
-  clearTimeout(cutinHideTimer);
-  clearTimeout(cutinCallbackTimer);
-  clearCutinSubEffects();
-  const overlay = document.getElementById('cutin-overlay');
-  const banner = document.getElementById('cutin-banner');
-  if (overlay) overlay.style.display = 'none';
-  if (banner) {
-    banner.className = 'cutin-banner';
-    banner.innerHTML = '';
-  }
-  syncTimerPauseBadgeUI();
-}
-
-function playPreEntryFadeIn(titleText, subText, onComplete, isSpecial = false) {
-  const overlay = document.getElementById('cutin-overlay');
-  const banner = document.getElementById('cutin-banner');
-  clearTimeout(cutinHideTimer);
-  clearTimeout(cutinCallbackTimer);
-  clearCutinSubEffects();
-  acquireCutinLossTimeLock();
-  banner.className = 'cutin-banner entry-fadein' + (isSpecial ? ' yakuman-cutin' : '');
-  banner.innerHTML = `
-    <div style="font-size:0.74rem; color:#f1c40f; font-weight:800; letter-spacing:0.1em; margin-bottom:4px;">ジャンP２ ENTRY</div>
-    <div style="font-size:1.25rem; font-weight:950; color:#fff; margin-bottom:4px;">${titleText}</div>
-    <div style="font-size:0.78rem; color:#d5e3e6; font-weight:700;">${subText}</div>
-  `;
-  overlay.style.display = 'flex';
-  SoundEngine.playSE('reach_declare');
-  let doneCalled = false;
-  const finishOnce = () => {
-    if (doneCalled) return;
-    doneCalled = true;
-    overlay.style.display = 'none';
-    banner.className = 'cutin-banner';
-    releaseCutinLossTimeLock();
-    if (onComplete) onComplete();
-  };
-  cutinHideTimer = setTimeout(() => {
-    overlay.style.display = 'none';
-    banner.className = 'cutin-banner';
-  }, 2050);
-  cutinCallbackTimer = setTimeout(finishOnce, 2100);
-}
-
-function playCycleStartSlideInAndDealSE(onComplete) {
-  const banner = document.getElementById('cycle-slidein-banner');
-  const mainEl = document.getElementById('cycle-slide-main');
-  const subEl = document.getElementById('cycle-slide-sub');
-  if (!banner || !mainEl || !subEl) {
-    SoundEngine.playSE('deal_shushu');
-    if (onComplete) onComplete();
-    return;
-  }
-  acquireCutinLossTimeLock();
-  const isOrasuCycle = (gameState.cycle >= 2);
-  const cycleLabel = isOrasuCycle ? 'オーラスサイクル' : `第${gameState.cycle}サイクル`;
-  mainEl.innerText = `${cycleLabel} ${gameState.fieldSuit}場`;
-  subEl.innerText = isOrasuCycle
-    ? 'ドラ2枚・裏ドラ2枚！最終サイクル開始！'
-    : '配札完了・対局開始！';
-  banner.style.display = 'none';
-  void banner.offsetWidth;
-  banner.style.display = 'block';
-  SoundEngine.playSE('deal_shushu');
-  setTimeout(() => {
-    banner.style.display = 'none';
-    releaseCutinLossTimeLock();
-    if (onComplete) onComplete();
-  }, 2150);
-}
-
-function showRenchanStepUpBanner(streakNum) {
-  const banner = document.getElementById('renchan-step-banner');
-  if (!banner) return;
-  const theme = streakNum >= 10
-    ? { bg: 'linear-gradient(135deg, rgba(127,29,29,0.97), rgba(180,83,9,0.97))', border: '#fff3b0', color: '#fff9db', text: `👑 ${streakNum}連チャン完全制覇！ 👑` }
-    : streakNum >= 8
-    ? { bg: 'linear-gradient(135deg, rgba(153,27,27,0.96), rgba(194,65,12,0.96))', border: '#ff922b', color: '#ffedd5', text: `⚡👑 ${streakNum}連チャン覚醒！ 👑⚡` }
-    : streakNum >= 6
-    ? { bg: 'linear-gradient(135deg, rgba(136,19,55,0.96), rgba(154,52,18,0.96))', border: '#f783ac', color: '#fef08a', text: `💥🔥 ${streakNum}連チャン突入！ 🔥💥` }
-    : streakNum >= 4
-    ? { bg: 'linear-gradient(135deg, rgba(124,45,18,0.95), rgba(146,64,14,0.95))', border: '#ffa94d', color: '#fde047', text: `🔥✨ ${streakNum}連チャン加速！ ✨🔥` }
-    : { bg: 'linear-gradient(135deg, rgba(120,53,15,0.95), rgba(146,64,14,0.95))', border: '#ffd43b', color: '#ffe066', text: `🔥 ${streakNum}連チャン突破！ 🔥` };
-  banner.style.background = theme.bg;
-  banner.style.border = `2.5px solid ${theme.border}`;
-  banner.style.color = theme.color;
-  banner.style.boxShadow = `0 0 28px ${theme.border}`;
-  banner.style.fontSize = streakNum >= 8 ? '1.22rem' : streakNum >= 6 ? '1.12rem' : '1.02rem';
-  banner.style.fontWeight = '950';
-  banner.innerText = theme.text;
-  banner.style.display = 'none';
-  void banner.offsetWidth;
-  banner.style.display = 'block';
-  setTimeout(() => {
-    banner.style.display = 'none';
-  }, 2100);
-}
-
-function triggerInfoCutinBanner(title, subtitle, seName = 'reach_cutin') {
-  const overlay = document.getElementById('cutin-overlay');
-  const banner = document.getElementById('cutin-banner');
-  clearTimeout(cutinHideTimer);
-  clearTimeout(cutinCallbackTimer);
-  clearCutinSubEffects();
-  acquireCutinLossTimeLock();
-  const isDouble = title.includes('ダブルリーチ');
-  banner.className = 'cutin-banner ' + (isDouble ? 'ippatsu-cutin' : 'yakuman-cutin');
-  banner.innerHTML = `
-    <div style="font-size:0.72rem; color:#ffd43b; font-weight:900; letter-spacing:0.12em;">${isDouble ? '⚡ DOUBLE REACH ⚡' : '★ REACH DECLARATION ★'}</div>
-    <div style="font-size:1.32rem; font-weight:950; color:#fff; margin:4px 0;">${title}</div>
-    <div style="font-size:0.8rem; color:#ffe066; font-weight:800;">${subtitle}</div>
-  `;
-  overlay.style.display = 'flex';
-  SoundEngine.playSE(seName);
-  cutinHideTimer = setTimeout(() => {
-    overlay.style.display = 'none';
-    banner.className = 'cutin-banner';
-    releaseCutinLossTimeLock();
-  }, 2050);
-}
-
-function buildCutinMotifCardsHtml(yakuName, meta = {}) {
-  if (meta.isIppatsu) {
-    return `
-      <div class="cutin-motif-card anim-left"><span class="cutin-motif-suit">⚡</span><span class="cutin-motif-rank">一</span></div>
-      <div class="cutin-motif-card joker anim-pop"><span>IPPATSU</span></div>
-      <div class="cutin-motif-card red anim-right"><span class="cutin-motif-suit">発</span><span class="cutin-motif-rank">⚡</span></div>
-    `;
-  }
-  if (meta.isTenchi) {
-    return `
-      <div class="cutin-motif-card anim-left"><span class="cutin-motif-suit">♠</span><span class="cutin-motif-rank">A</span></div>
-      <div class="cutin-motif-card joker anim-pop"><span>天・地・人</span></div>
-      <div class="cutin-motif-card red anim-right"><span class="cutin-motif-suit">♥</span><span class="cutin-motif-rank">A</span></div>
-    `;
-  }
-  if (yakuName === 'シン・AKB48' || yakuName === 'AKB48') {
-    return `
-      <div class="cutin-motif-card anim-left"><span class="cutin-motif-suit">♠</span><span class="cutin-motif-rank">A</span></div>
-      <div class="cutin-motif-card red anim-pop"><span class="cutin-motif-suit">♥</span><span class="cutin-motif-rank">K</span></div>
-      <div class="cutin-motif-card anim-right"><span class="cutin-motif-suit">♦</span><span class="cutin-motif-rank">4</span></div>
-      <div class="cutin-motif-card joker anim-pop"><span>8 / JK</span></div>
-    `;
-  }
-  if (yakuName === '酷使苦情') {
-    return `
-      <div class="cutin-motif-card anim-left"><span class="cutin-motif-suit">♠</span><span class="cutin-motif-rank">K</span></div>
-      <div class="cutin-motif-card red anim-pop"><span class="cutin-motif-suit">♥</span><span class="cutin-motif-rank">Q</span></div>
-      <div class="cutin-motif-card anim-right"><span class="cutin-motif-suit">♣</span><span class="cutin-motif-rank">J</span></div>
-    `;
-  }
-  if (yakuName === '5カード' || yakuName === '4カード') {
-    return `
-      <div class="cutin-motif-card anim-left"><span class="cutin-motif-suit">♠</span><span class="cutin-motif-rank">A</span></div>
-      <div class="cutin-motif-card red anim-pop"><span class="cutin-motif-suit">♥</span><span class="cutin-motif-rank">A</span></div>
-      <div class="cutin-motif-card joker anim-right"><span>${yakuName === '5カード' ? 'JOKER' : '♦A'}</span></div>
-    `;
-  }
-  if (yakuName === '黒龍') {
-    return `
-      <div class="cutin-motif-card anim-left"><span class="cutin-motif-suit">♠</span><span class="cutin-motif-rank">A</span></div>
-      <div class="cutin-motif-card joker anim-pop"><span>黒龍</span></div>
-      <div class="cutin-motif-card anim-right"><span class="cutin-motif-suit">♣</span><span class="cutin-motif-rank">K</span></div>
-    `;
-  }
-  if (yakuName === '赤龍') {
-    return `
-      <div class="cutin-motif-card red anim-left"><span class="cutin-motif-suit">♥</span><span class="cutin-motif-rank">A</span></div>
-      <div class="cutin-motif-card joker anim-pop"><span>赤龍</span></div>
-      <div class="cutin-motif-card red anim-right"><span class="cutin-motif-suit">♦</span><span class="cutin-motif-rank">K</span></div>
-    `;
-  }
-  if (yakuName === 'ロイヤルストレートフラッシュ' || yakuName === 'ストレートフラッシュ') {
-    return `
-      <div class="cutin-motif-card anim-left"><span class="cutin-motif-suit">♠</span><span class="cutin-motif-rank">10</span></div>
-      <div class="cutin-motif-card anim-pop"><span class="cutin-motif-suit">♠</span><span class="cutin-motif-rank">Q</span></div>
-      <div class="cutin-motif-card anim-right"><span class="cutin-motif-suit">♠</span><span class="cutin-motif-rank">A</span></div>
-    `;
-  }
-  return `
-    <div class="cutin-motif-card anim-left"><span class="cutin-motif-suit">♠</span><span class="cutin-motif-rank">★</span></div>
-    <div class="cutin-motif-card red anim-right"><span class="cutin-motif-suit">♥</span><span class="cutin-motif-rank">★</span></div>
-  `;
-}
-
-function triggerWinCutinExclusive(winType, yaku, effectiveScore, meta = {}, onComplete) {
-  const overlay = document.getElementById('cutin-overlay');
-  const banner = document.getElementById('cutin-banner');
-  clearTimeout(cutinHideTimer);
-  clearTimeout(cutinCallbackTimer);
-  clearCutinSubEffects();
-  acquireCutinLossTimeLock();
-
-  const isIppatsu = Boolean(meta.isIppatsu);
-  const isTenchi = Boolean(meta.isTenchi);
-  const isDoubleReach = Boolean(meta.isDoubleReach);
-  const isHaitei = Boolean(meta.isHaitei);
-  const yakuName = yaku ? yaku.name : '和了';
-  const isRareCardYaku = Boolean(yaku && (yaku.catId === 5 || ['シン・AKB48', 'AKB48', '酷使苦情', '5カード', '黒龍', '赤龍', 'ロイヤルストレートフラッシュ'].includes(yakuName)));
-  const isYakuman = Boolean(yaku && yaku.catId === 4);
-  const isMid = Boolean(yaku && yaku.catId === 3);
-
-  let bannerClass = 'basic-cutin';
-  if (isIppatsu || isDoubleReach) bannerClass = 'ippatsu-cutin';
-  else if (isRareCardYaku || isTenchi) bannerClass = 'rare-card-cutin';
-  else if (isYakuman) bannerClass = 'yakuman-cutin';
-  else if (isMid) bannerClass = 'mid-cutin';
-
-  const stateTags = [
-    isTenchi ? '天地人和' : '',
-    isDoubleReach ? 'Wリーチ' : (meta.winner === 'player' ? (gameState.isPlayerReach ? 'リーチ' : '') : (gameState.cpuIsReach ? 'リーチ' : '')),
-    isIppatsu ? '⚡一発⚡' : '',
-    isHaitei ? '海底' : ''
-  ].filter(Boolean).join(' / ');
-
-  const totalDurationMs = (isIppatsu || isRareCardYaku || isTenchi || yakuName === '七三元' || yakuName === 'ブラックジャック' || yakuName === 'レッドクイーン')
-    ? 2500
-    : 2100;
-
-  if (isIppatsu) {
-    SoundEngine.playSE('ippatsu_shout');
-    const tSe = setTimeout(() => {
-      SoundEngine.playSE(isRareCardYaku || isYakuman ? 'win_joker' : 'win_mid');
-    }, 450);
-    cutinSubTimers.push(tSe);
-  } else if (isRareCardYaku || isYakuman || isTenchi) {
-    SoundEngine.playSE('win_joker');
-  } else if (isMid) {
-    SoundEngine.playSE('win_mid');
-  } else {
-    SoundEngine.playSE('win_basic');
-  }
-
-  banner.className = `cutin-banner ${bannerClass}`;
-
-  if (yakuName === '七三元') {
-    banner.innerHTML = `
-      <div style="font-size:0.72rem; color:#ffd43b; font-weight:900; letter-spacing:0.14em;">SLOT RUSH / 七三元</div>
-      <div class="yaku-logo-title rare-font-kushi" style="margin:4px 0;">${isTenchi ? '天地人和・七三元！' : '七三元！'}</div>
-      <div class="cutin-typo-stage">
-        <div class="nanasan-slot-row">
-          <span class="nanasan-reel-char" data-reel="0">7</span>
-          <span class="nanasan-reel-char" data-reel="1">7</span>
-          <span class="nanasan-reel-char" data-reel="2">7</span>
-        </div>
-      </div>
-      <div style="font-size:0.8rem; color:#ffe066; font-weight:800;">${stateTags ? stateTags + ' / ' : ''}${winType}和了（${effectiveScore}pt）</div>
-    `;
-    overlay.style.display = 'flex';
-
-    const reels = Array.from(banner.querySelectorAll('.nanasan-reel-char'));
-    const targets = ['七', '三', '元'];
-    const symbols = ['7', '♠', '♥', 'A', '♦', '♣', '七', '三', '元'];
-    const spinIds = reels.map((el, idx) => {
-      let tick = idx * 2;
-      const iv = setInterval(() => {
-        el.textContent = symbols[tick % symbols.length];
-        tick++;
-      }, 65);
-      cutinSubIntervals.push(iv);
-      return iv;
-    });
-
-    [750, 1150, 1550].forEach((stopAt, idx) => {
-      const tStop = setTimeout(() => {
-        clearInterval(spinIds[idx]);
-        if (reels[idx]) {
-          reels[idx].textContent = targets[idx];
-          reels[idx].classList.add('stopped');
-          SoundEngine.playSE('reach_declare', { step: idx });
-        }
-      }, stopAt);
-      cutinSubTimers.push(tStop);
-    });
-  } else if (yakuName === 'ブラックジャック' || yakuName === 'レッドクイーン') {
-    const isBJ = yakuName === 'ブラックジャック';
-    const stampText = isBJ ? '黒JJ' : '赤QQ';
-    const stampClass = isBJ ? 'black-jj' : 'red-qq';
-
-    banner.innerHTML = `
-      <div style="font-size:0.72rem; color:#ffd43b; font-weight:900; letter-spacing:0.14em;">BRAND STAMP / 刻印演出</div>
-      <div class="yaku-logo-title" style="font-size:1.42rem; margin:4px 0;">${isTenchi ? `天地人和・${yakuName}！` : `${yakuName}！`}</div>
-      <div class="cutin-typo-stage">
-        <div id="bj-rq-stamp-el" class="stamp-mark-badge ${stampClass}">${stampText}</div>
-      </div>
-      <div style="font-size:0.8rem; color:#ffe066; font-weight:800;">${stateTags ? stateTags + ' / ' : ''}${winType}和了（${effectiveScore}pt）</div>
-    `;
-    overlay.style.display = 'flex';
-
-    const tStamp = setTimeout(() => {
-      const stampEl = document.getElementById('bj-rq-stamp-el');
-      if (stampEl) {
-        stampEl.classList.add('stamped');
-        SoundEngine.playSE('discard_card');
-      }
-    }, 520);
-    cutinSubTimers.push(tStamp);
-  } else {
-    const fontClassMap = {
-      'シン・AKB48': 'rare-font-shin',
-      '酷使苦情': 'rare-font-kushi',
-      'AKB48': 'rare-font-akb',
-      'ロイヤルストレートフラッシュ': 'rare-font-royal',
-      '5カード': 'rare-font-royal',
-      '4カード': 'rare-font-royal',
-      '黒龍': 'rare-font-dragon-black',
-      '赤龍': 'rare-font-dragon-red',
-      'ストレートフラッシュ': 'rare-font-royal',
-      'トイハウス': 'rare-font-royal',
-      'ツーペイコウ': 'rare-font-royal'
-    };
-    const fontClass = fontClassMap[yakuName] || '';
-    const leadLabel = isIppatsu
-      ? '⚡ 一発炸裂！ ⚡'
-      : isTenchi
-      ? '✨ 天地人和 降臨！ ✨'
-      : isHaitei
-      ? '🌊 海底撈月 和了！ 🌊'
-      : `${winType}和了`;
-
-    banner.innerHTML = `
-      <div style="font-size:0.74rem; color:#ffd43b; font-weight:900; letter-spacing:0.12em;">${leadLabel}</div>
-      <div class="yaku-logo-title ${fontClass}" style="margin:4px 0;">${yakuName}！</div>
-      <div class="cutin-card-stage">${buildCutinMotifCardsHtml(yakuName, { isIppatsu, isTenchi })}</div>
-      <div style="font-size:0.8rem; color:#ffe066; font-weight:800;">${stateTags ? stateTags + ' / ' : ''}${effectiveScore}pt</div>
-    `;
-    overlay.style.display = 'flex';
-  }
-
-  let doneCalled = false;
-  const finishCutin = () => {
-    if (doneCalled) return;
-    doneCalled = true;
-    clearCutinSubEffects();
-    overlay.style.display = 'none';
-    banner.className = 'cutin-banner';
-    releaseCutinLossTimeLock();
-    if (onComplete) onComplete();
-  };
-
-  cutinHideTimer = setTimeout(() => {
-    clearCutinSubEffects();
-    overlay.style.display = 'none';
-    banner.className = 'cutin-banner';
-  }, totalDurationMs - 40);
-  cutinCallbackTimer = setTimeout(finishCutin, totalDurationMs);
-}
-    const ONLINE_STORAGE_KEY = 'JP2_ONLINE_ROOM_DATA_v8';
+</script>
+<script>
+const ONLINE_STORAGE_KEY = 'JP2_ONLINE_ROOM_DATA_v8';
 const PROFILE_STORAGE_KEY = 'JP2_PLAYER_PROFILE_v1';
 const FRIENDS_STORAGE_KEY = 'JP2_FRIENDS_LIST_v1';
 const BUBBLE_CUSTOM_STORAGE_KEY = 'JP2_CUSTOM_BUBBLES_v1';
@@ -1473,6 +1404,7 @@ const CPU_MODE_DIALOGUES = {
     react: ["見事な一打だ！", "熱い勝負だぜ！", "勝たせてもらう", "まだ終わらんよ"]
   }
 };
+
 let turnTimer = null, turnTimeLeft = 30;
 let resTimer = null, resTimeLeft = 30;
 let cpuActionTimer = null, cpuThinkTimer = null;
@@ -1807,8 +1739,6 @@ function createCardElement(cardData, isSelected = false, isMini = false, onClick
 }
 
 function switchScreen(screenId) {
-  closeRuleModal();
-  closeExtraModal();
   const screens = document.querySelectorAll('.screen');
   screens.forEach(s => s.classList.remove('active'));
   const target = document.getElementById(screenId);
@@ -3441,7 +3371,7 @@ function selectRuleYaku(idx) {
   const sampleCont = document.getElementById('rule-sample-cards');
   const sampleLabel = document.getElementById('rule-sample-label');
   sampleCont.innerHTML = '';
-  if (yaku.catId !== 1 && Array.isArray(yaku.sample) && yaku.sample.length > 0) {
+  if (Array.isArray(yaku.sample) && yaku.sample.length > 0) {
     sampleLabel.style.display = 'block';
     sampleCont.style.display = 'flex';
     yaku.sample.forEach(c => {
@@ -3512,8 +3442,8 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   } catch (e) {}
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && peerInstance && peerInstance.disconnected && !peerInstance.destroyed) {
-      try { peerInstance.reconnect(); } catch (e) {}
+    if (!document.hidden && peerInstance && !peerInstance.destroyed && peerInstance.disconnected) {
+      peerInstance.reconnect();
     }
   });
 });
