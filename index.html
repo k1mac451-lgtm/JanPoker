@@ -87,6 +87,7 @@
       color: #1a0d05; font-size: 0.68rem; font-weight: 950; letter-spacing: 0.05em;
       padding: 2px 12px; border-radius: 999px; border: 1px solid #ffe082; margin-bottom: 2px;
     }
+
     /* トランプカード本体 */
     .jp-card {
       width: 55px; height: 76px;
@@ -172,8 +173,7 @@
     }
     .mini-card.reach-tile { border: 2px solid #ff3838; box-shadow: 0 0 8px rgba(255, 56, 56, 0.85); }
     .mini-card.win-tile-mark { border: 2px solid #ff3838; box-shadow: 0 0 8px rgba(255, 56, 56, 0.9); }
-
-    /* カットイン＆バナーアニメーション */
+        /* カットイン＆バナーアニメーション */
     .cutin-motif-card {
       width: 38px; height: 52px;
       background: linear-gradient(165deg, #ffffff 0%, #eef2f5 100%);
@@ -576,9 +576,10 @@
     <button id="btn-cpu-spin" class="btn-gold" onclick="startCpuManualRoulette();" style="padding: 9px 20px; font-size: 0.9rem;">ルーレットスタート</button>
     <button id="btn-online-game-start" class="btn-gold" onclick="confirmOnlineGameStart();" style="display: none; padding: 9px 20px; font-size: 0.9rem;">🚀 ゲーム開始</button>
     <div id="roulette-wait-msg" style="display: none; font-size: 0.76rem; color: #5dade2; font-weight: bold;">ホストがゲームを開始するのを待っています...</div>
-    <button onclick="showModeSelect();" style="background: transparent; color: #bdc3c7; border: none; cursor: pointer; font-size: 0.8rem;">＜ モード選択へ戻る</button>
+    <button onclick="showModeSelect();" style="background: transparent; color: #bdc3c7; border: none; cursor: pointer; font-size: 0.82rem;">＜ モード選択へ戻る</button>
   </div>
-    <!-- 5. メイン対戦画面 -->
+
+  <!-- 5. メイン対戦画面 -->
   <div id="screen-game" class="screen">
     <div style="display: flex; justify-content: space-between; align-items: center; padding: 3px 9px; background: #162a2d; border-radius: 5px; border: 1px solid #244348; flex-shrink: 0;">
       <span id="opponent-label" style="font-size: 0.76rem; color: #e74c3c; font-weight: bold;">相手手札</span>
@@ -1094,13 +1095,11 @@ function triggerWinCutinExclusive(winType, yaku, effectiveScore, flags, callback
   if (isHaitei) extraBadges.push('🌊海底(+1pt)');
   const subStatusLine = extraBadges.length > 0 ? extraBadges.join(' / ') : `${winType}和了成立（基本点 ${effectiveScore}pt）`;
 
-  // SE再生
   if (isIppatsu) SoundEngine.playSE('ippatsu_shout');
   else if (yaku.catId >= 4 || isTenchi) SoundEngine.playSE('win_yakuman');
   else if (yaku.catId === 3) SoundEngine.playSE('win_mid');
   else SoundEngine.playSE('win_basic');
 
-  // 1. 七三元（777スロット回転 → 「七三元」停止）
   if (yaku.name === '七三元') {
     bn.className = 'cutin-banner yakuman-cutin';
     bn.innerHTML = `
@@ -1133,7 +1132,6 @@ function triggerWinCutinExclusive(winType, yaku, effectiveScore, flags, callback
     return;
   }
 
-  // 2. ブラックジャック / レッドクイーン（役名ロゴ後 → 「黒JJ」「赤QQ」刻印）
   if (yaku.name === 'ブラックジャック' || yaku.name === 'レッドクイーン') {
     const isBJ = yaku.name === 'ブラックジャック';
     bn.className = 'cutin-banner mid-cutin';
@@ -1157,7 +1155,6 @@ function triggerWinCutinExclusive(winType, yaku, effectiveScore, flags, callback
     return;
   }
 
-  // 3. 基本役（catId === 2 かつ天地人和・一発なし）はシンプル和了表示
   if (yaku.catId === 2 && !isTenchi && !isIppatsu) {
     bn.className = 'cutin-banner basic-cutin';
     bn.innerHTML = `
@@ -1174,7 +1171,6 @@ function triggerWinCutinExclusive(winType, yaku, effectiveScore, flags, callback
     return;
   }
 
-  // 4. その他の中級役・役満・JOKER必須役・天地人和・一発（豪華演出）
   const tierClass = isIppatsu
     ? 'ippatsu-cutin'
     : (yaku.catId === 5 ? 'rare-card-cutin' : (yaku.catId === 4 || isTenchi ? 'yakuman-cutin' : 'mid-cutin'));
@@ -1196,7 +1192,6 @@ function triggerWinCutinExclusive(winType, yaku, effectiveScore, flags, callback
 
 /* =========================================================
    連番・手札ヘルパー関数 & 全役一覧データベース (YAKU_REGISTRY)
-   ※ワンペア・ツーペア・スリーカードは役ではないため完全除外
    ========================================================= */
 function checkValidStraight(vals, numJokers) {
   if (vals.length + numJokers !== 5) return false;
@@ -1240,45 +1235,13 @@ function hasValsSet(vals, numJokers, targetArr) {
 }
 
 const YAKU_REGISTRY = [
-  // ① 状態役（すべてサンプルカード非表示 sample: null）
-  {
-    name: "リーチ", score: 2, catId: 1, catName: "状態役",
-    catHeader: "【状態加点】聴牌宣言（場へ1pt供託）",
-    desc: "聴牌（あと1枚で和了）状態で宣言可能。10点以下の基本役の和了必須条件。和了時に＋2pt加算。",
-    sample: null, jokerType: "allowed", requireReach: false, check: () => false
-  },
-  {
-    name: "ダブルリーチ", score: 3, catId: 1, catName: "状態役",
-    catHeader: "【状態加点】第1打牌での聴牌宣言（場へ1pt供託）",
-    desc: "配牌後、自分の第1打牌（0巡目）でのリーチ宣言で成立。通常リーチとは重複せず＋3pt加算。",
-    sample: null, jokerType: "allowed", requireReach: false, check: () => false
-  },
-  {
-    name: "一発", score: 1, catId: 1, catName: "状態役",
-    catHeader: "【状態加点】リーチ宣言後1巡以内の即和了",
-    desc: "リーチ／ダブルリーチ宣言後、1巡以内の相手打牌ロン（1回目）または次ツモ和了（2回目）で＋1pt加算。",
-    sample: null, jokerType: "allowed", requireReach: false, check: () => false
-  },
-  {
-    name: "親権", score: 1, catId: 1, catName: "状態役",
-    catHeader: "【状態加点】親番での和了ボーナス",
-    desc: "親番（[先親]／[後親]）のプレイヤーが和了した際に＋1pt加算（連チャン継続）。",
-    sample: null, jokerType: "allowed", requireReach: false, check: () => false
-  },
-  {
-    name: "海底", score: 1, catId: 1, catName: "状態役",
-    catHeader: "【状態加点】山札最後の1枚でのツモ和了",
-    desc: "山札残り0枚となる最後のツモ番で和了した際に＋1pt加算。",
-    sample: null, jokerType: "allowed", requireReach: false, check: () => false
-  },
-  {
-    name: "天地人和", score: 5, catId: 1, catName: "状態役",
-    catHeader: "【特例状態役】初手5枚完成時点でベース役が成立",
-    desc: "親は配牌5枚時点、子は第1ツモ直後の5枚時点で有効なベース役が完成している場合のみ成立！＋5pt＋ベース役＋ドラ等。",
-    sample: null, jokerType: "allowed", requireReach: false, check: () => false
-  },
+  { name: "リーチ", score: 2, catId: 1, catName: "状態役", catHeader: "【状態加点】聴牌宣言（場へ1pt供託）", desc: "聴牌（あと1枚で和了）状態で宣言可能。10点以下の基本役の和了必須条件。和了時に＋2pt加算。", sample: null, jokerType: "allowed", requireReach: false, check: () => false },
+  { name: "ダブルリーチ", score: 3, catId: 1, catName: "状態役", catHeader: "【状態加点】第1打牌での聴牌宣言（場へ1pt供託）", desc: "配牌後、自分の第1打牌（0巡目）でのリーチ宣言で成立。通常リーチとは重複せず＋3pt加算。", sample: null, jokerType: "allowed", requireReach: false, check: () => false },
+  { name: "一発", score: 1, catId: 1, catName: "状態役", catHeader: "【状態加点】リーチ宣言後1巡以内の即和了", desc: "リーチ／ダブルリーチ宣言後、1巡以内の相手打牌ロン（1回目）または次ツモ和了（2回目）で＋1pt加算。", sample: null, jokerType: "allowed", requireReach: false, check: () => false },
+  { name: "親権", score: 1, catId: 1, catName: "状態役", catHeader: "【状態加点】親番での和了ボーナス", desc: "親番（[先親]／[後親]）のプレイヤーが和了した際に＋1pt加算（連チャン継続）。", sample: null, jokerType: "allowed", requireReach: false, check: () => false },
+  { name: "海底", score: 1, catId: 1, catName: "状態役", catHeader: "【状態加点】山札最後の1枚でのツモ和了", desc: "山札残り0枚となる最後のツモ番で和了した際に＋1pt加算。", sample: null, jokerType: "allowed", requireReach: false, check: () => false },
+  { name: "天地人和", score: 5, catId: 1, catName: "状態役", catHeader: "【特例状態役】初手5枚完成時点でベース役が成立", desc: "親は配牌5枚時点、子は第1ツモ直後の5枚時点で有効なベース役が完成している場合のみ成立！＋5pt＋ベース役＋ドラ等。", sample: null, jokerType: "allowed", requireReach: false, check: () => false },
 
-  // ② 基本役（10点以下・JOKER使用不可❌・原則要リーチ）
   {
     name: "ストレート", score: 4, catId: 2, catName: "基本役",
     catHeader: "【基本役・4点・JOKER不可❌・要リーチ】",
@@ -1360,7 +1323,6 @@ const YAKU_REGISTRY = [
     }
   },
 
-  // ③ 中級役（12〜18点・JOKER可＝-2pt・ダマテン可）
   {
     name: "ブラックジャック", score: 12, catId: 3, catName: "中級役",
     catHeader: "【中級役・12点・JOKER可(-2pt)・ダマテン可】",
@@ -1467,7 +1429,6 @@ const YAKU_REGISTRY = [
     }
   },
 
-  // ④ 役満（20〜30点・ダマテン可）
   {
     name: "4カード", score: 20, catId: 4, catName: "役満",
     catHeader: "【役満・20点・JOKER不可❌・ダマテン可】",
@@ -1506,7 +1467,6 @@ const YAKU_REGISTRY = [
     }
   },
 
-  // ⑤ JOKER必須役（-2点免除・ダマテン可）
   {
     name: "AKB48", score: 24, catId: 5, catName: "JOKER",
     catHeader: "【JOKER必須・24点・-2pt免除・ダマテン可】",
@@ -1550,8 +1510,7 @@ const YAKU_REGISTRY = [
     }
   }
 ];
-</script>
-<script>
+
 const ONLINE_STORAGE_KEY = 'JP2_ONLINE_ROOM_DATA_v8';
 const PROFILE_STORAGE_KEY = 'JP2_PLAYER_PROFILE_v1';
 const FRIENDS_STORAGE_KEY = 'JP2_FRIENDS_LIST_v1';
@@ -1939,8 +1898,7 @@ function createCardElement(cardData, isSelected = false, isMini = false, onClick
   if (onClickCallback) el.onclick = onClickCallback;
   return el;
 }
-
-function switchScreen(screenId) {
+  function switchScreen(screenId) {
   const screens = document.querySelectorAll('.screen');
   screens.forEach(s => s.classList.remove('active'));
   const target = document.getElementById(screenId);
@@ -2474,7 +2432,6 @@ function initGameSession() {
     gameState.isInitialHandCpu = true;
   }
 
-  // 3連チャンごとの場料供託ルール
   if (gameState.streakCount > 0 && gameState.streakCount % 3 === 0) {
     if (gameState.isPlayerParent) {
       gameState.cpuScore -= 2;
@@ -3667,7 +3624,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && peerInstance && peerInstance.disconnected && !peerInstance.destroyed) {
-      peerInstance.reconnect();
+      try { peerInstance.reconnect(); } catch (e) {}
     }
   });
 });
