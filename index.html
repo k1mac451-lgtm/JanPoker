@@ -2,25 +2,28 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>ジャンポーカー（ジャンP2）</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body {
-    margin: 0; padding: 0; width: 100%; height: 100dvh;
+    margin: 0; padding: 0; width: 100%; min-height: 100dvh; height: 100dvh;
     background: #071215; color: #f4f7f8;
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
-    overflow: hidden; display: flex; justify-content: center; align-items: center;
+    overflow: hidden; display: flex; justify-content: center; align-items: stretch;
   }
   #game-wrapper {
-    position: relative; width: 100%; max-width: 440px; height: 100dvh; max-height: 860px;
+    position: relative; width: 100%; max-width: 460px; height: 100dvh;
     background: radial-gradient(circle at 50% 25%, #163a42 0%, #0b1c20 75%, #060e11 100%);
     box-shadow: 0 0 32px rgba(0, 0, 0, 0.85);
-    overflow: hidden; display: flex; flex-direction: column;
+    overflow-y: auto; overflow-x: hidden;
+    display: flex; flex-direction: column;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   }
   .screen {
-    display: none; width: 100%; height: 100%;
-    padding: 10px; flex-direction: column; justify-content: space-between;
+    display: none; width: 100%; min-height: 100%;
+    padding: 10px 10px calc(22px + env(safe-area-inset-bottom, 0px));
+    flex-direction: column; justify-content: space-between;
   }
   .screen.active { display: flex; }
 
@@ -49,18 +52,35 @@
 
   /* 機能的カードデザイン（左上スート・右下大文字ランク） */
   .card {
-    position: relative; width: 64px; height: 88px; border-radius: 8px;
+    position: relative; width: 100%; max-width: 62px; height: 84px; border-radius: 8px;
     background: #ffffff; color: #14191c; border: 2px solid #2b383d;
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65);
-    display: flex; flex-direction: column; justify-content: space-between; padding: 6px 8px;
+    display: flex; flex-direction: column; justify-content: space-between; padding: 5px 7px;
     font-weight: 900; transition: transform 0.14s ease, box-shadow 0.14s ease;
   }
   .card.suit-red { color: #d63031; }
   .card.suit-black { color: #12171a; }
-  .card .card-suit-tl { font-size: 1.35rem; line-height: 1; text-align: left; }
-  .card .card-rank-br { font-size: 1.55rem; line-height: 1; text-align: right; letter-spacing: -0.04em; }
-  .card.lifted { transform: translateY(-10px); box-shadow: 0 10px 18px rgba(241, 196, 15, 0.65); border-color: #f1c40f; }
+  .card .card-suit-tl { font-size: 1.25rem; line-height: 1; text-align: left; }
+  .card .card-rank-br { font-size: 1.45rem; line-height: 1; text-align: right; letter-spacing: -0.04em; }
+  .card.lifted { transform: translateY(-9px); box-shadow: 0 10px 18px rgba(241, 196, 15, 0.65); border-color: #f1c40f; }
   .card.locked { opacity: 0.82; border-color: #ff5252; }
+
+  /* 役一覧サンプル用ミニカード（画面幅に5枚ぴったり収まるサイズ） */
+  .sample-card {
+    position: relative; width: 100%; height: 70px; border-radius: 6px;
+    background: #ffffff; color: #14191c; border: 1.5px solid #2b383d;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    display: flex; flex-direction: column; justify-content: space-between; padding: 4px 5px;
+    font-weight: 900;
+  }
+  .sample-card.suit-red { color: #d63031; }
+  .sample-card.suit-black { color: #12171a; }
+  .sample-card .card-suit-tl { font-size: 0.95rem; line-height: 1; text-align: left; }
+  .sample-card .card-rank-br { font-size: 1.15rem; line-height: 1; text-align: right; }
+  .sample-card.is-joker {
+    background: linear-gradient(135deg, #1b1b24 0%, #0b0b0f 100%);
+    border: 1.5px solid #f1c40f; color: #ffd43b; justify-content: center; align-items: center;
+  }
 
   .card.is-joker {
     background: linear-gradient(135deg, #1b1b24 0%, #0b0b0f 100%);
@@ -68,13 +88,13 @@
   }
   .joker-stair {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    line-height: 1.05; font-size: 0.78rem; font-weight: 900; letter-spacing: 0.04em;
+    line-height: 1.05; font-size: 0.75rem; font-weight: 900; letter-spacing: 0.04em;
   }
-  .joker-stair span { display: block; transform: translateX(calc(var(--i, 0) * 3px - 6px)) translateY(calc(var(--i, 0) * -2px + 4px)); }
+  .joker-stair span { display: block; transform: translateX(calc(var(--i, 0) * 2.5px - 5px)) translateY(calc(var(--i, 0) * -1.8px + 3px)); }
 
   /* 河・ドラ用ミニカード（上スート・下ランク縦配置） */
   .mini-card {
-    width: 32px; height: 44px; border-radius: 5px;
+    width: 32px; height: 44px; border-radius: 5px; flex-shrink: 0;
     background: #ffffff; color: #14191c; border: 1.5px solid #2b383d;
     display: inline-flex; flex-direction: column; align-items: center; justify-content: space-between;
     padding: 3px 2px; font-weight: 900; line-height: 1; box-shadow: 0 2px 5px rgba(0,0,0,0.45);
@@ -95,20 +115,20 @@
     border: 1.5px solid #85c1e9; box-shadow: 0 1px 4px rgba(0,0,0,0.5);
   }
 
-  /* 対戦画面レイアウト（過去スクショ構成準拠） */
-  #screen-battle { gap: 6px; padding: 8px 10px; justify-content: space-between; }
+  /* 対戦画面レイアウト */
+  #screen-battle { gap: 6px; padding: 8px 10px calc(24px + env(safe-area-inset-bottom, 0px)); justify-content: space-between; }
 
   .opp-top-bar {
     display: flex; justify-content: space-between; align-items: center;
     background: rgba(12, 27, 32, 0.9); border: 1px solid rgba(133, 193, 233, 0.25);
-    border-radius: 8px; padding: 5px 10px; min-height: 42px;
+    border-radius: 8px; padding: 5px 10px; min-height: 40px;
   }
   .opp-top-label { font-size: 0.84rem; font-weight: 900; color: #ff7675; }
   .opp-hand-row { display: flex; align-items: center; gap: 4px; }
 
   .river-row {
     display: flex; align-items: center; gap: 5px; overflow-x: auto;
-    min-height: 52px; padding: 4px 8px;
+    min-height: 50px; padding: 4px 8px;
     background: rgba(7, 18, 22, 0.72); border: 1px solid rgba(255,255,255,0.08);
     border-radius: 8px;
   }
@@ -118,25 +138,25 @@
   .center-stage-board {
     background: linear-gradient(180deg, rgba(16, 38, 44, 0.96) 0%, rgba(10, 24, 29, 0.98) 100%);
     border: 2px solid #f1c40f; border-radius: 11px;
-    padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+    padding: 7px 10px; display: flex; flex-direction: column; gap: 5px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
   }
   .stage-top-row {
     display: flex; justify-content: space-between; align-items: center;
   }
   .stage-cycle-text {
-    font-size: 0.88rem; font-weight: 900; color: #ffd43b; white-space: nowrap;
+    font-size: 0.86rem; font-weight: 900; color: #ffd43b; white-space: nowrap;
   }
   .stage-cycle-text .streak-green { color: #2ecc71; }
-  .stage-mode-tag { font-size: 0.78rem; font-weight: 800; color: #b8d4d9; }
+  .stage-mode-tag { font-size: 0.76rem; font-weight: 800; color: #b8d4d9; }
 
   .stage-timer-row {
-    display: flex; justify-content: center; align-items: center; min-height: 28px;
+    display: flex; justify-content: center; align-items: center; min-height: 26px;
   }
   .stage-timer-pill {
     background: linear-gradient(180deg, #ff7675 0%, #c0392b 100%);
     border: 2px solid #ffd43b; color: #fff; border-radius: 999px;
-    padding: 2px 18px; font-size: 0.95rem; font-weight: 900;
+    padding: 2px 18px; font-size: 0.92rem; font-weight: 900;
     box-shadow: 0 2px 10px rgba(231, 76, 60, 0.65);
   }
   .stage-timer-pill.paused {
@@ -146,14 +166,14 @@
   .stage-dora-box {
     display: flex; justify-content: space-between; align-items: center;
     background: rgba(7, 17, 21, 0.85); border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 8px; padding: 5px 10px; min-height: 54px;
+    border-radius: 8px; padding: 4px 10px; min-height: 50px;
   }
-  .stage-dora-label { font-size: 0.82rem; font-weight: 900; color: #ffd43b; }
+  .stage-dora-label { font-size: 0.8rem; font-weight: 900; color: #ffd43b; }
   .stage-dora-cards { display: flex; gap: 6px; align-items: center; }
 
   .stage-mid-stats {
     display: flex; justify-content: space-between; align-items: center;
-    font-size: 0.8rem; font-weight: 900; padding: 0 2px;
+    font-size: 0.78rem; font-weight: 900; padding: 0 2px;
   }
   .stage-kyotaku { color: #ffd43b; }
   .stage-deck { color: #85c1e9; }
@@ -163,7 +183,7 @@
   }
   .stage-seat-box {
     display: flex; justify-content: space-between; align-items: center;
-    border-radius: 7px; padding: 6px 8px; font-size: 0.78rem; font-weight: 900;
+    border-radius: 7px; padding: 5px 8px; font-size: 0.76rem; font-weight: 900;
     white-space: nowrap; overflow: hidden;
   }
   .stage-seat-opp {
@@ -177,7 +197,7 @@
 
   /* 吹き出しバー（白ピル＋黄色枠＋非表示ボタン） */
   .bubble-bar-wrap {
-    min-height: 32px; display: flex; align-items: center;
+    min-height: 30px; display: flex; align-items: center;
   }
   .speech-pill-bar {
     width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 6px;
@@ -185,7 +205,7 @@
     padding: 3px 6px 3px 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.45);
   }
   .speech-pill-text {
-    font-size: 0.76rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 0.75rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .speech-hide-btn {
     flex-shrink: 0; background: #f1c40f; color: #111; border: 1px solid #b7950b;
@@ -217,14 +237,22 @@
     border-radius: 10px; padding: 8px 6px 6px; display: flex; flex-direction: column; gap: 6px;
   }
   .player-hand-row {
-    display: grid; grid-template-columns: repeat(5, 64px); justify-content: center; gap: 5px;
-    min-height: 94px; align-items: center;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px;
+    min-height: 92px; align-items: center; justify-items: center;
   }
+  .player-hand-row.has-six {
+    grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px;
+  }
+  .player-hand-row.has-six .card {
+    max-width: 54px; height: 78px; padding: 4px 5px;
+  }
+  .player-hand-row.has-six .card .card-suit-tl { font-size: 1.05rem; }
+  .player-hand-row.has-six .card .card-rank-br { font-size: 1.2rem; }
   .hand-guide-caption {
-    text-align: center; font-size: 0.74rem; font-weight: 800; color: #dcebf0;
+    text-align: center; font-size: 0.73rem; font-weight: 800; color: #dcebf0;
   }
 
-  .signal-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .signal-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
   .signal-chip {
     flex: 0 0 auto; background: #1c313a; color: #eaf6f8; border: 1px solid #356875;
     border-radius: 7px; padding: 6px 10px; font-size: 0.74rem; font-weight: 900; cursor: pointer;
@@ -510,7 +538,7 @@
     <!-- 自分の手札枠＋操作ガイド -->
     <div class="my-hand-frame">
       <div id="my-hand-area" class="player-hand-row"></div>
-      <div id="board-turn-status" class="hand-guide-caption">カードを2回タップして打牌するか和了できます。</div>
+      <div id="board-turn-status" class="hand-guide-caption">「ドロー」を押して6枚にしてから、カードを2回タップして打牌します。</div>
     </div>
 
     <!-- 下部シグナルチップバー -->
@@ -527,10 +555,10 @@
 </div>
 
 <!-- 役一覧モーダル -->
-<div id="yaku-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 250; align-items: center; justify-content: center; padding: 12px;">
-  <div style="width: 100%; max-width: 410px; max-height: 86dvh; overflow-y: auto; background: #0d1d22; border: 2px solid #f1c40f; border-radius: 12px; padding: 12px; color: #fff;">
+<div id="yaku-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 250; align-items: center; justify-content: center; padding: 10px 10px calc(18px + env(safe-area-inset-bottom, 0px));">
+  <div style="width: 100%; max-width: 420px; max-height: 88dvh; overflow-y: auto; background: #0d1d22; border: 2px solid #f1c40f; border-radius: 12px; padding: 11px; color: #fff;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-      <strong style="color: #f1c40f; font-size: 0.92rem;">📖 ジャンポーカー 役一覧＆ルール</strong>
+      <strong style="color: #f1c40f; font-size: 0.9rem;">📖 ジャンポーカー 役一覧＆ルール</strong>
       <button onclick="closeYakuModal();" style="background: #2c3e50; color: #fff; border: none; border-radius: 6px; padding: 4px 10px; font-weight: bold; cursor: pointer;">閉じる</button>
     </div>
     <div id="yaku-list-container" style="display: flex; flex-direction: column; gap: 8px; font-size: 0.72rem;"></div>
@@ -1269,6 +1297,20 @@ function createCardElement(card, isLifted = false, isLocked = false, onClick = n
   return div;
 }
 
+function createSampleCardElement(card) {
+  const div = document.createElement('div');
+  div.className = 'sample-card';
+  if (card.isJoker) {
+    div.classList.add('is-joker');
+    div.innerHTML = `<span style="font-size:0.76rem;letter-spacing:0.04em;">JOKER</span>`;
+  } else {
+    const isRed = (card.suit === '♥' || card.suit === '♦');
+    div.classList.add(isRed ? 'suit-red' : 'suit-black');
+    div.innerHTML = `<div class="card-suit-tl">${card.suit}</div><div class="card-rank-br">${cardValLabel(card.val)}</div>`;
+  }
+  return div;
+}
+
 function createMiniCardElement(card, isReachDiscard = false) {
   const div = document.createElement('div');
   div.className = 'mini-card';
@@ -1772,8 +1814,8 @@ function renderYakuModalContent() {
       <div style="font-size:0.96rem;color:#fff;font-weight:900;">${cur.name}（${ptText}）</div>
       <div style="font-size:0.74rem;color:#dcebf0;line-height:1.5;">${cur.desc}</div>
       <div id="yaku-sample-wrap" style="display:${cur.sample ? 'flex' : 'none'};flex-direction:column;gap:5px;margin-top:2px;">
-        <div style="font-size:0.7rem;color:#a3e4d7;font-weight:800;">構成カード例（通常サイズ5枚横並び）：</div>
-        <div id="yaku-sample-cards-row" style="display:grid;grid-template-columns:repeat(5,64px);justify-content:center;gap:4px;"></div>
+        <div style="font-size:0.7rem;color:#a3e4d7;font-weight:800;">構成カード例（5枚横並び）：</div>
+        <div id="yaku-sample-cards-row" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;width:100%;"></div>
       </div>
     </div>
     <div style="background:#091518;border:1px solid #24474e;border-radius:8px;padding:8px;font-size:0.7rem;color:#b8d4d9;line-height:1.45;">
@@ -1788,7 +1830,7 @@ function renderYakuModalContent() {
     const row = document.getElementById('yaku-sample-cards-row');
     if (row) {
       cur.sample.forEach(cardObj => {
-        row.appendChild(createCardElement(cardObj, false, false, null));
+        row.appendChild(createSampleCardElement(cardObj));
       });
     }
   }
@@ -1960,6 +2002,8 @@ function switchScreen(screenId) {
   });
   const target = document.getElementById(screenId);
   if (target) target.classList.add('active');
+  const wrapper = document.getElementById('game-wrapper');
+  if (wrapper) wrapper.scrollTop = 0;
 }
 
 function showTitle() {
@@ -2426,7 +2470,8 @@ function setupRoundDeal(showCycleCutin = true) {
 
   const amIParent = (gameState.mySeat === gameState.parentSeat);
   gameState.turn = amIParent ? 'me' : 'opp';
-  gameState.phase = amIParent ? 'discard' : 'draw';
+  // 手札5枚からスタートし、自分の番ではまず「ドロー」して6枚にしてから1枚打牌する基本ルーチン
+  gameState.phase = 'draw';
 
   renderBattleUI();
   renderSignalBar();
@@ -2434,7 +2479,7 @@ function setupRoundDeal(showCycleCutin = true) {
   const launchTurn = () => {
     if (gameState.turn === 'me') {
       startBattleTimer();
-      setTurnStatus('カードを2回タップして打牌するか和了できます。');
+      setTurnStatus('あなたの番です：「ドロー」を押して6枚にしてください。');
     } else {
       setTurnStatus('相手のターン進行中...');
       setTimeout(() => runOpponentStep(), 750);
@@ -2493,7 +2538,12 @@ function startBattleTimer() {
       if (gameState.turn === 'me') {
         if (gameState.phase === 'draw') {
           executeDrawAction();
-        } else if (gameState.myHand.length > 0) {
+          setTimeout(() => {
+            if (gameState.turn === 'me' && gameState.phase === 'discard' && gameState.myHand.length > 0) {
+              discardHandCardAt(gameState.myHand.length - 1);
+            }
+          }, 250);
+        } else if (gameState.phase === 'discard' && gameState.myHand.length > 0) {
           discardHandCardAt(gameState.myHand.length - 1);
         }
       }
@@ -2557,6 +2607,7 @@ function renderBattleUI() {
 
   const myHandArea = document.getElementById('my-hand-area');
   myHandArea.innerHTML = '';
+  myHandArea.classList.toggle('has-six', gameState.myHand.length >= 6);
   gameState.myHand.forEach((card, idx) => {
     const isLocked = (gameState.myReached || gameState.myDoubleReach) && idx < gameState.myHand.length - 1;
     const isLifted = gameState.selectedHandIdx === idx;
@@ -2578,7 +2629,7 @@ function updateActionButtons() {
     drawBtn.className = canDraw ? 'active-ready' : '';
   }
 
-  const canReach = (!gameState.myReached && !gameState.myDoubleReach && gameState.roomRule !== 'damaten' && gameState.myScore >= 1 && gameState.myHand.length === 6);
+  const canReach = (!gameState.myReached && !gameState.myDoubleReach && gameState.roomRule !== 'damaten' && gameState.myScore >= 1 && gameState.myHand.length === 6 && gameState.phase === 'discard');
   if (reachBtn) {
     reachBtn.disabled = !canReach && !gameState.myReachArmed;
     reachBtn.className = gameState.myReachArmed ? 'reach-armed' : (canReach ? 'active-ready' : '');
@@ -2593,14 +2644,24 @@ function updateActionButtons() {
 
 function toggleReachAction() {
   if (gameState.myReached || gameState.myDoubleReach) return;
+  if (gameState.turn !== 'me' || gameState.phase !== 'discard' || gameState.myHand.length !== 6) return;
   SoundEngine.playSE('select_card');
   gameState.myReachArmed = !gameState.myReachArmed;
-  setTurnStatus(gameState.myReachArmed ? 'リーチ宣言待機中（もう一度押すとキャンセル）' : 'カードを2回タップして打牌するか和了できます。');
+  setTurnStatus(gameState.myReachArmed ? 'リーチ宣言待機中：捨牌を2回タップでリーチ成立' : '捨牌を2回タップして打牌するか和了できます。');
   updateActionButtons();
 }
 
 function onTapMyHandCard(idx) {
-  if (gameState.turn !== 'me' || gameState.phase !== 'discard') return;
+  if (gameState.turn !== 'me') {
+    setTurnStatus('相手のターン中です。しばらくお待ちください。');
+    return;
+  }
+  if (gameState.phase === 'draw') {
+    setTurnStatus('先に「ドロー」を押して6枚にしてください。');
+    return;
+  }
+  if (gameState.phase !== 'discard') return;
+
   const isLocked = (gameState.myReached || gameState.myDoubleReach) && idx < gameState.myHand.length - 1;
   if (isLocked) return;
 
@@ -2610,11 +2671,16 @@ function onTapMyHandCard(idx) {
     SoundEngine.playSE('select_card');
     gameState.selectedHandIdx = idx;
     renderBattleUI();
+    setTurnStatus('もう一度タップするとこのカードを捨てます。');
   }
 }
 
 function executeDrawAction() {
-  if (gameState.turn !== 'me' || gameState.phase !== 'draw' || gameState.deck.length === 0) return;
+  if (gameState.turn !== 'me' || gameState.phase !== 'draw') return;
+  if (gameState.deck.length === 0) {
+    finishRoundByRyukyoku();
+    return;
+  }
   SoundEngine.playSE('draw_card');
   const drawn = gameState.deck.pop();
   gameState.myHand.push(drawn);
@@ -2623,12 +2689,15 @@ function executeDrawAction() {
   gameState.selectedHandIdx = -1;
   gameState.phase = 'discard';
   renderBattleUI();
-  setTurnStatus('カードを2回タップして打牌するか和了できます。');
+  startBattleTimer();
+  setTurnStatus('6枚になりました：カードを2回タップして1枚打牌してください。');
 }
 
 function discardHandCardAt(idx) {
+  if (gameState.myHand.length <= idx || idx < 0) return;
   const [discarded] = gameState.myHand.splice(idx, 1);
   if (!discarded) return;
+  stopBattleTimer();
   SoundEngine.playSE('discard_card');
   gameState.selectedHandIdx = -1;
 
@@ -2813,7 +2882,7 @@ function runOpponentStep() {
   gameState.phase = 'draw';
   renderBattleUI();
   startBattleTimer();
-  setTurnStatus('カードを2回タップして打牌するか和了できます。');
+  setTurnStatus('あなたの番です：「ドロー」を押して6枚にしてください。');
 }
 
 function renderSignalBar() {
