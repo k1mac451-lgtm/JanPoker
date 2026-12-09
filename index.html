@@ -1,2269 +1,3263 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>２人打ち ジャンポーカー 〜ジャンP２〜</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ジャンポーカー（ジャンP2） v18</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   :root {
-    --bg-felt: #0d3b26;
-    --bg-felt-dark: #072216;
-    --gold: #f5c542;
-    --gold-dim: #9e7b1b;
-    --crimson: #e74c3c;
-    --blue-spade: #3498db;
-    --red-heart: #e74c3c;
-    --text-light: #f8f9fa;
-    --panel-bg: rgba(8, 28, 19, 0.92);
-    --card-w: 62px;
-    --card-h: 90px;
+    --bg-felt: radial-gradient(circle at 50% 35%, #165b3b 0%, #0d3b26 62%, #072115 100%);
+    --panel-bg: rgba(10, 26, 20, 0.92);
+    --panel-border: rgba(255, 215, 110, 0.35);
+    --gold: #ffd55a;
+    --gold-dim: #b88c28;
+    --accent-spade: #5ab2ff;
+    --accent-heart: #ff6b81;
+    --danger: #ff4d4d;
+    --ok: #38d996;
+    --text-main: #f7f9f8;
+    --text-sub: #b7cbc1;
   }
+
   * {
     box-sizing: border-box;
     user-select: none;
-    -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
+
   html, body {
     margin: 0;
     padding: 0;
     width: 100%;
-    height: 100%;
-    background: radial-gradient(circle at 50% 28%, #155839 0%, var(--bg-felt) 52%, var(--bg-felt-dark) 100%);
-    color: var(--text-light);
+    min-height: 100%;
+    background: var(--bg-felt);
+    color: var(--text-main);
     font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
-    overflow: hidden;
+    overflow-x: hidden;
   }
+
   .screen {
     display: none;
+    min-height: 100vh;
     width: 100%;
-    height: 100%;
-    flex-direction: column;
+    padding: 14px 12px 28px;
     position: relative;
-    overflow-y: auto;
-    padding: 12px 14px 28px;
   }
   .screen.active {
     display: flex;
+    flex-direction: column;
+    align-items: center;
   }
+
+  /* タイトル画面（v17固定土台） */
+  .title-wrap {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin-top: 8px;
+  }
+
+  .title-banner {
+    width: 100%;
+    background: linear-gradient(145deg, rgba(24, 62, 45, 0.95), rgba(8, 22, 16, 0.97));
+    border: 2px solid var(--gold);
+    border-radius: 16px;
+    padding: 18px 14px;
+    text-align: center;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(255, 213, 90, 0.14);
+  }
+
+  .title-sub {
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  .title-main {
+    margin: 4px 0 6px;
+    font-size: clamp(26px, 6vw, 40px);
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: #fff;
+    text-shadow: 0 3px 0 #5b3d07, 0 6px 18px rgba(0, 0, 0, 0.7);
+  }
+
+  .title-ver {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: rgba(255, 213, 90, 0.16);
+    border: 1px solid rgba(255, 213, 90, 0.55);
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .credit-box {
+    width: 100%;
+    background: rgba(7, 20, 14, 0.88);
+    border: 1px solid rgba(255, 213, 90, 0.4);
+    border-radius: 12px;
+    padding: 10px 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .credit-box.armed {
+    border-color: #ff6b81;
+    box-shadow: 0 0 16px rgba(255, 107, 129, 0.55);
+  }
+  .credit-box.debug-unlocked {
+    border-color: #38d996;
+    box-shadow: 0 0 16px rgba(56, 217, 150, 0.5);
+  }
+  .credit-line {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+  .credit-hint {
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--text-sub);
+  }
+
+  .mode-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+  }
+
   .btn {
-    border: none;
+    border: 1px solid rgba(255, 255, 255, 0.22);
     border-radius: 10px;
     padding: 10px 14px;
+    font-size: 14px;
     font-weight: 800;
-    font-size: 0.92rem;
-    cursor: pointer;
     color: #fff;
-    background: linear-gradient(180deg, #2d6a4f, #1b4332);
-    box-shadow: 0 3px 0 #0b1d15, 0 5px 12px rgba(0,0,0,0.4);
-    transition: transform 0.08s ease, filter 0.12s ease;
+    background: linear-gradient(180deg, #2d4b3d, #192d24);
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+    transition: transform 0.08s, filter 0.15s, opacity 0.15s;
+  }
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.08);
   }
   .btn:active:not(:disabled) {
     transform: translateY(2px);
-    box-shadow: 0 1px 0 #0b1d15;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
   }
   .btn:disabled {
-    opacity: 0.38;
+    opacity: 0.42;
     cursor: not-allowed;
-    filter: grayscale(0.5);
   }
   .btn-gold {
-    background: linear-gradient(180deg, #ffd447, #d49b1a);
-    color: #1a1200;
-    box-shadow: 0 3px 0 #6e4d05, 0 5px 14px rgba(245,197,66,0.35);
-  }
-  .btn-crimson {
-    background: linear-gradient(180deg, #ff5e4d, #b8291b);
-    color: #fff;
-    box-shadow: 0 3px 0 #5c1008, 0 5px 14px rgba(231,76,60,0.4);
+    background: linear-gradient(180deg, #ffd86b, #c58f1c);
+    color: #1a1203;
+    border-color: #fff0b8;
   }
   .btn-blue {
-    background: linear-gradient(180deg, #5dade2, #1f618d);
-    color: #fff;
-    box-shadow: 0 3px 0 #0f3047;
+    background: linear-gradient(180deg, #3c8ce7, #1e56a0);
+    border-color: #9ecbff;
   }
-  .btn-sub {
-    background: rgba(255,255,255,0.12);
-    border: 1px solid rgba(255,255,255,0.22);
-    box-shadow: 0 2px 0 rgba(0,0,0,0.5);
-    font-size: 0.82rem;
-    padding: 7px 11px;
+  .btn-red {
+    background: linear-gradient(180deg, #f0546a, #a82038);
+    border-color: #ffb3bf;
+  }
+  .btn-emerald {
+    background: linear-gradient(180deg, #27b87a, #136f48);
+    border-color: #9ef2cc;
+  }
+  .btn-sm {
+    padding: 6px 10px;
+    font-size: 12px;
+    border-radius: 8px;
   }
 
-  /* タイトル画面（固定レイアウト＆制作クレジット2段階デバッグ） */
-  #screen-title {
-    justify-content: space-between;
-    align-items: center;
-    text-align: center;
-    padding-top: 22px;
-    padding-bottom: 18px;
-  }
-  .title-badge {
-    display: inline-block;
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: rgba(245,197,66,0.16);
-    border: 1px solid var(--gold);
-    color: var(--gold);
-    font-size: 0.75rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-  }
-  .title-logo {
-    margin: 8px 0 2px;
-    font-size: 2.05rem;
-    font-weight: 900;
-    letter-spacing: 0.04em;
-    color: #fff;
-    text-shadow: 0 3px 0 #061a11, 0 0 22px rgba(245,197,66,0.45);
-  }
-  .title-sub {
-    font-size: 0.92rem;
-    color: var(--gold);
-    font-weight: 800;
-    margin-bottom: 8px;
-  }
-  .title-menu {
+  .panel {
     width: 100%;
-    max-width: 380px;
+    max-width: 960px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .top-bar {
+    width: 100%;
+    max-width: 960px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  /* 対戦画面（v17土台：中央ボード左右固定 ♠左 / ♥右、手札5枠固定、4ボタン） */
+  .game-shell {
+    width: 100%;
+    max-width: 980px;
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
-  .title-menu-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .credit-box {
-    width: 100%;
-    max-width: 380px;
-    background: rgba(0,0,0,0.45);
-    border: 1px solid rgba(245,197,66,0.45);
-    border-radius: 12px;
-    padding: 9px 12px;
-    font-size: 0.78rem;
-    line-height: 1.5;
-    color: #e8efe9;
-    cursor: pointer;
-    transition: box-shadow 0.2s ease, border-color 0.2s ease;
-  }
-  .credit-box.armed {
-    border-color: #ffeb3b;
-    box-shadow: 0 0 18px rgba(255,235,59,0.85), inset 0 0 10px rgba(255,235,59,0.35);
-    color: #fff9c4;
-  }
 
-  /* ヘッダー＆カード */
-  .top-bar {
+  .player-strip {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: 10px;
+    background: rgba(8, 22, 16, 0.9);
+    border: 1px solid rgba(255, 213, 90, 0.3);
+    border-radius: 12px;
+    padding: 8px 12px;
+    position: relative;
   }
-  .screen-title-sm {
-    font-size: 1.05rem;
+
+  .player-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .score-pill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 213, 90, 0.45);
+    color: var(--gold);
+    font-weight: 900;
+  }
+
+  .reach-badge {
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #ff4d4d;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+    display: none;
+  }
+  .reach-badge.active {
+    display: inline-block;
+  }
+
+  /* 吹き出し（上下固定・非表示切替対応） */
+  .speech-bubble {
+    max-width: 340px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    background: #fffdf5;
+    color: #142019;
+    border: 2px solid var(--gold);
+    font-size: 12px;
+    font-weight: 800;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    line-height: 1.35;
+  }
+  .speech-bubble.hidden-bubble {
+    display: none !important;
+  }
+
+  /* 中央ボード（左＝♠、右＝♥ 固定） */
+  .center-board {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 10px;
+    background: rgba(6, 20, 14, 0.92);
+    border: 2px solid rgba(255, 213, 90, 0.42);
+    border-radius: 14px;
+    padding: 10px 12px;
+    align-items: stretch;
+  }
+
+  .side-river-box {
+    background: rgba(14, 42, 29, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 8px;
+    min-height: 118px;
+  }
+  .side-river-title {
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .river-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .center-info-col {
+    min-width: 176px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    text-align: center;
+    padding: 4px 8px;
+    border-left: 1px dashed rgba(255, 213, 90, 0.25);
+    border-right: 1px dashed rgba(255, 213, 90, 0.25);
+  }
+
+  .cycle-box {
     font-weight: 900;
     color: var(--gold);
+    line-height: 1.25;
   }
-  .card-panel {
-    background: var(--panel-bg);
-    border: 1px solid rgba(245,197,66,0.32);
-    border-radius: 14px;
-    padding: 12px;
-    margin-bottom: 10px;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+  .cycle-main {
+    font-size: 15px;
   }
-  .mode-card {
-    background: rgba(12, 38, 26, 0.92);
-    border: 2px solid rgba(245,197,66,0.4);
-    border-radius: 14px;
-    padding: 12px 14px;
-    margin-bottom: 10px;
-    cursor: pointer;
+  .cycle-renchan {
+    font-size: 12px;
+    color: #ffe8a3;
   }
-  .mode-card.beginner { border-color: #5dade2; }
-  .mode-card.main { border-color: #58d68d; }
-  .mode-card.oni { border-color: #ff6b4a; background: rgba(48, 14, 10, 0.92); }
-  .mode-card-title { font-size: 1.05rem; font-weight: 900; margin-bottom: 4px; }
-  .mode-card-desc { font-size: 0.78rem; color: #dce6df; line-height: 1.45; }
 
-  /* トランプカード＆JOKER斜め帯・ミニカード */
-  .playing-card {
-    width: var(--card-w);
-    height: var(--card-h);
+  .timer-pill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(25, 65, 48, 0.95);
+    border: 1px solid var(--gold);
+    font-size: 12px;
+    font-weight: 900;
+    color: #fff;
+  }
+  .timer-pill.warn {
+    background: #9e1b2e;
+    border-color: #ff9aa8;
+  }
+  .timer-pill.paused {
+    background: #224d8c;
+    border-color: #9ecbff;
+  }
+
+  .dora-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-sub);
+  }
+
+  /* カード・ミニカード・JOKER・赤枠（v17視認性維持） */
+  .card-tile {
+    width: 68px;
+    height: 96px;
     border-radius: 9px;
-    background: linear-gradient(165deg, #ffffff 0%, #f1f3f5 100%);
-    color: #111;
+    background: #ffffff;
     border: 2px solid #222;
     position: relative;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 4px 6px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.45);
-    flex-shrink: 0;
-  }
-  .playing-card.red { color: #d62828; }
-  .playing-card.black { color: #14171a; }
-  .playing-card.face-down {
-    background: repeating-linear-gradient(45deg, #1b3b6f, #1b3b6f 6px, #12274a 6px, #12274a 12px);
-    border-color: var(--gold);
-  }
-  .playing-card.joker {
-    background: radial-gradient(circle at 50% 40%, #2a2a32 0%, #0d0d10 100%);
-    border: 2px solid var(--gold);
-    color: var(--gold);
+    padding: 5px 6px;
+    cursor: pointer;
+    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.45);
+    transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
     overflow: hidden;
+  }
+  .card-tile.selected {
+    transform: translateY(-10px) rotate(-1.5deg);
+    border-color: var(--gold);
+    box-shadow: 0 10px 18px rgba(255, 213, 90, 0.55);
+  }
+  .card-tile.winning-mark {
+    border: 3px solid #ff3838 !important;
+    box-shadow: 0 0 14px rgba(255, 56, 56, 0.85) !important;
+  }
+  .card-tile.card-back {
+    background: repeating-linear-gradient(45deg, #1b3b6f, #1b3b6f 7px, #12274a 7px, #12274a 14px);
+    border-color: #d4af37;
+    cursor: default;
+  }
+  .card-tile.joker-tile {
+    background: radial-gradient(circle at 30% 25%, #2b2b2b, #0c0c0c 80%);
+    border: 2px solid #ffd55a;
   }
   .joker-ribbon {
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%) rotate(-26deg);
-    background: linear-gradient(90deg, #b8860b, #ffd700, #daa520);
-    color: #140e00;
+    background: linear-gradient(90deg, #ffd55a, #fff0a8, #d49b1a);
+    color: #151003;
+    font-size: 11px;
     font-weight: 900;
-    font-size: 0.78rem;
-    letter-spacing: 0.06em;
-    padding: 2px 12px;
-    border-radius: 4px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.65);
+    letter-spacing: 0.08em;
+    padding: 2px 24px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
     white-space: nowrap;
   }
+
   .card-top-suit {
-    font-size: 1.15rem;
+    font-size: 20px;
     font-weight: 900;
     line-height: 1;
-    text-align: left;
+    transform: skewX(-8deg);
   }
-  .card-center-big {
+  .card-mid-big {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) rotate(-12deg);
-    font-size: 1.55rem;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
     font-weight: 900;
-    opacity: 0.22;
+    opacity: 0.16;
     pointer-events: none;
   }
-  .card-bot-val {
-    font-size: 1.25rem;
+  .card-bot-rank {
+    font-size: 22px;
     font-weight: 900;
     line-height: 1;
     text-align: right;
-    font-variant-numeric: tabular-nums;
+    transform: skewX(-8deg);
   }
+  .suit-red { color: #d91e36; }
+  .suit-black { color: #141923; }
+
   .mini-card {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 30px;
-    height: 38px;
-    padding: 0 5px;
+    width: 34px;
+    height: 48px;
     border-radius: 5px;
-    background: #fff;
-    color: #111;
+    background: #ffffff;
     border: 1.5px solid #222;
-    font-size: 0.82rem;
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2px 3px;
     font-weight: 900;
-    font-variant-numeric: tabular-nums;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
   }
-  .mini-card.red { color: #d62828; }
-  .mini-card.jk {
+  .mini-card.winning-mark {
+    border: 2px solid #ff3838 !important;
+    box-shadow: 0 0 8px rgba(255, 56, 56, 0.85) !important;
+  }
+  .mini-card.joker-mini {
     background: #111;
-    color: var(--gold);
-    border-color: var(--gold);
-    font-size: 0.74rem;
+    border-color: #ffd55a;
+    color: #ffd55a;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
   }
-  .mini-card.hidden-back {
-    background: #1b3b6f;
-    color: var(--gold);
-    border-color: var(--gold);
-  }
-  .winning-mark {
-    outline: 3px solid #ff3838 !important;
-    box-shadow: 0 0 14px rgba(255,56,56,0.9) !important;
-  }
+  .mini-top { font-size: 11px; line-height: 1; }
+  .mini-bot { font-size: 12px; line-height: 1; text-align: right; }
 
-  /* ルーレット＆対戦画面 */
-  #screen-roulette {
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    gap: 14px;
-  }
-  .roulette-wheel {
-    width: 150px;
-    height: 150px;
-    border-radius: 50%;
-    border: 5px solid var(--gold);
+  .hand-slots {
     display: flex;
-    align-items: center;
     justify-content: center;
-    font-size: 3.4rem;
-    font-weight: 900;
-    background: rgba(0,0,0,0.45);
-    box-shadow: 0 0 26px rgba(245,197,66,0.35);
+    align-items: center;
+    gap: 8px;
+    min-height: 108px;
+    padding: 6px 4px;
   }
-  #screen-game {
-    padding: 8px 10px 16px;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .bubble-bar {
-    min-height: 28px;
+  .hand-empty-slot {
+    width: 68px;
+    height: 96px;
     border-radius: 9px;
-    padding: 4px 10px;
-    font-size: 0.78rem;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: rgba(0,0,0,0.45);
-    border-left: 4px solid var(--gold);
+    border: 1.5px dashed rgba(255, 213, 90, 0.28);
+    background: rgba(0, 0, 0, 0.18);
   }
-  .bubble-bar.spade-theme { border-left-color: var(--blue-spade); background: rgba(20,58,92,0.55); }
-  .bubble-bar.heart-theme { border-left-color: var(--red-heart); background: rgba(96,24,28,0.55); }
 
-  .center-board {
-    background: rgba(6, 22, 15, 0.9);
-    border: 2px solid rgba(245,197,66,0.55);
-    border-radius: 12px;
-    padding: 7px 8px;
-  }
-  .board-top-meta {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.74rem;
-    margin-bottom: 6px;
-    gap: 6px;
-  }
-  .cycle-stack {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.25;
-    font-weight: 800;
-  }
-  .timer-pill {
-    background: #1b2631;
-    border: 2px solid var(--gold);
-    color: #fff;
-    border-radius: 999px;
-    padding: 3px 11px;
-    font-size: 1.02rem;
-    font-weight: 900;
-    font-variant-numeric: tabular-nums;
-  }
-  .timer-pill.danger { background: #922b21; border-color: #ff6b6b; }
-  .board-3col {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 6px;
-  }
-  .side-box {
-    background: rgba(255,255,255,0.05);
-    border-radius: 8px;
-    padding: 6px 8px;
-  }
-  .side-box.spade-side { border: 1px solid rgba(52,152,219,0.7); }
-  .side-box.heart-side { border: 1px solid rgba(231,76,60,0.7); text-align: right; }
-  .score-big {
-    font-size: 1.25rem;
-    font-weight: 900;
-    font-variant-numeric: tabular-nums;
-  }
-  .dora-center {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-  }
-  .river-strip {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    min-height: 42px;
-    align-items: center;
-    padding: 4px 6px;
-    background: rgba(0,0,0,0.28);
-    border-radius: 8px;
-  }
-  .hand-5row {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 5px;
-    justify-items: center;
-  }
-  .hand-5row .playing-card {
-    width: 100%;
-    max-width: 68px;
-    height: 88px;
-  }
-  .hand-5row .playing-card.selected {
-    transform: translateY(-7px);
-    border-color: #ffd700;
-    box-shadow: 0 8px 14px rgba(255,215,0,0.45);
-  }
-  .action-4grid {
+  /* 対戦画面4ボタン（役一覧／リーチ／和了／ドロー） */
+  .action-bar-4 {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
+    gap: 8px;
   }
-  .action-4grid .btn {
-    padding: 9px 4px;
-    font-size: 0.8rem;
-  }
-  .dan-lamp-row {
-    display: flex;
+
+  /* 段位戦アウトカウントランプ */
+  .rank-lamp-row {
+    display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 0.72rem;
   }
   .lamp-dot {
-    width: 10px;
-    height: 10px;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
-    background: rgba(255,255,255,0.18);
-    border: 1px solid rgba(255,255,255,0.35);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.12);
   }
-  .lamp-dot.win-on { background: #2ecc71; box-shadow: 0 0 6px #2ecc71; }
-  .lamp-dot.lose-on { background: #e74c3c; box-shadow: 0 0 6px #e74c3c; }
+  .lamp-dot.win-on {
+    background: #38d996;
+    box-shadow: 0 0 7px #38d996;
+  }
+  .lamp-dot.loss-on {
+    background: #ff4d4d;
+    box-shadow: 0 0 7px #ff4d4d;
+  }
 
-  /* 役一覧・モーダル・カットイン演出 */
-  .tab-row {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    padding-bottom: 6px;
-    margin-bottom: 8px;
-  }
-  .tab-chip {
-    padding: 6px 11px;
-    border-radius: 999px;
-    background: rgba(255,255,255,0.1);
-    border: 1px solid rgba(255,255,255,0.2);
-    font-size: 0.78rem;
-    font-weight: 800;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .tab-chip.active {
-    background: var(--gold);
-    color: #140e00;
-    border-color: var(--gold);
-  }
-  .sample-5row {
-    display: flex;
-    gap: 5px;
-    overflow-x: auto;
-    padding: 6px 0;
-  }
-  .sample-5row .playing-card {
-    width: 54px;
-    height: 78px;
-  }
+  /* モーダル・カットイン */
   .modal-backdrop {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.78);
+    background: rgba(0, 0, 0, 0.72);
     z-index: 900;
     align-items: center;
     justify-content: center;
-    padding: 14px;
+    padding: 12px;
   }
-  .modal-backdrop.open { display: flex; }
-  .modal-box {
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal-card {
     width: 100%;
-    max-width: 440px;
-    max-height: 86vh;
+    max-width: 780px;
+    max-height: 88vh;
     overflow-y: auto;
-    background: #0d2b1d;
+    background: #0d241a;
     border: 2px solid var(--gold);
     border-radius: 14px;
-    padding: 14px;
+    padding: 16px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75);
   }
+
   .cutin-overlay {
     display: none;
     position: fixed;
     inset: 0;
-    z-index: 1200;
-    background: rgba(0,0,0,0.72);
+    background: rgba(0, 0, 0, 0.65);
+    z-index: 950;
     align-items: center;
     justify-content: center;
-    flex-direction: column;
-    text-align: center;
-    padding: 18px;
+    pointer-events: none;
   }
-  .cutin-overlay.active { display: flex; }
+  .cutin-overlay.active {
+    display: flex;
+  }
   .cutin-banner {
-    width: 100%;
-    max-width: 440px;
-    padding: 18px 14px;
+    padding: 18px 34px;
     border-radius: 14px;
+    background: linear-gradient(135deg, rgba(160, 22, 42, 0.96), rgba(45, 10, 20, 0.98));
     border: 3px solid var(--gold);
-    background: linear-gradient(135deg, #1b2631, #0b1015);
-    box-shadow: 0 0 32px rgba(245,197,66,0.55);
+    text-align: center;
+    box-shadow: 0 0 36px rgba(255, 213, 90, 0.75);
   }
-  .cutin-title { font-size: 1.55rem; font-weight: 900; color: var(--gold); }
-  .cutin-sub { font-size: 0.92rem; margin-top: 6px; color: #fff; }
-  .stamp-badge {
-    display: inline-block;
-    margin-top: 8px;
-    padding: 4px 12px;
-    border-radius: 6px;
+  .cutin-main {
+    font-size: clamp(22px, 5vw, 36px);
     font-weight: 900;
-    font-size: 1.05rem;
-    border: 2px solid #ffd700;
-  }
-  .stamp-bj { background: #111; color: #ffd700; transform: rotate(-6deg); }
-  .stamp-rq { background: #9b1c31; color: #ffe4ec; transform: rotate(5deg); }
-  .reel-box {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 10px;
-  }
-  .reel-cell {
-    width: 58px;
-    height: 68px;
-    border-radius: 10px;
-    border: 2px solid var(--gold);
-    background: #141414;
-    color: #ffd700;
-    font-size: 1.8rem;
-    font-weight: 900;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.35s ease;
-  }
-  .reel-cell.flip { transform: rotateX(360deg); color: #fff; background: #7a1c1c; }
-  input, select {
-    width: 100%;
-    padding: 8px 10px;
-    border-radius: 8px;
-    border: 1px solid rgba(255,255,255,0.28);
-    background: rgba(0,0,0,0.45);
     color: #fff;
-    font-size: 0.88rem;
+    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.8);
   }
-  .field-group { margin-bottom: 8px; text-align: left; }
-  .field-label { font-size: 0.75rem; color: #cbd8cf; margin-bottom: 3px; display: block; }
+  .cutin-sub {
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--gold);
+  }
+
+  .yaku-sample-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 6px 0;
+  }
+  .yaku-item {
+    border: 1px solid rgba(255, 213, 90, 0.28);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .res-timer-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    background: rgba(255, 213, 90, 0.14);
+    border: 1px solid var(--gold);
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .res-timer-bar.active {
+    display: flex;
+  }
+  .res-timer-bar.warn {
+    background: rgba(255, 77, 77, 0.25);
+    border-color: #ff7b8d;
+  }
+  .res-timer-bar.paused {
+    background: rgba(60, 140, 231, 0.25);
+    border-color: #9ecbff;
+  }
+
+  input, select {
+    background: #081710;
+    color: #fff;
+    border: 1px solid rgba(255, 213, 90, 0.45);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+
+  @media (max-width: 680px) {
+    .center-board {
+      grid-template-columns: 1fr;
+    }
+    .center-info-col {
+      border-left: none;
+      border-right: none;
+      border-top: 1px dashed rgba(255, 213, 90, 0.25);
+      border-bottom: 1px dashed rgba(255, 213, 90, 0.25);
+      padding: 8px 4px;
+    }
+    .card-tile {
+      width: 56px;
+      height: 82px;
+    }
+    .hand-empty-slot {
+      width: 56px;
+      height: 82px;
+    }
+    .action-bar-4 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
 </style>
 </head>
 <body>
-  <!-- 1. タイトル画面 -->
+
+<!-- ==================== 1. タイトル画面 ==================== -->
 <section id="screen-title" class="screen active">
-  <div>
-    <div class="title-badge">2-PLAYER POKER × MAHJONG FUSION</div>
-    <h1 class="title-logo">ジャンポーカー</h1>
-    <div class="title-sub">〜 ジャンP２ 〜</div>
-  </div>
-
-  <div class="title-menu">
-    <button class="btn btn-gold" onclick="openCpuModeSelect()">CPU対戦モードへ</button>
-    <button class="btn btn-blue" onclick="openOnlineLobby()">通信＆ルール部屋ロビー</button>
-    <div class="title-menu-row">
-      <button class="btn btn-sub" onclick="openYakuScreen()">全役一覧</button>
-      <button class="btn btn-sub" onclick="openManualScreen()">ジャンP2マニュアル</button>
+  <div class="title-wrap">
+    <div class="title-banner">
+      <div class="title-sub">JAN-POKER • 麻雀×ポーカー融合バトル</div>
+      <h1 class="title-main">ジャンポーカー（ジャンP2）</h1>
+      <span class="title-ver">VERSION 18</span>
     </div>
-    <div class="title-menu-row">
-      <button class="btn btn-sub" onclick="openStatusModal()">戦績・段位・トロフィー</button>
-      <button class="btn btn-sub" onclick="openProfileModal()">プロフィール・友達</button>
-    </div>
-  </div>
 
-  <div id="title-credit-box" class="credit-box" onclick="handleCreditTap()">
-    <div><strong>制作／ボドゲ厨房：美理慈庵</strong>　<strong>企画：料理長K</strong></div>
-    <div id="credit-status-hint" style="font-size:0.7rem;color:#b8c7be;">初期持ち点30pt・第2サイクルオーラス決着</div>
+    <div id="title-credit-box" class="credit-box" onclick="onCreditTap()">
+      <div class="credit-line">制作／ボドゲ厨房：美理慈庵　企画：料理長K</div>
+      <div id="title-credit-hint" class="credit-hint">※クレジット2段階タップで隠しデバッグモード解錠</div>
+    </div>
+
+    <div class="mode-grid">
+      <button class="btn btn-gold" onclick="openCpuModeSelect()">CPU対戦（通常モード）</button>
+      <button class="btn btn-blue" onclick="openCommLobby()">通信対戦・通信ルーム</button>
+      <button class="btn btn-emerald" onclick="openStatusModal()">段位・戦績・プロフィール</button>
+      <button class="btn" onclick="openYakuModal()">役一覧・ルール確認</button>
+    </div>
+
+    <div id="debug-entry-bar" class="panel" style="display:none; text-align:center;">
+      <div style="font-size:12px; color:#38d996; font-weight:800; margin-bottom:6px;">隠しデバッグモード解錠済み</div>
+      <button class="btn btn-red btn-sm" onclick="openDebugModal()">デバッグツールを開く</button>
+    </div>
   </div>
 </section>
 
-<!-- 2. CPU対戦モード選択 -->
+<!-- ==================== 2. CPUモード選択画面 ==================== -->
 <section id="screen-cpu-select" class="screen">
   <div class="top-bar">
-    <button class="btn btn-sub" onclick="showScreen('screen-title')">← 戻る</button>
-    <div class="screen-title-sm">CPU対戦モード選択</div>
-    <button class="btn btn-sub" onclick="openYakuScreen()">役一覧</button>
+    <button class="btn btn-sm" onclick="showScreen('screen-title')">← タイトルへ戻る</button>
+    <div style="font-weight:900; color:var(--gold);">CPU対戦モード選択（タイマーなし・戦績非連動）</div>
   </div>
-  <div class="card-panel" style="font-size:0.78rem;">
-    全モード第2サイクル（オーラス）は表ドラ2・裏ドラ2！通常CPUモードは時間無制限・段位戦績非連動。
-  </div>
-  <div class="mode-card beginner" onclick="startCpuMatch('beginner')">
-    <div class="mode-card-title" style="color:#5dade2;">ビギナーモード</div>
-    <div class="mode-card-desc">役を覚える初級編・第2サイクルオーラス。CPUは控えめな進行。</div>
-  </div>
-  <div class="mode-card main" onclick="startCpuMatch('main')">
-    <div class="mode-card-title" style="color:#58d68d;">メインモード</div>
-    <div class="mode-card-desc">ダマテン策士と読み合う中級編・第2サイクルオーラス。攻守バランス型CPU。</div>
-  </div>
-  <div class="mode-card oni" onclick="startCpuMatch('oni')">
-    <div class="mode-card-title" style="color:#ff785a;">鬼レンチャレンジ（MASTER）</div>
-    <div class="mode-card-desc">【10連チャン達成で完全制覇！】第2オーラス親権消滅で即終了。鬼畜強敵CPU。</div>
+
+  <div class="panel" style="display:flex; flex-direction:column; gap:12px;">
+    <div style="font-size:13px; color:var(--text-sub);">
+      通常CPUモードは制限時間なし・段位/戦績非連動でじっくり遊べます。思考クセの異なるCPUと対戦できます。
+    </div>
+    <div class="mode-grid">
+      <button class="btn btn-emerald" onclick="startCpuMatch('beginner')">ビギナーCPU（穏健・基礎重視）</button>
+      <button class="btn btn-gold" onclick="startCpuMatch('main')">メインCPU（バランス・リーチ攻勢）</button>
+      <button class="btn btn-red" onclick="startCpuMatch('oni')">鬼レンチャレンジCPU（高打点・連荘狙い）</button>
+    </div>
   </div>
 </section>
 
-<!-- 3. 通信＆ルール部屋ロビー -->
-<section id="screen-online" class="screen">
+<!-- ==================== 3. 通信ロビー画面 ==================== -->
+<section id="screen-lobby" class="screen">
   <div class="top-bar">
-    <button class="btn btn-sub" onclick="showScreen('screen-title')">← 戻る</button>
-    <div class="screen-title-sm">通信＆ルール部屋ロビー</div>
-    <button class="btn btn-sub" onclick="openStatusModal()">段位・戦績</button>
-  </div>
-  <div class="card-panel" style="font-size:0.76rem;color:#ffe082;">
-    通信対戦時は全般で<strong>30秒制限タイマー</strong>が適用されます！段位戦は通信ロビー（対人戦・通信シングル）対象。
+    <button class="btn btn-sm" onclick="showScreen('screen-title')">← タイトルへ戻る</button>
+    <div style="font-weight:900; color:var(--gold);">通信ロビー（PeerJS 1対1対戦・ルール部屋参戦）</div>
   </div>
 
-  <div class="card-panel">
-    <div style="font-weight:900;font-size:0.88rem;margin-bottom:6px;">各ルール部屋へシングル参戦（部屋主と対戦）</div>
-    <div class="title-menu-row" style="grid-template-columns:repeat(3,1fr);">
-      <button class="btn btn-sub" onclick="startRoomSingle('room_trial')">🔥 試練の部屋</button>
-      <button class="btn btn-sub" onclick="startRoomSingle('room_dama')">🧠 ダマテン部屋</button>
-      <button class="btn btn-sub" onclick="startRoomSingle('room_gambler')">⚔️ 勝負師の部屋</button>
+  <div class="panel" style="display:flex; flex-direction:column; gap:14px;">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+      <div>
+        <div style="font-size:12px; color:var(--text-sub);">あなたのプレイヤー名 / ID</div>
+        <div style="font-size:15px; font-weight:900;">
+          <span id="lobby-my-name">プレイヤー</span>
+          <span style="font-size:11px; color:var(--gold); margin-left:6px;" id="lobby-my-id">ID: ----</span>
+        </div>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <input id="lobby-nickname-input" type="text" placeholder="ニックネーム（空欄時はゲスト）" maxlength="14" />
+        <button class="btn btn-gold btn-sm" onclick="saveNicknameFromLobby()">名前登録・保存</button>
+      </div>
     </div>
-  </div>
 
-  <div class="card-panel">
-    <div style="font-weight:900;font-size:0.88rem;margin-bottom:6px;">【通信対戦ホスト】ルーム作成</div>
-    <div class="field-group">
-      <label class="field-label">部屋ルール選択</label>
-      <select id="host-room-rule">
-        <option value="room_trial">🔥 試練の部屋（基本役・要リーチ向け）</option>
-        <option value="room_dama">🧠 ダマテン部屋（リーチ禁止・ダマテン戦）</option>
-        <option value="room_gambler">⚔️ 勝負師の部屋（高打点・役満級勝負）</option>
-      </select>
+    <div style="border-top:1px solid rgba(255,255,255,0.12); padding-top:12px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+      <button class="btn btn-blue" onclick="hostCreateRoom()">ルーム開設（ホスト）</button>
+      <button class="btn btn-gold btn-sm" onclick="copyInviteUrl()">招待URLコピー</button>
+      <input id="guest-room-input" type="text" placeholder="ルームIDを入力" style="width:165px;" />
+      <button class="btn btn-emerald" onclick="guestJoinRoom()">ルーム参加（ゲスト）</button>
+      <button id="btn-start-pvp-now" class="btn btn-red" style="display:none;" onclick="hostStartPvpMatch()">対戦スタート！</button>
     </div>
-    <div class="title-menu-row">
-      <button class="btn btn-gold" onclick="createOnlineRoom()">通信ルーム開設</button>
-      <button class="btn btn-sub" onclick="copyInviteUrl()">招待URLコピー</button>
-    </div>
-    <div id="host-room-info" style="margin-top:8px;font-size:0.76rem;word-break:break-all;color:#a9dfbf;">
-      未開設（PeerJS待機中）
-    </div>
-  </div>
 
-  <div class="card-panel">
-    <div style="font-weight:900;font-size:0.88rem;margin-bottom:6px;">【通信対戦ゲスト】IDでルーム参加</div>
-    <div class="field-group">
-      <label class="field-label">ホストのルームID（?room= / ?join= 自動入力対応）</label>
-      <input id="guest-join-room-id" type="text" placeholder="ルームIDを入力または招待URLから読込">
+    <div id="host-room-info" style="display:none; background:rgba(0,0,0,0.35); padding:10px; border-radius:10px; font-size:13px;">
+      発行ルームID：<strong id="host-room-id-text" style="color:var(--gold); font-size:15px;">----</strong>
     </div>
-    <button class="btn btn-blue" style="width:100%;" onclick="joinOnlineRoom()">ルームに参加する</button>
+
+    <div id="peer-sync-status" style="font-size:12px; color:#9ef2cc; font-weight:700;">
+      待機中：ルーム開設またはルームID入力で接続できます（30秒タイマー・演出ロスタイム停止対応）。
+    </div>
+
+    <div style="border-top:1px solid rgba(255,255,255,0.12); padding-top:12px;">
+      <div style="font-size:13px; font-weight:800; color:var(--gold); margin-bottom:8px;">
+        通信シングル・段位戦ルール部屋（30秒タイマーあり・戦績/段位連動）
+      </div>
+      <div class="mode-grid">
+        <button class="btn btn-blue" onclick="startCommSingleRoom('初段〜三段 練習卓', '初段')">初段〜三段 練習卓</button>
+        <button class="btn btn-gold" onclick="startCommSingleRoom('四段〜六段 昇段卓', '四段')">四段〜六段 昇段卓</button>
+        <button class="btn btn-red" onclick="startCommSingleRoom('七段〜十段 鬼神卓', '七段')">七段〜十段 鬼神卓</button>
+      </div>
+    </div>
+
+    <div style="border-top:1px solid rgba(255,255,255,0.12); padding-top:10px;">
+      <div style="font-size:13px; font-weight:800; color:var(--gold); margin-bottom:6px;">同期済みフレンドリスト</div>
+      <div id="lobby-friends-list" style="font-size:12px; color:var(--text-sub);">まだフレンド登録はありません。</div>
+    </div>
   </div>
 </section>
 
-<!-- 4. 場所決めルーレット -->
-<section id="screen-roulette" class="screen">
-  <div id="roulette-mode-label" class="title-badge">場所決め抽選</div>
-  <div id="roulette-wheel" class="roulette-wheel">♠</div>
-  <div id="roulette-status-text" style="font-size:1rem;font-weight:900;">♠（青）＝先親 ／ ♥（赤）＝後親</div>
-  <div style="display:flex;gap:10px;">
-    <button id="btn-roulette-spin" class="btn btn-gold" onclick="spinPlaceRoulette()">ルーレット抽選</button>
-    <button id="btn-roulette-proceed" class="btn btn-blue" style="display:none;" onclick="proceedAfterRoulette()">対局へ進む →</button>
-  </div>
-</section>
-
-<!-- 5. メイン対戦画面 -->
+<!-- ==================== 4. 対戦画面 ==================== -->
 <section id="screen-game" class="screen">
-  <div id="opp-bubble-bar" class="bubble-bar spade-theme">
-    <span id="opp-bubble-text">相手：よろしくお願いします！</span>
-    <span id="opp-rank-badge" style="font-size:0.7rem;color:var(--gold);">五級</span>
-  </div>
-
-  <div class="center-board">
-    <div class="board-top-meta">
-      <div class="cycle-stack">
-        <span id="board-cycle-label">第1サイクル ♠場</span>
-        <span id="board-streak-label">(0連チャン)</span>
-      </div>
-      <div id="board-room-label" style="font-weight:800;color:#ffe082;">ビギナー</div>
-      <div id="board-timer-center-badge" class="timer-pill" style="display:none;">30s</div>
-    </div>
-
-    <div class="board-3col">
-      <div id="board-left-box" class="side-box spade-side">
-        <div id="board-left-role" style="font-size:0.7rem;color:#5dade2;font-weight:900;">♠場（先親）</div>
-        <div id="board-left-name" style="font-size:0.78rem;font-weight:800;">相手</div>
-        <div id="board-left-score" class="score-big">30pt</div>
-      </div>
-
-      <div class="dora-center">
-        <div style="font-size:0.68rem;color:var(--gold);font-weight:800;">表ドラ</div>
-        <div id="board-dora-row" style="display:flex;gap:3px;"></div>
-        <div id="board-kyotaku-label" style="font-size:0.68rem;color:#f7dc6f;">供託: 0pt</div>
-      </div>
-
-      <div id="board-right-box" class="side-box heart-side">
-        <div id="board-right-role" style="font-size:0.7rem;color:#ff6b6b;font-weight:900;">♥場（後親）</div>
-        <div id="board-right-name" style="font-size:0.78rem;font-weight:800;">YOU</div>
-        <div id="board-right-score" class="score-big">30pt</div>
-      </div>
-    </div>
-
-    <div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
-      <div id="dan-progress-panel" class="dan-lamp-row" style="display:none;">
-        <span id="dan-target-text" style="color:var(--gold);font-weight:800;">昇格:3連勝</span>
-        <span class="lamp-dot" id="win-lamp-1"></span>
-        <span class="lamp-dot" id="win-lamp-2"></span>
-        <span class="lamp-dot" id="win-lamp-3"></span>
-        <span style="margin-left:4px;color:#ff8a80;">降格:2連敗</span>
-        <span class="lamp-dot" id="lose-lamp-1"></span>
-        <span class="lamp-dot" id="lose-lamp-2"></span>
-      </div>
-      <div style="display:flex;gap:4px;margin-left:auto;">
-        <button class="btn btn-sub" style="padding:3px 8px;font-size:0.7rem;" onclick="cycleMyBubble()">💬吹出</button>
-        <button class="btn btn-sub" style="padding:3px 8px;font-size:0.7rem;" onclick="exitGameToMenu()">退出</button>
-      </div>
+  <div class="top-bar">
+    <button class="btn btn-sm" onclick="onBackFromGame()">← 戻る</button>
+    <div id="game-room-label" style="font-weight:900; color:var(--gold);">対戦ルーム</div>
+    <div style="display:flex; gap:6px;">
+      <button class="btn btn-sm" onclick="toggleBubblesVisibility()">吹き出し切替</button>
+      <button class="btn btn-sm" onclick="cycleMyBubblePreset()">セリフ送信</button>
     </div>
   </div>
 
-  <div>
-    <div style="font-size:0.7rem;color:#cbd8cf;margin-bottom:2px;">相手手札・河</div>
-    <div id="opp-hand-row" style="display:flex;gap:4px;margin-bottom:4px;"></div>
-    <div id="opp-river-row" class="river-strip"></div>
-  </div>
+  <div class="game-shell">
+    <!-- 相手ステータス -->
+    <div class="player-strip">
+      <div class="player-meta">
+        <span id="opp-suit-badge" style="font-size:18px; font-weight:900;">♥</span>
+        <span id="opp-name-label">相手</span>
+        <span id="opp-rank-label" style="font-size:11px; color:var(--text-sub);">初段</span>
+        <span class="score-pill">持ち点: <span id="opp-score">30</span>pt</span>
+        <span id="opp-reach-badge" class="reach-badge">リーチ</span>
+        <span id="opp-hand-count-label" style="font-size:12px; color:var(--text-sub);">手札: 4枚</span>
+      </div>
+      <div id="bubble-opp" class="speech-bubble">よろしくお願いします！</div>
+    </div>
 
-  <div>
-    <div style="font-size:0.7rem;color:#cbd8cf;margin-bottom:2px;">自分の河</div>
-    <div id="my-river-row" class="river-strip"></div>
-  </div>
+    <!-- 中央ボード（左＝♠、右＝♥ 固定） -->
+    <div class="center-board">
+      <div class="side-river-box">
+        <div class="side-river-title">
+          <span style="color:var(--accent-spade);">♠ 河（スペード）</span>
+          <span id="spade-river-count" style="color:var(--text-sub);">0枚</span>
+        </div>
+        <div id="river-spade" class="river-grid"></div>
+      </div>
 
-  <div id="my-bubble-bar" class="bubble-bar heart-theme">
-    <span id="my-bubble-text">自分：じっくり待つぜ</span>
-    <button class="btn btn-sub" style="padding:2px 7px;font-size:0.68rem;" onclick="toggleMyBubbleHidden()">非表示切替</button>
-  </div>
+      <div class="center-info-col">
+        <div class="cycle-box">
+          <div id="board-cycle-line" class="cycle-main">第1サイクル ♠親</div>
+          <div id="board-renchan-line" class="cycle-renchan">(0連チャン)</div>
+        </div>
 
-  <div class="action-4grid">
-    <button class="btn btn-sub" onclick="openYakuScreen()">役一覧</button>
-    <button id="btn-action-reach" class="btn btn-gold" onclick="onClickReach()" disabled>リーチ</button>
-    <button id="btn-action-agari" class="btn btn-crimson" onclick="onClickAgari()" disabled>和了</button>
-    <button id="btn-action-draw" class="btn btn-blue" onclick="onClickDraw()" disabled>ドロー</button>
-  </div>
+        <div id="board-timer" class="timer-pill">∞</div>
 
-  <div id="my-hand-5row" class="hand-5row"></div>
+        <div style="font-size:11px; color:var(--text-sub);">
+          供託: <strong id="board-kyotaku" style="color:var(--gold);">0</strong>pt / 山: <strong id="board-deck" style="color:#fff;">0</strong>枚
+        </div>
+
+        <div class="dora-row">
+          <span>表ドラ</span>
+          <div id="board-omote-dora" style="display:flex; gap:4px;"></div>
+        </div>
+      </div>
+
+      <div class="side-river-box">
+        <div class="side-river-title">
+          <span style="color:var(--accent-heart);">♥ 河（ハート）</span>
+          <span id="heart-river-count" style="color:var(--text-sub);">0枚</span>
+        </div>
+        <div id="river-heart" class="river-grid"></div>
+      </div>
+    </div>
+
+    <!-- 自分ステータス -->
+    <div class="player-strip">
+      <div class="player-meta">
+        <span id="my-suit-badge" style="font-size:18px; font-weight:900;">♠</span>
+        <span id="my-name-label">自分</span>
+        <span id="my-rank-label" style="font-size:11px; color:var(--text-sub);">初段</span>
+        <span class="score-pill">持ち点: <span id="my-score">30</span>pt</span>
+        <span id="my-reach-badge" class="reach-badge">リーチ</span>
+        <span id="my-turn-hint" style="font-size:12px; color:#9ef2cc;">待機中</span>
+      </div>
+      <div id="bubble-my" class="speech-bubble">さあ勝負だ！</div>
+    </div>
+
+    <!-- 手札5枠固定 -->
+    <div id="my-hand-slots" class="hand-slots"></div>
+
+    <!-- 操作パネル4ボタン（役一覧／リーチ／和了／ドロー） -->
+    <div class="action-bar-4">
+      <button id="btn-yaku-list" class="btn" onclick="openYakuModal()">役一覧</button>
+      <button id="btn-declare-reach" class="btn btn-gold" onclick="onClickReach()">リーチ</button>
+      <button id="btn-declare-agari" class="btn btn-red" onclick="onClickAgari()">和了</button>
+      <button id="btn-draw-card" class="btn btn-emerald" onclick="onClickDraw()">ドロー</button>
+    </div>
+  </div>
 </section>
 
-<!-- 6. リザルト画面 -->
-<section id="screen-result" class="screen">
-  <div class="top-bar">
-    <div class="screen-title-sm">対局リザルト</div>
-    <div id="result-timer-badge" class="timer-pill" style="display:none;">30s</div>
-  </div>
-  <div id="result-card-panel" class="card-panel">
-    <div id="result-headline" style="font-size:1.25rem;font-weight:900;color:var(--gold);margin-bottom:6px;"></div>
-    <div id="result-yaku-summary" style="font-size:0.9rem;font-weight:800;margin-bottom:8px;"></div>
-    <div style="font-size:0.74rem;color:#cbd8cf;margin-bottom:4px;">和了手札（決め手赤枠）＆ 表ドラ／裏ドラ開示</div>
-    <div id="result-hand-row" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"></div>
-    <div id="result-dora-reveal" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px;"></div>
-    <div id="result-breakdown" style="font-size:0.78rem;line-height:1.5;background:rgba(0,0,0,0.35);padding:8px;border-radius:8px;"></div>
-    <div id="result-dan-notice" style="margin-top:8px;font-size:0.78rem;font-weight:800;color:#82e0aa;"></div>
-  </div>
-  <div style="display:flex;gap:8px;">
-    <button id="btn-result-next" class="btn btn-gold" style="flex:1;" onclick="onResultNextAction()">次の局へ / 再戦</button>
-    <button class="btn btn-sub" onclick="exitGameToMenu()">タイトルへ</button>
-  </div>
-</section>
-
-<!-- 7. 全役一覧画面 -->
-<section id="screen-yaku" class="screen">
-  <div class="top-bar">
-    <button class="btn btn-sub" onclick="closeSubScreen()">← 戻る</button>
-    <div class="screen-title-sm">全役一覧（ジャンP2）</div>
-    <button class="btn btn-sub" onclick="openManualScreen()">マニュアル</button>
-  </div>
-  <div id="yaku-cat-tabs" class="tab-row"></div>
-  <div id="yaku-name-pills" class="tab-row"></div>
-  <div id="yaku-detail-card" class="card-panel"></div>
-</section>
-
-<!-- 8. マニュアル画面 -->
-<section id="screen-manual" class="screen">
-  <div class="top-bar">
-    <button class="btn btn-sub" onclick="closeSubScreen()">← 戻る</button>
-    <div class="screen-title-sm">ジャンP2 マニュアル</div>
-    <button class="btn btn-sub" onclick="openYakuScreen()">役一覧</button>
-  </div>
-  <div class="card-panel" style="font-size:0.8rem;line-height:1.6;">
-    <div style="font-weight:900;color:var(--gold);margin-bottom:4px;">基本ルーティン＆サイクル</div>
-    <p>初期持ち点30pt。親は5枚スタート、子は4枚スタート。手札5枚で打牌（4枚へ戻す）し、最大5枚で進行します。1サイクルは「♠先親 → ♥後親」。第1サイクルは表/裏ドラ各1枚、第2サイクルオーラスは表/裏ドラ各2枚。</p>
-    <div style="font-weight:900;color:var(--gold);margin:8px 0 4px;">JOKER・フリテン・段位戦</div>
-    <p>基本役（10pt以下）・4カード（20pt）はJOKER不可。中級〜役満級（4カード除く）はJOKER代用可（−2pt）、JOKER必須役は−2pt免除。河のJOKERはJOKER必須役のみロン対象。通信モードは30秒タイマー（演出中ロスタイム停止）。段位戦は原則3連勝昇格・2連敗降格（連敗しなければ維持）。</p>
-  </div>
-</section>
-
-<!-- ステータス・プロフィール・デバッグモーダル -->
-<div id="modal-backdrop" class="modal-backdrop" onclick="onBackdropClick(event)">
-  <div id="modal-content" class="modal-box" onclick="event.stopPropagation()"></div>
-</div>
-
-<!-- カットイン・指定役演出オーバーレイ -->
+<!-- ==================== カットイン演出オーバーレイ ==================== -->
 <div id="cutin-overlay" class="cutin-overlay">
-  <div id="cutin-banner" class="cutin-banner">
-    <div id="cutin-title" class="cutin-title"></div>
-    <div id="cutin-sub" class="cutin-sub"></div>
-    <div id="cutin-extra"></div>
+  <div class="cutin-banner">
+    <div id="cutin-main" class="cutin-main">リーチ！</div>
+    <div id="cutin-sub" class="cutin-sub">一発チャンス発生</div>
   </div>
 </div>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+<!-- ==================== リザルトモーダル ==================== -->
+<div id="modal-result" class="modal-backdrop">
+  <div class="modal-card">
+    <div id="res-timer-bar" class="res-timer-bar">
+      <span id="res-timer-label">通信リザルトタイマー（0秒で自動進行）</span>
+      <span id="res-timer-val">30s</span>
+    </div>
+    <h2 id="res-title" style="margin:0 0 8px; color:var(--gold);">局結果</h2>
+    <div id="res-yaku-summary" style="font-size:15px; font-weight:800; margin-bottom:8px;"></div>
+    <div id="res-breakdown" style="font-size:12px; color:var(--text-sub); margin-bottom:10px;"></div>
+    <div style="margin-bottom:10px;">
+      <div style="font-size:12px; color:var(--gold); font-weight:800; margin-bottom:4px;">和了手札（決め手赤枠）</div>
+      <div id="res-hand-cards" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+    </div>
+    <div style="margin-bottom:12px;">
+      <div style="font-size:12px; color:var(--gold); font-weight:800; margin-bottom:4px;">裏ドラ開示</div>
+      <div id="res-ura-dora" style="display:flex; gap:6px;"></div>
+    </div>
+    <div id="res-scores" style="font-size:14px; font-weight:900; margin-bottom:14px;"></div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button id="btn-result-next" class="btn btn-gold" onclick="onClickResultNext()">次の局へ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 役一覧モーダル ==================== -->
+<div id="modal-yaku" class="modal-backdrop">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0; color:var(--gold);">ジャンポーカー 役一覧・ルール</h2>
+      <button class="btn btn-sm" onclick="closeModal('modal-yaku')">閉じる</button>
+    </div>
+    <div style="font-size:12px; color:var(--text-sub); margin-bottom:12px; line-height:1.5;">
+      ・手札5枚（打牌4枚＋ツモ/ロン1枚で完成）で役を作ります。<br/>
+      ・基本役はJOKER不可・原則リーチ要。中級〜役満級（4カード除く）はJOKER代用可（−2pt）。JOKER必須役は−2pt免除。<br/>
+      ・河に出たJOKERはJOKER必須役のみロン対象。天地人和（初手5枚でベース役成立）は＋5pt。
+    </div>
+    <div id="yaku-list-container"></div>
+  </div>
+</div>
+
+<!-- ==================== 段位・戦績モーダル ==================== -->
+<div id="modal-status" class="modal-backdrop">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0; color:var(--gold);">段位・戦績・アウトカウント</h2>
+      <button class="btn btn-sm" onclick="closeModal('modal-status')">閉じる</button>
+    </div>
+    <div id="status-detail-body" style="font-size:13px; line-height:1.6;"></div>
+  </div>
+</div>
+
+<!-- ==================== デバッグモーダル ==================== -->
+<div id="modal-debug" class="modal-backdrop">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0; color:#38d996;">隠しデバッグツール</h2>
+      <button class="btn btn-sm" onclick="closeModal('modal-debug')">閉じる</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:12px; font-size:12px;">
+      <div>
+        <div style="font-weight:800; color:var(--gold); margin-bottom:6px;">カットイン・SE単体テスト</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button class="btn btn-sm" onclick="debugPlayCutin('リーチ！', '一発チャンス', 'reach')">リーチ演出＋SE</button>
+          <button class="btn btn-sm" onclick="debugPlayCutin('一発ツモ！', '重厚ファンファーレ', 'ippatsu')">一発演出＋SE</button>
+          <button class="btn btn-sm" onclick="debugPlayCutin('シン・AKB48！', '指定役演出テスト', 'agari_special')">シン・AKB48演出</button>
+          <button class="btn btn-sm" onclick="SoundEngine.playSE('loss')">失点SEテスト</button>
+        </div>
+      </div>
+      <div style="border-top:1px solid rgba(255,255,255,0.12); padding-top:10px;">
+        <div style="font-weight:800; color:var(--gold); margin-bottom:6px;">4枚手札テンパイ・待ち役チェッカー（スペース区切り例: SA SK SQ SJ）</div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <input id="debug-4cards-input" type="text" value="SA SK SQ SJ" style="width:190px;" />
+          <button class="btn btn-emerald btn-sm" onclick="runDebug4CardCheck()">4枚判定実行</button>
+        </div>
+        <div id="debug-4cards-result" style="margin-top:6px; color:#9ef2cc;"></div>
+      </div>
+    </div>
+  </div>
+</div>
 <script>
-/* =========================================================
-   1. Web Audio API 音響エンジン（ノイズ・フィルター・倍音合成）
-   ========================================================= */
-const SoundEngine = {
-  ctx: null,
-  ensure() {
-    if (!this.ctx) {
+/* =========================================================================
+ * [v18 第2部] Web Audio API 音響エンジン / カード＆ミニカード描画 / 役判定
+ * ========================================================================= */
+
+const SoundEngine = (() => {
+  let ctx = null;
+  let muted = false;
+
+  function ensureCtx() {
+    if (muted) return null;
+    if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) this.ctx = new AC();
+      if (AC) ctx = new AC();
     }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-    return this.ctx;
-  },
-  noiseBurst(dur, filterFreq, type = 'bandpass', gainVal = 0.22) {
-    const ctx = this.ensure();
-    if (!ctx) return;
-    const len = Math.floor(ctx.sampleRate * dur);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function makeNoiseBuffer(audioCtx, durationSec) {
+    const len = Math.max(1, Math.floor(audioCtx.sampleRate * durationSec));
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
     const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.45));
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const flt = ctx.createBiquadFilter();
-    flt.type = type;
-    flt.frequency.value = filterFreq;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(gainVal, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-    src.connect(flt); flt.connect(g); g.connect(ctx.destination);
-    src.start();
-  },
-  tone(freq, dur, wave = 'triangle', gainVal = 0.16, delay = 0, slideTo = null) {
-    const ctx = this.ensure();
-    if (!ctx) return;
-    const t0 = ctx.currentTime + delay;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = wave;
-    osc.frequency.setValueAtTime(freq, t0);
-    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(gainVal, t0 + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(g); g.connect(ctx.destination);
-    osc.start(t0); osc.stop(t0 + dur + 0.02);
-  },
-  play(name) {
-    switch (name) {
-      case 'draw': // シュッ
-        this.noiseBurst(0.11, 2400, 'bandpass', 0.25);
-        this.tone(520, 0.08, 'sine', 0.08, 0, 880);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    return buf;
+  }
+
+  function playNoiseBurst(durationSec, filterType, freqStart, freqEnd, gainPeak, qVal = 2.0) {
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    const src = c.createBufferSource();
+    src.buffer = makeNoiseBuffer(c, durationSec);
+
+    const filter = c.createBiquadFilter();
+    filter.type = filterType;
+    filter.Q.setValueAtTime(qVal, now);
+    filter.frequency.setValueAtTime(freqStart, now);
+    if (freqEnd && freqEnd !== freqStart) {
+      filter.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + durationSec);
+    }
+
+    const gain = c.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(gainPeak, now + Math.min(0.015, durationSec * 0.2));
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(c.destination);
+    src.start(now);
+    src.stop(now + durationSec + 0.02);
+  }
+
+  function playTone(freq, durationSec, type = 'triangle', gainPeak = 0.14, delaySec = 0, freqEnd = null) {
+    const c = ensureCtx();
+    if (!c) return;
+    const start = c.currentTime + delaySec;
+    const osc = c.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    if (freqEnd) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), start + durationSec);
+    }
+
+    const gain = c.createGain();
+    gain.gain.setValueAtTime(0.0008, start);
+    gain.gain.linearRampToValueAtTime(gainPeak, start + Math.min(0.012, durationSec * 0.2));
+    gain.gain.exponentialRampToValueAtTime(0.0008, start + durationSec);
+
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(start);
+    osc.stop(start + durationSec + 0.02);
+  }
+
+  function playChipChime() {
+    // リーチ供託・レイズアップ用（減点音は絶対に使わない）
+    playTone(1320, 0.08, 'sine', 0.13, 0, 1760);
+    playTone(1980, 0.12, 'triangle', 0.11, 0.045, 2640);
+    playTone(2640, 0.16, 'sine', 0.08, 0.09, 3120);
+    playNoiseBurst(0.05, 'highpass', 4200, 7500, 0.05, 3.0);
+  }
+
+  function playSE(kind) {
+    if (muted) return;
+    switch (kind) {
+      case 'draw':
+        // 「シュッ」ドロー音
+        playNoiseBurst(0.11, 'bandpass', 950, 2900, 0.18, 2.4);
+        playTone(440, 0.07, 'sine', 0.05, 0, 660);
         break;
-      case 'select': // ザッ／サッ
-        this.noiseBurst(0.06, 3200, 'highpass', 0.18);
+      case 'select_card':
+        // 「ザッ／サッ」カード選択音
+        playNoiseBurst(0.075, 'bandpass', 1400, 3800, 0.14, 2.8);
         break;
-      case 'discard': // パシッ
-        this.noiseBurst(0.09, 1400, 'lowpass', 0.34);
-        this.tone(190, 0.07, 'triangle', 0.22, 0, 75);
+      case 'discard':
+        // 「パシッ」打牌音
+        playNoiseBurst(0.065, 'bandpass', 750, 2200, 0.24, 1.9);
+        playTone(210, 0.06, 'triangle', 0.14, 0, 95);
         break;
-      case 'reach': // チャリーン（カジノチップ金属音・失点音は鳴らさない）
-        this.tone(1760, 0.22, 'sine', 0.16, 0);
-        this.tone(2637, 0.28, 'sine', 0.14, 0.04);
-        this.tone(3520, 0.34, 'triangle', 0.11, 0.08);
+      case 'reach':
+        // リーチ時はチップ系「チャリーン」のみ（失点SE誤発火防止）
+        playChipChime();
         break;
-      case 'double_reach': // 重厚チップチャリーン
-        this.tone(1318, 0.24, 'triangle', 0.18, 0);
-        this.tone(1975, 0.28, 'sine', 0.17, 0.04);
-        this.tone(2637, 0.35, 'sine', 0.16, 0.08);
-        this.tone(3951, 0.42, 'sine', 0.13, 0.12);
+      case 'room_enter':
+        // 「ジャキーーン！」部屋入室SE
+        playNoiseBurst(0.18, 'bandpass', 800, 4400, 0.22, 1.5);
+        playTone(523.25, 0.36, 'sawtooth', 0.10, 0.02, 523.25);
+        playTone(783.99, 0.38, 'triangle', 0.12, 0.04, 783.99);
+        playTone(1046.5, 0.42, 'sine', 0.12, 0.06, 1046.5);
         break;
-      case 'bubble': // 吹き出し専用軽快通知音
-        this.tone(987, 0.09, 'sine', 0.12, 0);
-        this.tone(1318, 0.14, 'sine', 0.12, 0.07);
+      case 'bubble':
+        // 吹き出し専用通知SE
+        playTone(880, 0.07, 'sine', 0.09, 0, 1174.66);
+        playTone(1174.66, 0.09, 'triangle', 0.08, 0.055, 1318.51);
         break;
       case 'roulette_tick':
-        this.tone(740, 0.04, 'square', 0.09, 0);
+        playTone(680, 0.035, 'square', 0.06, 0, 520);
         break;
-      case 'enter_room': // ジャキーーン！
-        this.noiseBurst(0.18, 2800, 'bandpass', 0.24);
-        this.tone(440, 0.25, 'sawtooth', 0.14, 0, 880);
-        this.tone(1320, 0.45, 'sine', 0.18, 0.08);
+      case 'roulette_stop':
+        playTone(587.33, 0.16, 'triangle', 0.14, 0);
+        playTone(880, 0.22, 'sine', 0.12, 0.06);
         break;
-      case 'cycle_shuffle': // 高速シャッフル
-        for (let i = 0; i < 5; i++) this.noiseBurst(0.045, 2200 + i * 250, 'bandpass', 0.16);
+      case 'loss':
+        // 実際に点数を奪われた時専用の失点SE
+        playTone(260, 0.18, 'sawtooth', 0.14, 0, 165);
+        playTone(165, 0.26, 'triangle', 0.14, 0.12, 110);
         break;
-      case 'ippatsu': // 一発高揚ファンファーレ
-        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
-          this.tone(f, 0.32, 'sawtooth', 0.15, idx * 0.06);
-          this.tone(f * 2, 0.36, 'sine', 0.11, idx * 0.06);
-        });
+      case 'agari':
+        // 和了ファンファーレ
+        playTone(523.25, 0.14, 'triangle', 0.15, 0);
+        playTone(659.25, 0.14, 'triangle', 0.15, 0.1);
+        playTone(783.99, 0.14, 'triangle', 0.15, 0.2);
+        playTone(1046.5, 0.38, 'sine', 0.18, 0.3);
         break;
-      case 'win_basic':
-        [523.25, 659.25, 783.99].forEach((f, i) => this.tone(f, 0.24, 'triangle', 0.16, i * 0.08));
+      case 'ippatsu':
+        // 一発別格の重厚ファンファーレ
+        playNoiseBurst(0.24, 'bandpass', 600, 3600, 0.20, 1.4);
+        playTone(261.63, 0.45, 'sawtooth', 0.13, 0);
+        playTone(523.25, 0.45, 'triangle', 0.16, 0.04);
+        playTone(783.99, 0.48, 'triangle', 0.16, 0.12);
+        playTone(1046.5, 0.62, 'sine', 0.20, 0.22);
+        playTone(1567.98, 0.65, 'sine', 0.14, 0.30);
         break;
-      case 'win_mid':
-        [587.33, 739.99, 880, 1174.66].forEach((f, i) => this.tone(f, 0.28, 'triangle', 0.18, i * 0.07));
+      case 'agari_special':
+        playSE('ippatsu');
         break;
-      case 'win_rare':
-      case 'win_yakuman':
-        [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
-          this.tone(f, 0.42, 'sawtooth', 0.16, i * 0.07);
-          this.tone(f * 0.5, 0.42, 'triangle', 0.15, i * 0.07);
-        });
+      case 'debug_unlock':
+        playTone(659.25, 0.09, 'sine', 0.12, 0);
+        playTone(987.77, 0.14, 'triangle', 0.14, 0.07);
         break;
-      case 'knife_slash': // ブラックジャック鋭い切り裂きSE
-        this.noiseBurst(0.14, 4200, 'highpass', 0.3);
-        this.tone(1800, 0.16, 'sawtooth', 0.18, 0, 260);
-        break;
-      case 'queen_heal': // レッドクイーン華やか癒やしSE
-        [880, 1108.73, 1318.51, 1760].forEach((f, i) => this.tone(f, 0.38, 'sine', 0.14, i * 0.07));
-        break;
-      case 'lose_pt': // 実際に被和了で失点した時専用
-        this.tone(240, 0.26, 'sawtooth', 0.18, 0, 130);
-        this.tone(180, 0.34, 'triangle', 0.18, 0.12, 95);
-        break;
-      case 'unlock':
-        this.tone(880, 0.12, 'sine', 0.15, 0);
-        this.tone(1760, 0.22, 'sine', 0.16, 0.09);
+      default:
+        playTone(600, 0.08, 'sine', 0.08, 0);
         break;
     }
   }
+
+  return {
+    playSE,
+    setMuted: (m) => { muted = !!m; },
+    isMuted: () => muted
+  };
+})();
+
+/* =========================================================================
+ * カードデータ・描画（手札5枠固定・ミニカード・JOKER斜め帯・決め手赤枠）
+ * ========================================================================= */
+const SUITS = ['♠', '♥', '♣', '♦'];
+const RANKS_ASC = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+const RANK_VAL = {
+  '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '10': 10,
+  'J': 11, 'Q': 12, 'K': 13, 'A': 14
 };
 
-/* =========================================================
-   2. 全役データベース＆厳密役判定ロジック
-   ========================================================= */
-const SUITS = ['♠', '♥', '♦', '♣'];
-const VALUE_LABELS = { 1:'A', 2:'2', 3:'3', 4:'4', 5:'5', 6:'6', 7:'7', 8:'8', 9:'9', 10:'10', 11:'J', 12:'Q', 13:'K', 14:'A' };
-const COURT_VALS = [11, 12, 13, 14];
+function isRedSuit(suit) {
+  return suit === '♥' || suit === '♦';
+}
+function isBlackSuit(suit) {
+  return suit === '♠' || suit === '♣';
+}
+function isJokerCard(card) {
+  return !!(card && (card.isJoker || card.rank === 'JOKER'));
+}
+function cardKey(card) {
+  if (!card) return '';
+  if (isJokerCard(card)) return 'JOKER';
+  return `${card.suit}${card.rank}`;
+}
 
-const RARE_SPECIAL_YAKU = [
-  '天地人和', 'シン・AKB48', '酷使苦情', '5カード',
-  'ロイヤルストレートフラッシュ', '七三元', '黒龍', '赤龍',
-  'ブラックジャック', 'レッドクイーン'
-];
+function createFullDeck() {
+  const deck = [];
+  for (const suit of SUITS) {
+    for (const rank of RANKS_ASC) {
+      deck.push({
+        suit,
+        rank,
+        val: RANK_VAL[rank],
+        isJoker: false
+      });
+    }
+  }
+  // JOKER 2枚（黒背景・金縁＋斜め右肩上がり帯）
+  deck.push({ suit: 'JOKER', rank: 'JOKER', val: 99, isJoker: true });
+  deck.push({ suit: 'JOKER', rank: 'JOKER', val: 99, isJoker: true });
+  return deck;
+}
 
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function renderCardTile(card, opts = {}) {
+  const el = document.createElement('div');
+  if (!card) {
+    el.className = 'card-tile card-back';
+    return el;
+  }
+  if (isJokerCard(card)) {
+    el.className = 'card-tile joker-tile';
+    if (opts.selected) el.classList.add('selected');
+    if (opts.winning) el.classList.add('winning-mark');
+    const ribbon = document.createElement('div');
+    ribbon.className = 'joker-ribbon';
+    ribbon.textContent = 'JOKER';
+    el.appendChild(ribbon);
+    return el;
+  }
+
+  const colorCls = isRedSuit(card.suit) ? 'suit-red' : 'suit-black';
+  el.className = `card-tile ${colorCls}`;
+  if (opts.selected) el.classList.add('selected');
+  if (opts.winning) el.classList.add('winning-mark');
+
+  const top = document.createElement('div');
+  top.className = 'card-top-suit';
+  top.textContent = card.suit;
+
+  const mid = document.createElement('div');
+  mid.className = 'card-mid-big';
+  mid.textContent = card.rank;
+
+  const bot = document.createElement('div');
+  bot.className = 'card-bot-rank';
+  bot.textContent = card.rank;
+
+  el.appendChild(top);
+  el.appendChild(mid);
+  el.appendChild(bot);
+  return el;
+}
+
+function renderMiniCard(card, opts = {}) {
+  const el = document.createElement('div');
+  if (!card) {
+    el.className = 'mini-card joker-mini';
+    el.textContent = '?';
+    return el;
+  }
+  if (isJokerCard(card)) {
+    el.className = 'mini-card joker-mini';
+    if (opts.winning) el.classList.add('winning-mark');
+    el.textContent = 'JK';
+    return el;
+  }
+  const colorCls = isRedSuit(card.suit) ? 'suit-red' : 'suit-black';
+  el.className = `mini-card ${colorCls}`;
+  if (opts.winning) el.classList.add('winning-mark');
+
+  const top = document.createElement('div');
+  top.className = 'mini-top';
+  top.textContent = card.suit;
+
+  const bot = document.createElement('div');
+  bot.className = 'mini-bot';
+  bot.textContent = card.rank;
+
+  el.appendChild(top);
+  el.appendChild(bot);
+  return el;
+}
+
+/* =========================================================================
+ * 役一覧＆5枚役判定エンジン（v18確定仕様・ツーペイコウ JJQKK/QQKAA限定）
+ * ========================================================================= */
 const YAKU_LIST = [
-  // 基本役（10pt以下・JOKER不可・原則要リーチ）
-  { name:'ストレート', score:4, cat:'基本役', joker:'forbidden', requireReach:true,
-    desc:'絵札（J・Q・K・A）が1枚以上絡む5枚連番（A始点1-2-3-4-5・終点10-J-Q-K-A有効、A跨ぎNG、混色）。JOKER不可・要リーチ。',
-    sample:[{suit:'♠',val:10},{suit:'♥',val:11},{suit:'♦',val:12},{suit:'♣',val:13},{suit:'♠',val:9}] },
-  { name:'フラッシュ', score:5, cat:'基本役', joker:'forbidden', requireReach:true,
-    desc:'同一スート5枚で、絵札（J・Q・K・A）が2枚以上絡む（1枚以下は役無し）。自スート一致で+1pt。JOKER不可・要リーチ。',
-    sample:[{suit:'♠',val:14},{suit:'♠',val:12},{suit:'♠',val:9},{suit:'♠',val:6},{suit:'♠',val:3}] },
-  { name:'フルハウス', score:6, cat:'基本役', joker:'forbidden', requireReach:true,
-    desc:'ワンペア＋スリーカードで、片方のみ絵札（両方絵札はトイハウス）。JOKER不可・要リーチ。',
-    sample:[{suit:'♠',val:13},{suit:'♥',val:13},{suit:'♦',val:13},{suit:'♣',val:5},{suit:'♠',val:5}] },
-  { name:'ニューハウス', score:7, cat:'基本役', joker:'forbidden', requireReach:true,
-    desc:'任意のワンペア＋同一スートの3連番（A始点・終点有効、A跨ぎNG）。JOKER不可・要リーチ。',
-    sample:[{suit:'♥',val:8},{suit:'♦',val:8},{suit:'♠',val:4},{suit:'♠',val:5},{suit:'♠',val:6}] },
-  { name:'ロイヤルストレート', score:8, cat:'基本役', joker:'forbidden', requireReach:true,
-    desc:'10・J・Q・K・A の5枚（混色）。JOKER不可・要リーチ。',
-    sample:[{suit:'♠',val:10},{suit:'♥',val:11},{suit:'♦',val:12},{suit:'♣',val:13},{suit:'♠',val:14}] },
+  // 基本役（10pt以下・JOKER不可・原則リーチ要）
+  {
+    id: 'one_pair', name: 'ワンペア', basePt: 2, category: '基本役', jokerAllowed: false, jokerPenalty: 0, requireReach: true,
+    desc: '同ランク2枚組（JOKER不可・要リーチ）。',
+    sample: ['♠A', '♥A', '♣4', '♦8', '♠K']
+  },
+  {
+    id: 'two_pair', name: 'ツーペア', basePt: 4, category: '基本役', jokerAllowed: false, jokerPenalty: 0, requireReach: true,
+    desc: '同ランク2枚組が2つ（JOKER不可・要リーチ）。',
+    sample: ['♠7', '♥7', '♣J', '♦J', '♠3']
+  },
+  {
+    id: 'three_kind', name: 'スリーカード', basePt: 6, category: '基本役', jokerAllowed: false, jokerPenalty: 0, requireReach: true,
+    desc: '同ランク3枚（JOKER不可・要リーチ）。',
+    sample: ['♠9', '♥9', '♣9', '♦2', '♠Q']
+  },
+  {
+    id: 'straight', name: 'ストレート', basePt: 8, category: '基本役', jokerAllowed: false, jokerPenalty: 0, requireReach: true,
+    desc: '5枚の連続数字（A始点2-3-4-5-A・A終点10-J-Q-K-A可／A跨ぎ不可・JOKER不可）。',
+    sample: ['♠5', '♥6', '♣7', '♦8', '♠9']
+  },
+  {
+    id: 'flush', name: 'フラッシュ', basePt: 10, category: '基本役', jokerAllowed: false, jokerPenalty: 0, requireReach: true,
+    desc: '同一スート5枚（JOKER不可・要リーチ。待ちスート同色河捨て例外あり）。',
+    sample: ['♠2', '♠5', '♠8', '♠J', '♠A']
+  },
 
-  // 中級役（12〜18pt・JOKER可で-2pt・ダマテン可）
-  { name:'ブラックジャック', score:12, cat:'中級役', joker:'allowed', requireReach:false,
-    desc:'黒Jペア（♠/♣）＋黒スート（♠/♣混合可）の3連番（A跨ぎNG）。JOKER代用可(-2pt)・ダマテン可。',
-    sample:[{suit:'♠',val:11},{suit:'♣',val:11},{suit:'♠',val:7},{suit:'♣',val:8},{suit:'♠',val:9}] },
-  { name:'レッドクイーン', score:12, cat:'中級役', joker:'allowed', requireReach:false,
-    desc:'赤Qペア（♥/♦）＋赤スート（♥/♦混合可）の3連番（A跨ぎNG）。JOKER代用可(-2pt)・ダマテン可。',
-    sample:[{suit:'♥',val:12},{suit:'♦',val:12},{suit:'♥',val:2},{suit:'♦',val:3},{suit:'♥',val:4}] },
-  { name:'ツーペイコウ', score:13, cat:'中級役', joker:'allowed', requireReach:false,
-    desc:'絵札ペアを連番結合する「JJQKK」または「QQKAA」の2パターンのみ限定。JOKER代用可(-2pt)・ダマテン可。',
-    sample:[{suit:'♠',val:12},{suit:'♥',val:12},{suit:'♦',val:13},{suit:'♣',val:14},{suit:'♠',val:14}] },
-  { name:'トイハウス', score:14, cat:'中級役', joker:'allowed', requireReach:false,
-    desc:'ワンペア＋スリーカードがすべて絵札（J・Q・K・A）で構成されるフルハウス。JOKER代用可(-2pt)・ダマテン可。',
-    sample:[{suit:'♠',val:14},{suit:'♥',val:14},{suit:'♦',val:14},{suit:'♣',val:11},{suit:'♠',val:11}] },
-  { name:'ストレートフラッシュ', score:15, cat:'中級役', joker:'allowed', requireReach:false,
-    desc:'同一スートの5枚連番（絵札有無不問、A跨ぎNG）。JOKER代用可(-2pt)・ダマテン可。',
-    sample:[{suit:'♦',val:5},{suit:'♦',val:6},{suit:'♦',val:7},{suit:'♦',val:8},{suit:'♦',val:9}] },
-  { name:'黒龍', score:18, cat:'中級役', joker:'allowed', requireReach:false,
-    desc:'絵札なし・黒スート単一（♠または♣）の偶数5枚（2・4・6・8・10）。フラッシュ系。JOKER代用可(-2pt)。',
-    sample:[{suit:'♠',val:2},{suit:'♠',val:4},{suit:'♠',val:6},{suit:'♠',val:8},{suit:'♠',val:10}] },
-  { name:'赤龍', score:18, cat:'中級役', joker:'allowed', requireReach:false,
-    desc:'絵札なし・赤スート単一（♥または♦）の偶数5枚（2・4・6・8・10）。フラッシュ系。JOKER代用可(-2pt)。',
-    sample:[{suit:'♥',val:2},{suit:'♥',val:4},{suit:'♥',val:6},{suit:'♥',val:8},{suit:'♥',val:10}] },
+  // 中級〜上級役（12〜18pt・JOKER代用可で -2pt・ダマテン可）
+  {
+    id: 'full_house', name: 'フルハウス', basePt: 12, category: '中級役', jokerAllowed: true, jokerPenalty: 2, requireReach: false,
+    desc: 'スリーカード＋ワンペア（JOKER代用時 -2pt）。',
+    sample: ['♠K', '♥K', '♣K', '♦6', '♠6']
+  },
+  {
+    id: 'blackjack', name: 'ブラックジャック', basePt: 12, category: '中級役', jokerAllowed: true, jokerPenalty: 2, requireReach: false,
+    desc: '黒J（♠J/♣J）ペア＋黒連番3枚（JOKER代用時 -2pt）。',
+    sample: ['♠J', '♣J', '♠3', '♠4', '♠5']
+  },
+  {
+    id: 'red_queen', name: 'レッドクイーン', basePt: 12, category: '中級役', jokerAllowed: true, jokerPenalty: 2, requireReach: false,
+    desc: '赤Q（♥Q/♦Q）ペア＋赤連番3枚（JOKER代用時 -2pt）。',
+    sample: ['♥Q', '♦Q', '♥8', '♥9', '♥10']
+  },
+  {
+    id: 'two_peikou', name: 'ツーペイコウ', basePt: 13, category: '中級役', jokerAllowed: true, jokerPenalty: 2, requireReach: false,
+    desc: '絵札ペアを連番でつなぐ形（JJQKK または QQKAA の2パターンのみ／JOKER代用時 -2pt）。',
+    sample: ['♠J', '♥J', '♣Q', '♦Q', '♠K']
+  },
+  {
+    id: 'toy_house', name: 'トイハウス', basePt: 14, category: '上級役', jokerAllowed: true, jokerPenalty: 2, requireReach: false,
+    desc: '5枚すべて絵札（J,Q,K）で構成されるフルハウス（JOKER代用時 -2pt）。',
+    sample: ['♠Q', '♥Q', '♣Q', '♦K', '♠K']
+  },
+  {
+    id: 'straight_flush', name: 'ストレートフラッシュ', basePt: 15, category: '上級役', jokerAllowed: true, jokerPenalty: 2, requireReach: false,
+    desc: '同一スートの5連番（ロイヤルストレート除く／JOKER代用時 -2pt）。',
+    sample: ['♥4', '♥5', '♥6', '♥7', '♥8']
+  },
+  {
+    id: 'black_dragon', name: '黒龍', basePt: 18, category: '上級役', jokerAllowed: true, jokerPenalty: 2, requireReach: false,
+    desc: '黒スート（♠/♣）の偶数5枚（2,4,6,8,10／JOKER代用時 -2pt）。',
+    sample: ['♠2', '♣4', '♠6', '♣8', '♠10']
+  },
+  {
+    id: 'red_dragon', name: '赤龍', basePt: 18, category: '上級役', jokerAllowed: true, jokerPenalty: 2, requireReach: false,
+    desc: '赤スート（♥/♦）の偶数5枚（2,4,6,8,10／JOKER代用時 -2pt）。',
+    sample: ['♥2', '♦4', '♥6', '♦8', '♥10']
+  },
 
-  // 役満級（20〜30pt・ダマテン可）
-  { name:'4カード', score:20, cat:'役満級', joker:'forbidden', requireReach:false,
-    desc:'同じ数字4枚（絵札問わず）＋素のカード1枚。JOKER使用不可・ダマテン可。',
-    sample:[{suit:'♠',val:9},{suit:'♥',val:9},{suit:'♦',val:9},{suit:'♣',val:9},{suit:'♠',val:2}] },
-  { name:'七三元', score:21, cat:'役満級', joker:'allowed', requireReach:false,
-    desc:'7が3枚＋Aが2枚（777＋AA）の特殊フルハウス。JOKER代用可(-2pt)・ダマテン可。',
-    sample:[{suit:'♠',val:7},{suit:'♥',val:7},{suit:'♦',val:7},{suit:'♣',val:14},{suit:'♠',val:14}] },
-  { name:'ロイヤルストレートフラッシュ', score:30, cat:'役満級', joker:'allowed', requireReach:false,
-    desc:'同一スートの 10・J・Q・K・A。JOKER代用可(-2pt)・ダマテン可。',
-    sample:[{suit:'♠',val:10},{suit:'♠',val:11},{suit:'♠',val:12},{suit:'♠',val:13},{suit:'♠',val:14}] },
+  // 役満級（20〜30pt・4カードはJOKER不可、それ以外はJOKER代用時 -2pt）
+  {
+    id: 'four_kind', name: '4カード', basePt: 20, category: '役満級', jokerAllowed: false, jokerPenalty: 0, requireReach: false,
+    desc: '同ランク4枚＋1枚（JOKER使用不可・素の4枚のみ）。',
+    sample: ['♠8', '♥8', '♣8', '♦8', '♠A']
+  },
+  {
+    id: 'seven_sangen', name: '七三元', basePt: 24, category: '役満級', jokerAllowed: true, jokerPenalty: 2, requireReach: false,
+    desc: '7系・3系・元（A/絵札系）の三元構成5枚（JOKER代用時 -2pt）。',
+    sample: ['♠7', '♥7', '♣3', '♦A', '♠K']
+  },
+  {
+    id: 'royal_straight_flush', name: 'ロイヤルストレートフラッシュ', basePt: 26, category: '役満級', jokerAllowed: true, jokerPenalty: 2, requireReach: false,
+    desc: '同一スートの 10-J-Q-K-A（JOKER代用時 -2pt）。',
+    sample: ['♠10', '♠J', '♠Q', '♠K', '♠A']
+  },
 
-  // JOKER必須役（-2pt免除・ダマテン可）
-  { name:'AKB48', score:24, cat:'JOKER必須', joker:'required', requireReach:false,
-    desc:'スート問わず A・K・4・8 ＋ JOKER（ババ）。JOKER必須のため-2pt免除。',
-    sample:[{suit:'♠',val:14},{suit:'♥',val:13},{isJoker:true},{suit:'♦',val:4},{suit:'♣',val:8}] },
-  { name:'5カード', score:25, cat:'JOKER必須', joker:'required', requireReach:false,
-    desc:'同じ数字4枚 ＋ JOKER。JOKER必須のため-2pt免除。',
-    sample:[{suit:'♠',val:14},{suit:'♥',val:14},{suit:'♦',val:14},{suit:'♣',val:14},{isJoker:true}] },
-  { name:'酷使苦情', score:29, cat:'JOKER必須', joker:'required', requireReach:false,
-    desc:'5・9・4・9 ＋ JOKER で、4枚が4スート（♠・♥・♦・♣）コンプリート。-2pt免除。',
-    sample:[{suit:'♠',val:5},{suit:'♥',val:9},{suit:'♦',val:4},{suit:'♣',val:9},{isJoker:true}] },
-  { name:'シン・AKB48', score:48, cat:'JOKER必須', joker:'required', requireReach:false,
-    desc:'JOKER以外の4枚（A・K・4・8）がすべて♥スートで成立する最強役。-2pt免除。',
-    sample:[{suit:'♥',val:14},{suit:'♥',val:13},{isJoker:true},{suit:'♥',val:4},{suit:'♥',val:8}] }
+  // JOKER必須役（-2ptペナルティ免除・河JOKERロン対象）
+  {
+    id: 'akb48', name: 'AKB48', basePt: 22, category: 'JOKER必須役', jokerAllowed: true, jokerPenalty: 0, requireReach: false, requiresJoker: true,
+    desc: 'A・K・B（JOKER）要素を組み合わせたJOKER必須役（-2pt免除）。',
+    sample: ['♠A', '♥K', '♣A', '♦K', 'JOKER']
+  },
+  {
+    id: 'five_card', name: '5カード', basePt: 25, category: 'JOKER必須役', jokerAllowed: true, jokerPenalty: 0, requireReach: false, requiresJoker: true,
+    desc: '同ランク4枚＋JOKERで5枚揃えるJOKER必須役（-2pt免除）。',
+    sample: ['♠K', '♥K', '♣K', '♦K', 'JOKER']
+  },
+  {
+    id: 'kushi_kujo', name: '酷使苦情', basePt: 26, category: 'JOKER必須役', jokerAllowed: true, jokerPenalty: 0, requireReach: false, requiresJoker: true,
+    desc: 'JOKER酷使・4スート関連のJOKER必須役（-2pt免除）。',
+    sample: ['♠9', '♥9', '♣9', '♦9', 'JOKER']
+  },
+  {
+    id: 'shin_akb48', name: 'シン・AKB48', basePt: 30, category: 'JOKER必須役', jokerAllowed: true, jokerPenalty: 0, requireReach: false, requiresJoker: true,
+    desc: 'A・K・JOKER最高峰構成のJOKER必須役（-2pt免除）。',
+    sample: ['♠A', '♥A', '♣K', '♦K', 'JOKER']
+  }
 ];
 
-function isStraight5(vals) {
-  const uniq = [...new Set(vals)].sort((a, b) => a - b);
-  if (uniq.length !== 5) return false;
-  if (uniq[4] - uniq[0] === 4) return true;
-  // A始点 (A=14 を 1 として 1,2,3,4,5)
-  const lowA = uniq.map(v => v === 14 ? 1 : v).sort((a, b) => a - b);
-  return lowA[4] - lowA[0] === 4;
+function parseSampleCards(sampleList) {
+  if (!Array.isArray(sampleList)) return [];
+  return sampleList.map((token) => {
+    if (token === 'JOKER') return { suit: 'JOKER', rank: 'JOKER', val: 99, isJoker: true };
+    const suit = token[0];
+    const rank = token.slice(1);
+    return { suit, rank, val: RANK_VAL[rank] || 0, isJoker: false };
+  });
 }
 
-function isStraight3(vals) {
-  const uniq = [...new Set(vals)].sort((a, b) => a - b);
-  if (uniq.length !== 3) return false;
-  if (uniq[2] - uniq[0] === 2) return true;
-  const lowA = uniq.map(v => v === 14 ? 1 : v).sort((a, b) => a - b);
-  return lowA[2] - lowA[0] === 2;
+function isStraightVals5(vals) {
+  if (vals.length !== 5) return false;
+  const sorted = [...vals].sort((a, b) => a - b);
+  if (new Set(sorted).size !== 5) return false;
+  // 通常連番
+  let normalConsec = true;
+  for (let i = 1; i < 5; i++) {
+    if (sorted[i] !== sorted[i - 1] + 1) {
+      normalConsec = false;
+      break;
+    }
+  }
+  if (normalConsec) return true;
+  // A始点（A=14 -> 2,3,4,5,14）
+  const aceLow = [2, 3, 4, 5, 14];
+  return aceLow.every((v, idx) => sorted[idx] === v);
 }
 
-function evaluateConcrete5(cards, hasJokerOrig) {
-  const vals = cards.map(c => c.val);
-  const suits = cards.map(c => c.suit);
-  const uniqSuits = [...new Set(suits)];
-  const counts = {};
-  vals.forEach(v => counts[v] = (counts[v] || 0) + 1);
-  const countEntries = Object.entries(counts).map(([v, c]) => ({ val: Number(v), cnt: c })).sort((a, b) => b.cnt - a.cnt || b.val - a.val);
-  const courtCount = vals.filter(v => COURT_VALS.includes(v)).length;
-  const isFlush5 = uniqSuits.length === 1;
-  const isStr5 = isStraight5(vals);
-  const sortedVals = [...vals].sort((a, b) => a - b);
-  const isRoyalSet = JSON.stringify(sortedVals) === JSON.stringify([10, 11, 12, 13, 14]);
+function isConsec3Vals(v1, v2, v3) {
+  const arr = [v1, v2, v3].sort((a, b) => a - b);
+  if (new Set(arr).size !== 3) return false;
+  if (arr[1] === arr[0] + 1 && arr[2] === arr[1] + 1) return true;
+  // A始点 2-3-A
+  return arr[0] === 2 && arr[1] === 3 && arr[2] === 14;
+}
 
+function getRankCounts(cards) {
+  const map = new Map();
+  for (const c of cards) {
+    if (isJokerCard(c)) continue;
+    map.set(c.rank, (map.get(c.rank) || 0) + 1);
+  }
+  return map;
+}
+
+function matchSingleYakuOn5(yaku, cards5, usedJokerCount, opts) {
+  const normals = cards5.filter((c) => !isJokerCard(c));
+  const jokers = cards5.filter((c) => isJokerCard(c));
+  const vals = normals.map((c) => c.val);
+  const suits = normals.map((c) => c.suit);
+  const countsMap = getRankCounts(normals);
+  const countsArr = Array.from(countsMap.values()).sort((a, b) => b - a);
+  const sameSuitAll5 = normals.length === 5 && suits.every((s) => s === suits[0]);
+  const straight5 = isStraightVals5(vals);
+
+  if (yaku.requiresJoker && jokers.length === 0) return false;
+  if (!yaku.jokerAllowed && jokers.length > 0) return false;
+  if (yaku.requireReach && !opts.isReach) return false;
+
+  switch (yaku.id) {
+    case 'royal_straight_flush': {
+      if (!sameSuitAll5) return false;
+      const setV = new Set(vals);
+      return setV.size === 5 && [10, 11, 12, 13, 14].every((v) => setV.has(v));
+    }
+    case 'five_card': {
+      return jokers.length >= 1 && countsArr[0] === 4;
+    }
+    case 'kushi_kujo': {
+      return jokers.length >= 1 && countsArr[0] >= 3;
+    }
+    case 'shin_akb48': {
+      return jokers.length >= 1 && (countsMap.get('A') || 0) >= 1 && (countsMap.get('K') || 0) >= 1;
+    }
+    case 'akb48': {
+      return jokers.length >= 1 && ((countsMap.get('A') || 0) >= 1 || (countsMap.get('K') || 0) >= 1);
+    }
+    case 'four_kind': {
+      return jokers.length === 0 && countsArr[0] === 4;
+    }
+    case 'seven_sangen': {
+      const has7 = (countsMap.get('7') || 0) >= 1;
+      const has3 = (countsMap.get('3') || 0) >= 1;
+      const hasHonorRank = vals.some((v) => v >= 11 || v === 14);
+      return has7 && has3 && hasHonorRank;
+    }
+    case 'red_dragon': {
+      return normals.length === 5 &&
+        suits.every((s) => isRedSuit(s)) &&
+        vals.every((v) => v <= 10 && v % 2 === 0) &&
+        new Set(vals).size === 5;
+    }
+    case 'black_dragon': {
+      return normals.length === 5 &&
+        suits.every((s) => isBlackSuit(s)) &&
+        vals.every((v) => v <= 10 && v % 2 === 0) &&
+        new Set(vals).size === 5;
+    }
+    case 'straight_flush': {
+      return sameSuitAll5 && straight5;
+    }
+    case 'toy_house': {
+      const allPicture = normals.length === 5 && vals.every((v) => v >= 11 && v <= 13);
+      return allPicture && countsArr[0] === 3 && countsArr[1] === 2;
+    }
+    case 'two_peikou': {
+      // 厳密仕様：JJQKK または QQKAA の2パターンのみ
+      if (normals.length !== 5) return false;
+      const jCnt = countsMap.get('J') || 0;
+      const qCnt = countsMap.get('Q') || 0;
+      const kCnt = countsMap.get('K') || 0;
+      const aCnt = countsMap.get('A') || 0;
+      const isJJQKK = jCnt === 2 && qCnt === 2 && kCnt === 1;
+      const isQQKAA = qCnt === 2 && kCnt === 1 && aCnt === 2;
+      return isJJQKK || isQQKAA;
+    }
+    case 'blackjack': {
+      const blackJCount = normals.filter((c) => isBlackSuit(c.suit) && c.rank === 'J').length;
+      const blackCards = normals.filter((c) => isBlackSuit(c.suit));
+      if (blackJCount < 2 || blackCards.length < 3) return false;
+      for (let i = 0; i < blackCards.length; i++) {
+        for (let j = i + 1; j < blackCards.length; j++) {
+          for (let k = j + 1; k < blackCards.length; k++) {
+            if (isConsec3Vals(blackCards[i].val, blackCards[j].val, blackCards[k].val)) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+    case 'red_queen': {
+      const redQCount = normals.filter((c) => isRedSuit(c.suit) && c.rank === 'Q').length;
+      const redCards = normals.filter((c) => isRedSuit(c.suit));
+      if (redQCount < 2 || redCards.length < 3) return false;
+      for (let i = 0; i < redCards.length; i++) {
+        for (let j = i + 1; j < redCards.length; j++) {
+          for (let k = j + 1; k < redCards.length; k++) {
+            if (isConsec3Vals(redCards[i].val, redCards[j].val, redCards[k].val)) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+    case 'full_house': {
+      return countsArr[0] === 3 && countsArr[1] === 2;
+    }
+    case 'flush': {
+      return sameSuitAll5;
+    }
+    case 'straight': {
+      return straight5;
+    }
+    case 'three_kind': {
+      return countsArr[0] === 3;
+    }
+    case 'two_pair': {
+      return countsArr[0] === 2 && countsArr[1] === 2;
+    }
+    case 'one_pair': {
+      return countsArr[0] === 2;
+    }
+    default:
+      return false;
+  }
+}
+
+function expandJokersForEval(cards5) {
+  const jokers = cards5.filter((c) => isJokerCard(c));
+  const normals = cards5.filter((c) => !isJokerCard(c));
+  if (jokers.length === 0) {
+    return [{ cards: cards5, jokerCount: 0 }];
+  }
   const candidates = [];
-  const pushYaku = (name, score, cat, requireReach, isFlushType = false, flushSuit = null) => {
-    const penalty = (hasJokerOrig && cat !== 'JOKER必須') ? -2 : 0;
-    candidates.push({ name, baseScore: score, netBase: score + penalty, penalty, cat, requireReach, isFlushType, flushSuit });
+  for (const suit of SUITS) {
+    for (const rank of RANKS_ASC) {
+      candidates.push({ suit, rank, val: RANK_VAL[rank], isJoker: false, substitutedFromJoker: true });
+    }
+  }
+  const combos = [];
+  function dfs(idx, picked) {
+    if (picked.length === jokers.length) {
+      combos.push({ cards: [...normals, ...picked], jokerCount: jokers.length });
+      return;
+    }
+    for (let i = idx; i < candidates.length; i++) {
+      picked.push(candidates[i]);
+      dfs(i, picked);
+      picked.pop();
+    }
+  }
+  dfs(0, []);
+  return combos;
+}
+
+function evaluateHand5(cards5, opts = {}) {
+  if (!Array.isArray(cards5) || cards5.length !== 5) return null;
+
+  const evalOpts = {
+    isReach: !!opts.isReach,
+    isDoubleReach: !!opts.isDoubleReach,
+    isIppatsu: !!opts.isIppatsu,
+    isFirstTurn: !!opts.isFirstTurn,
+    mySuit: opts.mySuit || '♠',
+    omoteDora: Array.isArray(opts.omoteDora) ? opts.omoteDora : [],
+    uraDora: Array.isArray(opts.uraDora) ? opts.uraDora : [],
+    revealUra: !!opts.revealUra
   };
 
-  // 役満級
-  if (isFlush5 && isRoyalSet) pushYaku('ロイヤルストレートフラッシュ', 30, '役満級', false, true, uniqSuits[0]);
-  if (countEntries[0].cnt === 3 && countEntries[1]?.cnt === 2 && countEntries[0].val === 7 && countEntries[1].val === 14) {
-    pushYaku('七三元', 21, '役満級', false, false, null);
-  }
-  if (!hasJokerOrig && countEntries[0].cnt === 4) {
-    pushYaku('4カード', 20, '役満級', false, false, null);
-  }
+  const expandedList = expandJokersForEval(cards5);
+  let bestResult = null;
 
-  // 中級役
-  if (isFlush5 && JSON.stringify(sortedVals) === JSON.stringify([2, 4, 6, 8, 10])) {
-    if (uniqSuits[0] === '♠' || uniqSuits[0] === '♣') pushYaku('黒龍', 18, '中級役', false, true, uniqSuits[0]);
-    if (uniqSuits[0] === '♥' || uniqSuits[0] === '♦') pushYaku('赤龍', 18, '中級役', false, true, uniqSuits[0]);
-  }
-  if (isFlush5 && isStr5) pushYaku('ストレートフラッシュ', 15, '中級役', false, true, uniqSuits[0]);
-  if (countEntries[0].cnt === 3 && countEntries[1]?.cnt === 2 && COURT_VALS.includes(countEntries[0].val) && COURT_VALS.includes(countEntries[1].val)) {
-    pushYaku('トイハウス', 14, '中級役', false, false, null);
-  }
-  // ツーペイコウ：JJQKK または QQKAA の2パターンのみ厳密限定
-  if (JSON.stringify(sortedVals) === JSON.stringify([11, 11, 12, 13, 13]) ||
-      JSON.stringify(sortedVals) === JSON.stringify([12, 12, 13, 14, 14])) {
-    pushYaku('ツーペイコウ', 13, '中級役', false, false, null);
-  }
-  // ブラックジャック（黒Jペア＋黒スート3連番）
-  const blackJ = cards.filter(c => c.val === 11 && (c.suit === '♠' || c.suit === '♣'));
-  if (blackJ.length >= 2) {
-    const rest = [];
-    let usedJ = 0;
-    cards.forEach(c => {
-      if (c.val === 11 && (c.suit === '♠' || c.suit === '♣') && usedJ < 2) usedJ++;
-      else rest.push(c);
-    });
-    if (rest.length === 3 && rest.every(c => c.suit === '♠' || c.suit === '♣') && isStraight3(rest.map(c => c.val))) {
-      pushYaku('ブラックジャック', 12, '中級役', false, false, null);
-    }
-  }
-  // レッドクイーン（赤Qペア＋赤スート3連番）
-  const redQ = cards.filter(c => c.val === 12 && (c.suit === '♥' || c.suit === '♦'));
-  if (redQ.length >= 2) {
-    const rest = [];
-    let usedQ = 0;
-    cards.forEach(c => {
-      if (c.val === 12 && (c.suit === '♥' || c.suit === '♦') && usedQ < 2) usedQ++;
-      else rest.push(c);
-    });
-    if (rest.length === 3 && rest.every(c => c.suit === '♥' || c.suit === '♦') && isStraight3(rest.map(c => c.val))) {
-      pushYaku('レッドクイーン', 12, '中級役', false, false, null);
-    }
-  }
+  for (const exp of expandedList) {
+    for (const yaku of YAKU_LIST) {
+      if (!matchSingleYakuOn5(yaku, exp.cards, exp.jokerCount, evalOpts)) continue;
 
-  // 基本役（JOKER不可・要リーチ）
-  if (!hasJokerOrig) {
-    if (isRoyalSet) pushYaku('ロイヤルストレート', 8, '基本役', true, false, null);
-    // ニューハウス（任意ワンペア＋同スート3連番）
-    for (const pairEntry of countEntries.filter(e => e.cnt >= 2)) {
-      const rest = [];
-      let skipped = 0;
-      cards.forEach(c => {
-        if (c.val === pairEntry.val && skipped < 2) skipped++;
-        else rest.push(c);
-      });
-      if (rest.length === 3 && new Set(rest.map(c => c.suit)).size === 1 && isStraight3(rest.map(c => c.val))) {
-        pushYaku('ニューハウス', 7, '基本役', true, false, null);
+      let pt = yaku.basePt;
+      const breakdown = [`${yaku.name}（${yaku.basePt}pt）`];
+
+      if (exp.jokerCount > 0 && yaku.jokerPenalty > 0) {
+        const pen = yaku.jokerPenalty * exp.jokerCount;
+        pt -= pen;
+        breakdown.push(`JOKER代用補正（-${pen}pt）`);
       }
-    }
-    if (countEntries[0].cnt === 3 && countEntries[1]?.cnt === 2) {
-      const c1 = COURT_VALS.includes(countEntries[0].val);
-      const c2 = COURT_VALS.includes(countEntries[1].val);
-      if ((c1 && !c2) || (!c1 && c2)) pushYaku('フルハウス', 6, '基本役', true, false, null);
-    }
-    if (isFlush5 && courtCount >= 2) pushYaku('フラッシュ', 5, '基本役', true, true, uniqSuits[0]);
-    if (isStr5 && courtCount >= 1) pushYaku('ストレート', 4, '基本役', true, false, null);
-  }
 
-  return candidates;
-}
-
-function evaluateHand5(cards, opts = {}) {
-  if (!cards || cards.length !== 5) return null;
-  const jokers = cards.filter(c => c.isJoker);
-  const normals = cards.filter(c => !c.isJoker);
-  const allCandidates = [];
-
-  // 1. JOKER必須役の判定（JOKER1枚＋通常4枚）
-  if (jokers.length === 1 && normals.length === 4) {
-    const nVals = normals.map(c => c.val).sort((a, b) => a - b);
-    const nSuits = normals.map(c => c.suit);
-    // シン・AKB48 / AKB48
-    if (JSON.stringify(nVals) === JSON.stringify([4, 8, 13, 14])) {
-      if (nSuits.every(s => s === '♥')) {
-        allCandidates.push({ name:'シン・AKB48', baseScore:48, netBase:48, penalty:0, cat:'JOKER必須', requireReach:false, isFlushType:false, flushSuit:null });
-      } else {
-        allCandidates.push({ name:'AKB48', baseScore:24, netBase:24, penalty:0, cat:'JOKER必須', requireReach:false, isFlushType:false, flushSuit:null });
+      if (evalOpts.isDoubleReach) {
+        pt += 2;
+        breakdown.push('ダブルリーチ（+2pt）');
       }
-    }
-    // 5カード
-    if (new Set(nVals).size === 1) {
-      allCandidates.push({ name:'5カード', baseScore:25, netBase:25, penalty:0, cat:'JOKER必須', requireReach:false, isFlushType:false, flushSuit:null });
-    }
-    // 酷使苦情（5,9,4,9＋4スートコンプリート）
-    if (JSON.stringify(nVals) === JSON.stringify([4, 5, 9, 9]) && new Set(nSuits).size === 4) {
-      allCandidates.push({ name:'酷使苦情', baseScore:29, netBase:29, penalty:0, cat:'JOKER必須', requireReach:false, isFlushType:false, flushSuit:null });
-    }
-  }
 
-  // 2. 通常5枚またはJOKERオールマイティ展開（中級〜役満級）
-  if (jokers.length === 0) {
-    allCandidates.push(...evaluateConcrete5(normals, false));
-  } else if (jokers.length === 1) {
-    for (const s of SUITS) {
-      for (let v = 2; v <= 14; v++) {
-        const sub = [...normals, { suit: s, val: v }];
-        allCandidates.push(...evaluateConcrete5(sub, true));
+      if (evalOpts.isIppatsu) {
+        pt += 2;
+        breakdown.push('一発（+2pt）');
+      }
+
+      if (evalOpts.isFirstTurn) {
+        pt += 5;
+        breakdown.push('天地人和（+5pt）');
+      }
+
+      // ドラ加点（表ドラ＋裏ドラ開示時）
+      const allDora = [...evalOpts.omoteDora, ...(evalOpts.revealUra ? evalOpts.uraDora : [])];
+      let doraHits = 0;
+      for (const d of allDora) {
+        if (!d || isJokerCard(d)) continue;
+        for (const c of exp.cards) {
+          if (!isJokerCard(c) && c.suit === d.suit && c.rank === d.rank) {
+            doraHits++;
+          }
+        }
+      }
+      if (doraHits > 0) {
+        pt += doraHits;
+        breakdown.push(`ドラ加点×${doraHits}（+${doraHits}pt）`);
+      }
+
+      pt = Math.max(1, pt);
+      if (!bestResult || pt > bestResult.totalPt) {
+        bestResult = {
+          yakuId: yaku.id,
+          yakuName: yaku.name,
+          category: yaku.category,
+          basePt: yaku.basePt,
+          totalPt: pt,
+          isIppatsu: evalOpts.isIppatsu,
+          isDoubleReach: evalOpts.isDoubleReach,
+          isTenchiJinwa: evalOpts.isFirstTurn,
+          breakdown
+        };
       }
     }
   }
 
-  // ルール部屋・リーチ条件フィルタ
-  const filtered = allCandidates.filter(y => {
-    if (opts.roomRule === 'room_trial' && y.cat !== '基本役') return false;
-    if (y.requireReach && !opts.isReached && !opts.isTenchi) return false;
-    return true;
-  });
-
-  if (filtered.length === 0) return null;
-  filtered.sort((a, b) => b.netBase - a.netBase);
-  return filtered[0];
+  return bestResult;
 }
 
-function getTenpaiWaits(cards4, opts = {}) {
-  if (!cards4 || cards4.length !== 4) return [];
-  const waits = [];
-  for (const s of SUITS) {
-    for (let v = 2; v <= 14; v++) {
-      const test = [...cards4, { suit: s, val: v }];
-      const res = evaluateHand5(test, { ...opts, isReached: true });
-      if (res) waits.push({ suit: s, val: v, yaku: res });
+/* =========================================================================
+ * ロン可否・河JOKERロン制限・フラッシュ待ち同スート河捨て例外
+ * ========================================================================= */
+function isFlushWaitingWithSameSuitDiscard(hand4, myRiver, mySuit) {
+  if (!Array.isArray(hand4) || hand4.length !== 4 || !Array.isArray(myRiver)) return false;
+  const normals4 = hand4.filter((c) => !isJokerCard(c));
+  if (normals4.length < 3) return false;
+  const targetSuit = normals4[0].suit;
+  if (!normals4.every((c) => c.suit === targetSuit)) return false;
+  // 自分の河に同スートの打牌がある場合はフリテン例外でロン可能
+  return myRiver.some((rc) => rc && !isJokerCard(rc) && rc.suit === targetSuit);
+}
+
+function isFuritenOnCard(hand4, targetCard, myRiver, mySuit) {
+  if (!Array.isArray(myRiver) || myRiver.length === 0) return false;
+  if (isFlushWaitingWithSameSuitDiscard(hand4, myRiver, mySuit)) {
+    return false;
+  }
+  const tKey = cardKey(targetCard);
+  return myRiver.some((rc) => cardKey(rc) === tKey);
+}
+
+function canRonOnDiscard(hand4, discardedCard, myRiver, evalOpts = {}, skippedRon = false) {
+  if (skippedRon) return null;
+  if (!Array.isArray(hand4) || hand4.length !== 4 || !discardedCard) return null;
+
+  const evalForCheck = { ...evalOpts, isReach: true };
+  const candidate5 = [...hand4, discardedCard];
+  const res = evaluateHand5(candidate5, evalForCheck);
+  if (!res) return null;
+
+  // 河に出たJOKERはJOKER必須役のみロン対象
+  if (isJokerCard(discardedCard)) {
+    const yMeta = YAKU_LIST.find((y) => y.id === res.yakuId);
+    if (!yMeta || !yMeta.requiresJoker) {
+      return null;
     }
   }
-  const jkRes = evaluateHand5([...cards4, { isJoker: true }], { ...opts, isReached: true });
-  if (jkRes) waits.push({ isJoker: true, yaku: jkRes });
-  return waits;
-}
 
-/* =========================================================
-   3. 段位戦（16階級・3連勝昇格／2連敗降格・降格リスク）・保存データ
-   ========================================================= */
-const DAN_RANKS = [
-  '五級','四級','三級','二級','一級',
-  '初段','二段','三段','四段','五段','六段','七段','八段','九段','十段','皆伝'
-];
-
-const ROOM_DAN_MAP = {
-  '二段':'room_trial', '五段':'room_trial', '八段':'room_trial',
-  '三段':'room_dama',  '六段':'room_dama',  '九段':'room_dama',
-  '四段':'room_gambler','七段':'room_gambler','十段':'room_gambler'
-};
-
-const STORAGE_KEY = 'jp2_save_v18_data';
-let userProfile = {
-  nickname: 'プレイヤー',
-  myId: 'JP2-' + Math.random().toString(36).substring(2, 7).toUpperCase(),
-  danIndex: 0,
-  winStreak: 0,
-  loseStreak: 0,
-  pvpWins: 0,
-  pvpLosses: 0,
-  cpuWins: 0,
-  cpuLosses: 0,
-  trophies: { beginner:false, main:false, master:false, trial:false, dama:false, gambler:false },
-  friends: [],
-  bubbleIndex: 0,
-  bubbleHidden: false
-};
-
-const BUBBLE_PRESETS = [
-  '通ればリーチ…', 'いい感じ！', '仕掛けるぞ！',
-  'ヘイカモ〜ン', '通しませんよ！', 'じっくり待つぜ',
-  'マジかよ…', 'なんだと！？', '勝たせてもらう', 'まだ終わらんよ'
-];
-
-function loadProfile() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) userProfile = Object.assign(userProfile, JSON.parse(raw));
-  } catch (e) {}
-}
-function saveProfile() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(userProfile)); } catch (e) {}
-}
-loadProfile();
-
-function getNextDanTargetRoom(danIndex) {
-  if (danIndex < 5) return 'any'; // 初段獲得までは全部屋はしご可
-  const nextRank = DAN_RANKS[danIndex + 1];
-  if (!nextRank) return 'kaiden_free'; // 皆伝到達後
-  if (nextRank === '皆伝') return 'any'; // 十段獲得後はフリー3連勝で皆伝
-  return ROOM_DAN_MAP[nextRank] || 'any';
-}
-
-function recordMatchDanResult(isWin, roomRule, isRankedMode) {
-  if (!isRankedMode) return '';
-  if (isWin) userProfile.pvpWins++; else userProfile.pvpLosses++;
-
-  const curRank = DAN_RANKS[userProfile.danIndex];
-  const reqRoom = getNextDanTargetRoom(userProfile.danIndex);
-  const isTargetRoom = (reqRoom === 'any' || reqRoom === 'kaiden_free' || reqRoom === roomRule);
-  let msg = '';
-
-  if (isWin) {
-    userProfile.loseStreak = 0; // 連敗リセットで維持
-    if (curRank === '皆伝') {
-      msg = '皆伝維持！（連勝記録更新）';
-    } else if (!isTargetRoom) {
-      msg = '対象外部屋のため昇格進捗なし（連敗はリセット）';
-    } else {
-      userProfile.winStreak++;
-      if (userProfile.winStreak >= 3) {
-        userProfile.danIndex = Math.min(DAN_RANKS.length - 1, userProfile.danIndex + 1);
-        userProfile.winStreak = 0;
-        userProfile.loseStreak = 0;
-        msg = `🎉 3連勝達成！『${DAN_RANKS[userProfile.danIndex]}』へ昇格！`;
-      } else {
-        msg = `昇格まであと ${3 - userProfile.winStreak} 連勝！`;
-      }
-    }
-  } else {
-    // 敗北時は対象外部屋でもカウント（降格リスク）
-    userProfile.winStreak = 0;
-    userProfile.loseStreak++;
-    if (userProfile.loseStreak >= 2) {
-      if (userProfile.danIndex > 0) {
-        userProfile.danIndex--;
-        msg = `⚠️ 2連敗により『${DAN_RANKS[userProfile.danIndex]}』へ降格（カウントリセット）`;
-      } else {
-        msg = '⚠️ 2連敗（五級維持・カウントリセット）';
-      }
-      userProfile.winStreak = 0;
-      userProfile.loseStreak = 0;
-    } else {
-      msg = isTargetRoom ? '⚠️ 1敗（次戦敗北で降格リスク）' : '⚠️ 対象外対戦で1敗（降格リスク発生中！）';
-    }
+  if (isFuritenOnCard(hand4, discardedCard, myRiver, evalOpts.mySuit)) {
+    return null;
   }
-  saveProfile();
-  return msg;
+
+  return res;
 }
 </script>
 <script>
-/* =========================================================
-   4. 演出コントローラ（指定10種＋カテゴリ・状態・サイクル）
-   ========================================================= */
-let activeCutinTimer = null;
-function playCutin(title, sub, seName = 'win_basic', extraHtml = '', minMs = 2000) {
-  return new Promise(resolve => {
-    gameState.isEffectLock = true;
-    const ov = document.getElementById('cutin-overlay');
-    document.getElementById('cutin-title').textContent = title;
-    document.getElementById('cutin-sub').textContent = sub;
-    document.getElementById('cutin-extra').innerHTML = extraHtml;
-    ov.classList.add('active');
-    if (seName) SoundEngine.play(seName);
-    clearTimeout(activeCutinTimer);
-    activeCutinTimer = setTimeout(() => {
-      ov.classList.remove('active');
-      gameState.isEffectLock = false;
-      resolve();
-    }, Math.max(2000, minMs));
-  });
-}
+/* =========================================================================
+ * [v18 第3部] 段位戦・戦績・30秒タイマー・PeerJS通信・対局進行・UI描画
+ * ========================================================================= */
 
-async function playYakuCutin(yakuName, catName, flags = {}) {
-  if (flags.isTenchi) {
-    await playCutin('✨ 天地人和 ✨', '初手完成の奇跡（+5pt）', 'win_rare', '', 2100);
-  }
-  if (flags.isIppatsu) {
-    await playCutin('⚡ 一発和了 ⚡', 'リーチ宣言直後1巡以内（+1pt）', 'ippatsu', '', 2100);
-  } else if (flags.isHaitei) {
-    await playCutin('🌊 海底撈月 🌊', '最後の1枚で和了（+1pt）', 'ippatsu', '', 2100);
-  }
+const STORAGE_KEY_V18 = 'janpoker_jp2_v18_save_v1';
 
-  // 指定10種専用演出
-  if (yakuName === 'シン・AKB48') {
-    const html = `<div style="margin-top:16px;font-size:1.7rem;font-weight:900;letter-spacing:0.15em;color:#ff80ab;">
-      A K <span id="akb-center-b" style="display:inline-block;padding:2px 8px;border:2px solid #ffd700;border-radius:6px;transition:transform 0.4s;">B</span> 4 8
-    </div>`;
-    const p = playCutin('💖 シン・AKB48 💖', 'センター反転！規格外48pt', 'win_yakuman', html, 2400);
-    setTimeout(() => {
-      const el = document.getElementById('akb-center-b');
-      if (el) { el.style.transform = 'rotateY(360deg)'; el.textContent = 'ババ'; el.style.background = '#111'; el.style.color = '#ffd700'; }
-    }, 750);
-    await p;
-    return;
-  }
-  if (yakuName === '七三元') {
-    const html = `<div class="reel-box">
-      <div id="reel-0" class="reel-cell">7</div>
-      <div id="reel-1" class="reel-cell">7</div>
-      <div id="reel-2" class="reel-cell">7</div>
-    </div>`;
-    const p = playCutin('🎰 七三元 🎰', '777＋AA 特殊フルハウス（21pt）', 'win_yakuman', html, 2400);
-    ['七', '三', '元'].forEach((ch, idx) => {
-      setTimeout(() => {
-        const cell = document.getElementById('reel-' + idx);
-        if (cell) { cell.classList.add('flip'); cell.textContent = ch; }
-      }, 450 + idx * 350);
-    });
-    await p;
-    return;
-  }
-  if (yakuName === 'ブラックジャック') {
-    const html = `<div><span class="stamp-badge stamp-bj">黒 JJ 刻印</span></div>`;
-    await playCutin('🗡️ ブラックジャック', '黒Jペア＋黒3連番（12pt）', 'knife_slash', html, 2100);
-    return;
-  }
-  if (yakuName === 'レッドクイーン') {
-    const html = `<div><span class="stamp-badge stamp-rq">赤 QQ 刻印</span></div>`;
-    await playCutin('👑 レッドクイーン', '赤Qペア＋赤3連番（12pt）', 'queen_heal', html, 2100);
-    return;
-  }
-  if (RARE_SPECIAL_YAKU.includes(yakuName)) {
-    await playCutin(`🔥 ${yakuName} 🔥`, `${catName}・指定特別演出`, 'win_rare', '', 2100);
-    return;
-  }
-  // カテゴリ別演出
-  if (catName === 'JOKER必須' || catName === '役満級') {
-    await playCutin(`👑 ${yakuName}`, `${catName}（ゴージャス和了）`, 'win_yakuman', '', 2000);
-  } else if (catName === '中級役') {
-    await playCutin(`✨ ${yakuName}`, `${catName}（ポップ和了）`, 'win_mid', '', 2000);
-  } else {
-    await playCutin(yakuName, `${catName}（ベーシック和了）`, 'win_basic', '', 2000);
-  }
-}
+const RANK_LADDER = [
+  '五級', '四級', '三級', '二級', '一級',
+  '初段', '二段', '三段', '四段', '五段',
+  '六段', '七段', '八段', '九段', '十段',
+  '皆伝'
+];
 
-/* =========================================================
-   5. ゲーム状態＆対局ルーティン・タイマー・AI
-   ========================================================= */
-const gameState = {
-  mode: 'beginner', // beginner | main | oni | room_trial | room_dama | room_gambler | pvp
-  isOnline: false,
-  isTimerEnabled: false,
-  isRanked: false,
-  mySeat: '♠', // ♠=先親スタート, ♥=後親スタート
-  oyaSeat: '♠',
-  cycle: 1, // 1 or 2(オーラス)
-  subRound: 1, // 1=♠親, 2=♥親
-  streakCount: 0,
-  kyotaku: 0,
-  scores: { '♠': 30, '♥': 30 },
-  deck: [],
-  omoteDora: [],
-  uraDora: [],
-  hands: { '♠': [], '♥': [] },
-  rivers: { '♠': [], '♥': [] },
-  selectedIdx: -1,
-  turnSeat: '♠',
-  turnCount: 0,
-  reached: { '♠': false, '♥': false },
-  doubleReached: { '♠': false, '♥': false },
-  reachTurn: { '♠': -99, '♥': -99 },
-  pendingRonCard: null,
-  timerSec: 30,
-  timerInterval: null,
-  resultTimerSec: 30,
-  resultTimerInterval: null,
-  isEffectLock: false,
-  lastWinningCard: null
+// 二段〜十段の昇格指定部屋
+const PROMOTION_ROOM_BY_RANK = {
+  '二段': '試練の部屋',
+  '五段': '試練の部屋',
+  '八段': '試練の部屋',
+  '三段': 'ダマテンの部屋',
+  '六段': 'ダマテンの部屋',
+  '九段': 'ダマテンの部屋',
+  '四段': '勝負師の部屋',
+  '七段': '勝負師の部屋',
+  '十段': '勝負師の部屋'
 };
 
-let prevScreenId = 'screen-title';
-function showScreen(id) {
-  const cur = document.querySelector('.screen.active');
-  if (cur && cur.id !== 'screen-yaku' && cur.id !== 'screen-manual') prevScreenId = cur.id;
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  const target = document.getElementById(id);
-  if (target) target.classList.add('active');
-}
-function closeSubScreen() { showScreen(prevScreenId || 'screen-title'); }
-function openCpuModeSelect() { showScreen('screen-cpu-select'); }
-function openOnlineLobby() { showScreen('screen-online'); }
-function openYakuScreen() { renderYakuScreen('基本役'); showScreen('screen-yaku'); }
-function openManualScreen() { showScreen('screen-manual'); }
+const BUBBLE_PRESETS = [
+  'さあ勝負だ！',
+  'いい手が入ってるぜ…',
+  'リーチだ！一発来い！',
+  '慎重にいくぞ…',
+  'ありがとうございました！'
+];
 
-function buildDeck() {
-  const d = [];
-  for (const s of SUITS) {
-    for (let v = 2; v <= 14; v++) d.push({ suit: s, val: v });
-  }
-  d.push({ isJoker: true });
-  for (let i = d.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [d[i], d[j]] = [d[j], d[i]];
-  }
-  return d;
-}
+const PEER_CONFIG = {
+  host: 'four51k1-peer-server.onrender.com',
+  port: 443,
+  path: '/',
+  secure: true
+};
 
-function getRoomDisplayName(mode) {
-  const map = {
-    beginner: 'ビギナー', main: 'メイン', oni: '鬼レンチャレンジ',
-    room_trial: '🔥試練の部屋', room_dama: '🧠ダマテン部屋',
-    room_gambler: '⚔️勝負師の部屋', pvp: '🌐通信対人戦'
+function createDefaultSaveData() {
+  return {
+    nickname: 'プレイヤー',
+    rankName: '初段',
+    winStreak: 0,      // 3連勝で昇格
+    lossStreak: 0,     // 2連敗で降格
+    totalWins: 0,
+    totalLosses: 0,
+    pvpWins: 0,
+    pvpLosses: 0,
+    commCpuWins: 0,
+    commCpuLosses: 0,
+    friends: [],
+    bubblesHidden: false,
+    debugUnlocked: false
   };
-  return map[mode] || mode;
 }
 
-function startCpuMatch(mode) {
-  gameState.mode = mode;
-  gameState.isOnline = false;
-  gameState.isTimerEnabled = false;
-  gameState.isRanked = false;
-  preparePlaceRoulette();
+function loadSaveData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_V18);
+    if (!raw) return createDefaultSaveData();
+    const parsed = JSON.parse(raw);
+    return { ...createDefaultSaveData(), ...parsed };
+  } catch (e) {
+    return createDefaultSaveData();
+  }
 }
 
-function startRoomSingle(roomRule) {
-  gameState.mode = roomRule;
-  gameState.isOnline = false;
-  gameState.isTimerEnabled = true; // 通信モード全般は30秒タイマーあり
-  gameState.isRanked = true;
-  preparePlaceRoulette();
+function saveUserData() {
+  try {
+    localStorage.setItem(STORAGE_KEY_V18, JSON.stringify(userData));
+  } catch (e) {}
 }
 
-let rouletteSpinTimer = null;
-function preparePlaceRoulette() {
-  SoundEngine.play('enter_room');
-  document.getElementById('roulette-mode-label').textContent = getRoomDisplayName(gameState.mode);
-  document.getElementById('roulette-wheel').textContent = '♠';
-  document.getElementById('roulette-wheel').style.color = '#3498db';
-  document.getElementById('roulette-status-text').textContent = '♠（青）＝先親 ／ ♥（赤）＝後親';
-  document.getElementById('btn-roulette-spin').style.display = 'inline-block';
-  document.getElementById('btn-roulette-proceed').style.display = 'none';
-  showScreen('screen-roulette');
+let userData = loadSaveData();
+let creditTapArmed = false;
+let creditTapTimer = null;
+
+/* =========================================================================
+ * 段位戦 昇降格・指定部屋・皆伝・降格リスク判定
+ * ========================================================================= */
+function isRoomEligibleForCurrentRank(rankName, roomName) {
+  if (!roomName) return false;
+  if (rankName === '皆伝') {
+    // 十段到達後、部屋はフリー（どの通信部屋でも可）で維持・降格対象
+    return true;
+  }
+  const idx = RANK_LADDER.indexOf(rankName);
+  const shodanIdx = RANK_LADDER.indexOf('初段');
+  if (idx >= 0 && idx < shodanIdx) {
+    // 初段獲得まではどのルール部屋をはしごしても対象
+    return true;
+  }
+  const requiredRoom = PROMOTION_ROOM_BY_RANK[rankName];
+  if (!requiredRoom) {
+    // 初段など指定部屋が独立設定されていない段位は部屋不問
+    return true;
+  }
+  return roomName === requiredRoom;
 }
 
-function spinPlaceRoulette() {
-  document.getElementById('btn-roulette-spin').style.display = 'none';
-  let ticks = 0;
-  let cur = '♠';
-  clearInterval(rouletteSpinTimer);
-  rouletteSpinTimer = setInterval(() => {
-    cur = (cur === '♠') ? '♥' : '♠';
-    const w = document.getElementById('roulette-wheel');
-    w.textContent = cur;
-    w.style.color = (cur === '♠') ? '#3498db' : '#e74c3c';
-    SoundEngine.play('roulette_tick');
-    ticks++;
-    if (ticks >= 14) {
-      clearInterval(rouletteSpinTimer);
-      const chosen = Math.random() < 0.5 ? '♠' : '♥';
-      gameState.mySeat = chosen;
-      w.textContent = chosen;
-      w.style.color = (chosen === '♠') ? '#3498db' : '#e74c3c';
-      document.getElementById('roulette-status-text').textContent =
-        chosen === '♠' ? '結果：♠（青）先親スタート！' : '結果：♥（赤）後親スタート！';
-      document.getElementById('btn-roulette-proceed').style.display = 'inline-block';
-      if (gameState.isOnline && peerConn && peerConn.open) {
-        peerConn.send({ type: 'ROULETTE_RESULT', hostSeat: chosen });
+function applyRankBattleResult(won, context = {}) {
+  // 通常CPUモードは戦績・段位非連動
+  if (!context.isCommMode) {
+    return { applied: false, message: '通常モードのため戦績・段位へは影響しません。' };
+  }
+
+  const roomName = context.roomName || '通信ルーム';
+  const eligible = isRoomEligibleForCurrentRank(userData.rankName, roomName);
+  const prevRank = userData.rankName;
+  let statusNote = '';
+
+  if (context.isPvp) {
+    if (won) { userData.pvpWins++; userData.totalWins++; }
+    else { userData.pvpLosses++; userData.totalLosses++; }
+  } else {
+    if (won) { userData.commCpuWins++; userData.totalWins++; }
+    else { userData.commCpuLosses++; userData.totalLosses++; }
+  }
+
+  if (won) {
+    userData.lossStreak = 0; // 1勝で連敗カウントリセット（連敗しなければ維持）
+    if (prevRank === '皆伝') {
+      // 皆伝到達後は昇格なし（維持・日々精進）
+      statusNote = '皆伝維持（連敗しなければ維持・昇格なし）';
+    } else if (!eligible) {
+      // 対象外部屋での勝利は昇格カウント進行なし（対象部屋へ戻れば昇格再開）
+      const req = PROMOTION_ROOM_BY_RANK[prevRank] || '指定部屋';
+      statusNote = `対象外部屋での勝利のため昇格進捗は保留（昇格指定：${req}）`;
+    } else {
+      userData.winStreak += 1;
+      if (userData.winStreak >= 3) {
+        const nextIdx = Math.min(RANK_LADDER.length - 1, RANK_LADDER.indexOf(prevRank) + 1);
+        userData.rankName = RANK_LADDER[nextIdx];
+        userData.winStreak = 0;
+        userData.lossStreak = 0;
+        statusNote = userData.rankName === '皆伝'
+          ? '3連勝達成！「皆伝」へ到達しました！以降は連敗で降格する維持ステージです。'
+          : `3連勝達成！${prevRank} → ${userData.rankName} へ昇格（カウントリセット）`;
+      } else {
+        statusNote = `昇格まであと ${3 - userData.winStreak} 勝（${userData.winStreak}/3連勝）`;
       }
     }
-  }, 85);
-}
+  } else {
+    // 敗北時：対象部屋・対象外部屋問わず敗北はカウントされ、2連敗で1ランクダウン
+    userData.winStreak = 0;
+    userData.lossStreak += 1;
+    if (!eligible) {
+      statusNote = `対象外部屋での敗戦カウント（降格リスク：${userData.lossStreak}/2連敗）`;
+    } else {
+      statusNote = `敗戦カウント（降格まであと ${2 - userData.lossStreak} 敗／${userData.lossStreak}/2連敗）`;
+    }
 
-function proceedAfterRoulette() {
-  gameState.cycle = 1;
-  gameState.subRound = 1;
-  gameState.oyaSeat = '♠';
-  gameState.streakCount = 0;
-  gameState.kyotaku = 0;
-  gameState.scores = { '♠': 30, '♥': 30 };
-  startNewHandRound();
-}
-
-async function startNewHandRound() {
-  stopTimers();
-  showScreen('screen-game');
-  gameState.deck = buildDeck();
-  const doraCount = (gameState.cycle >= 2) ? 2 : 1;
-  gameState.omoteDora = [];
-  gameState.uraDora = [];
-  for (let i = 0; i < doraCount; i++) {
-    gameState.omoteDora.push(gameState.deck.pop());
-    gameState.uraDora.push(gameState.deck.pop());
+    if (userData.lossStreak >= 2) {
+      const curIdx = RANK_LADDER.indexOf(prevRank);
+      if (curIdx > 0) {
+        userData.rankName = RANK_LADDER[curIdx - 1];
+        statusNote = `2連敗により降格！${prevRank} → ${userData.rankName} から仕切り直し（カウントリセット）`;
+      } else {
+        statusNote = `2連敗カウント到達（${prevRank} 維持・カウントリセット）`;
+      }
+      userData.winStreak = 0;
+      userData.lossStreak = 0;
+    }
   }
 
-  // 親は5枚スタート、子は4枚スタート
-  const koSeat = gameState.oyaSeat === '♠' ? '♥' : '♠';
-  gameState.hands = { '♠': [], '♥': [] };
-  for (let i = 0; i < 5; i++) gameState.hands[gameState.oyaSeat].push(gameState.deck.pop());
-  for (let i = 0; i < 4; i++) gameState.hands[koSeat].push(gameState.deck.pop());
-
-  gameState.rivers = { '♠': [], '♥': [] };
-  gameState.selectedIdx = -1;
-  gameState.turnSeat = gameState.oyaSeat;
-  gameState.turnCount = 0;
-  gameState.reached = { '♠': false, '♥': false };
-  gameState.doubleReached = { '♠': false, '♥': false };
-  gameState.reachTurn = { '♠': -99, '♥': -99 };
-  gameState.pendingRonCard = null;
-  gameState.lastWinningCard = null;
-
-  // 3・6・9連チャン供託ルール
-  if (gameState.streakCount > 0 && gameState.streakCount % 3 === 0) {
-    gameState.scores[koSeat] -= 2;
-    gameState.kyotaku += 2;
-  }
-
-  renderGameScreen();
-  const cycLabel = (gameState.cycle >= 2 ? 'オーラスサイクル' : '第1サイクル') + ` ${gameState.oyaSeat}場`;
-  await playCutin(cycLabel, `表ドラ${doraCount}枚・裏ドラ${doraCount}枚`, 'cycle_shuffle', '', 2000);
-  beginTurn();
+  saveUserData();
+  syncPeerProfilePayload();
+  return { applied: true, message: statusNote };
 }
 
-function beginTurn() {
-  renderGameScreen();
-  if (gameState.isTimerEnabled) startTurnTimer();
-  const oppSeat = gameState.mySeat === '♠' ? '♥' : '♠';
-  if (!gameState.isOnline && gameState.turnSeat === oppSeat) {
-    setTimeout(runCpuTurn, 650);
+function buildRankLampHtml(winStreak, lossStreak) {
+  let html = '<span class="rank-lamp-row" title="勝3連勝ランプ・負2連敗ランプ">';
+  for (let i = 0; i < 3; i++) {
+    html += `<span class="lamp-dot ${i < winStreak ? 'win-on' : ''}"></span>`;
+  }
+  html += '<span style="font-size:10px; opacity:0.65;">/</span>';
+  for (let j = 0; j < 2; j++) {
+    html += `<span class="lamp-dot ${j < lossStreak ? 'loss-on' : ''}"></span>`;
+  }
+  html += '</span>';
+  return html;
+}
+
+/* =========================================================================
+ * 画面遷移・モーダル・カットイン・30秒タイマー（演出中ロスタイム停止）
+ * ========================================================================= */
+function showScreen(screenId) {
+  document.querySelectorAll('.screen').forEach((sec) => {
+    sec.classList.toggle('active', sec.id === screenId);
+  });
+  if (screenId === 'screen-lobby') {
+    refreshLobbyUi();
   }
 }
 
-function startTurnTimer() {
-  clearInterval(gameState.timerInterval);
-  gameState.timerSec = 30;
-  updateTimerBadge();
-  gameState.timerInterval = setInterval(() => {
-    if (gameState.isEffectLock) return; // 演出中はロスタイム停止
-    gameState.timerSec--;
-    updateTimerBadge();
-    if (gameState.timerSec <= 0) {
-      clearInterval(gameState.timerInterval);
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.add('open');
+}
+
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.remove('open');
+}
+
+let cutinTimerId = null;
+let cutinActiveUntil = 0;
+
+function isCutinBlockingTimer() {
+  return Date.now() < cutinActiveUntil;
+}
+
+function playCutin(mainText, subText = '', seKind = 'agari', minDurationMs = 2000) {
+  const overlay = document.getElementById('cutin-overlay');
+  const mainEl = document.getElementById('cutin-main');
+  const subEl = document.getElementById('cutin-sub');
+  if (!overlay || !mainEl || !subEl) return;
+
+  mainEl.textContent = mainText;
+  subEl.textContent = subText;
+  overlay.classList.add('active');
+
+  const holdMs = Math.max(2000, minDurationMs);
+  cutinActiveUntil = Math.max(cutinActiveUntil, Date.now() + holdMs);
+
+  if (seKind) {
+    SoundEngine.playSE(seKind);
+  }
+
+  if (cutinTimerId) clearTimeout(cutinTimerId);
+  cutinTimerId = setTimeout(() => {
+    cutinActiveUntil = 0;
+    overlay.classList.remove('active');
+    updateTimerDisplay();
+  }, holdMs);
+
+  updateTimerDisplay();
+}
+
+let turnTimerSeconds = 30;
+let turnTimerInterval = null;
+let resultTimerSeconds = 30;
+let resultTimerInterval = null;
+
+function stopAllTimers() {
+  if (turnTimerInterval) {
+    clearInterval(turnTimerInterval);
+    turnTimerInterval = null;
+  }
+  if (resultTimerInterval) {
+    clearInterval(resultTimerInterval);
+    resultTimerInterval = null;
+  }
+}
+
+function isCurrentModeTimed() {
+  return !!(gameState && gameState.isCommMode);
+}
+
+function startTurnTimer30() {
+  if (turnTimerInterval) {
+    clearInterval(turnTimerInterval);
+    turnTimerInterval = null;
+  }
+  if (!isCurrentModeTimed()) {
+    turnTimerSeconds = 0;
+    updateTimerDisplay();
+    return;
+  }
+  turnTimerSeconds = 30;
+  updateTimerDisplay();
+
+  turnTimerInterval = setInterval(() => {
+    if (!gameState || gameState.phase === 'ended' || gameState.phase === 'result') return;
+    // 演出中はロスタイムとしてカウント停止
+    if (isCutinBlockingTimer()) {
+      updateTimerDisplay();
+      return;
+    }
+    turnTimerSeconds = Math.max(0, turnTimerSeconds - 1);
+    updateTimerDisplay();
+    if (turnTimerSeconds <= 0) {
+      clearInterval(turnTimerInterval);
+      turnTimerInterval = null;
       handleTurnTimeout();
     }
   }, 1000);
 }
 
-function stopTimers() {
-  clearInterval(gameState.timerInterval);
-  clearInterval(gameState.resultTimerInterval);
+function updateTimerDisplay() {
+  const pill = document.getElementById('board-timer');
+  if (!pill) return;
+  if (!isCurrentModeTimed()) {
+    pill.textContent = '∞（時間無制限）';
+    pill.className = 'timer-pill';
+    return;
+  }
+  if (isCutinBlockingTimer()) {
+    pill.textContent = `ロスタイム停止 (${turnTimerSeconds}s)`;
+    pill.className = 'timer-pill paused';
+    return;
+  }
+  pill.textContent = `${turnTimerSeconds}s`;
+  pill.className = turnTimerSeconds <= 7 ? 'timer-pill warn' : 'timer-pill';
 }
 
-function updateTimerBadge() {
-  const el = document.getElementById('board-timer-center-badge');
-  if (!gameState.isTimerEnabled) { el.style.display = 'none'; return; }
-  el.style.display = 'inline-block';
-  el.textContent = gameState.timerSec + 's';
-  el.classList.toggle('danger', gameState.timerSec <= 8);
+function startResultTimer30() {
+  if (resultTimerInterval) {
+    clearInterval(resultTimerInterval);
+    resultTimerInterval = null;
+  }
+  const bar = document.getElementById('res-timer-bar');
+  const valEl = document.getElementById('res-timer-val');
+  if (!bar || !valEl) return;
+
+  if (!isCurrentModeTimed()) {
+    bar.classList.remove('active');
+    return;
+  }
+
+  resultTimerSeconds = 30;
+  bar.classList.add('active');
+  valEl.textContent = `${resultTimerSeconds}s`;
+
+  resultTimerInterval = setInterval(() => {
+    if (isCutinBlockingTimer()) {
+      bar.className = 'res-timer-bar active paused';
+      valEl.textContent = `演出停止 (${resultTimerSeconds}s)`;
+      return;
+    }
+    resultTimerSeconds = Math.max(0, resultTimerSeconds - 1);
+    bar.className = resultTimerSeconds <= 7 ? 'res-timer-bar active warn' : 'res-timer-bar active';
+    valEl.textContent = `${resultTimerSeconds}s`;
+    if (resultTimerSeconds <= 0) {
+      clearInterval(resultTimerInterval);
+      resultTimerInterval = null;
+      onClickResultNext();
+    }
+  }, 1000);
 }
 
 function handleTurnTimeout() {
-  const myS = gameState.mySeat;
-  if (gameState.pendingRonCard) {
-    gameState.pendingRonCard = null;
-    switchTurnAfterDiscard();
-    return;
-  }
-  if (gameState.turnSeat === myS) {
-    if (gameState.hands[myS].length === 4) onClickDraw();
-    if (gameState.hands[myS].length === 5) discardCardAt(4);
-  }
-}
+  if (!gameState || gameState.phase === 'ended' || gameState.phase === 'result') return;
+  if (gameState.isPvp && gameState.currentTurn !== gameState.mySuit) return;
+  if (!gameState.isPvp && gameState.currentTurn !== '♠') return;
 
-function onClickDraw() {
-  const s = gameState.mySeat;
-  if (gameState.turnSeat !== s || gameState.hands[s].length !== 4) return;
-  if (gameState.deck.length === 0) { finishRyukyoku(); return; }
-  const card = gameState.deck.pop();
-  gameState.hands[s].push(card);
-  SoundEngine.play('draw');
-  if (gameState.reached[s]) {
-    gameState.selectedIdx = 4;
-  }
-  renderGameScreen();
-}
-
-function onTapHandCard(idx) {
-  const s = gameState.mySeat;
-  if (gameState.turnSeat !== s || gameState.hands[s].length !== 5) return;
-  if (gameState.reached[s] && idx !== 4) return; // リーチ中はツモ牌のみ打牌可
-  if (gameState.selectedIdx === idx) {
-    discardCardAt(idx);
-  } else {
+  if (gameState.subPhase === 'draw') {
+    onClickDraw(true);
+  } else if (gameState.subPhase === 'discard') {
+    const idx = gameState.myReach ? Math.max(0, gameState.myHand.length - 1) : 0;
     gameState.selectedIdx = idx;
-    SoundEngine.play('select');
-    renderGameScreen();
+    onClickDiscardCard(idx, true);
   }
 }
 
-function discardCardAt(idx) {
-  const s = gameState.mySeat;
-  const hand = gameState.hands[s];
-  if (hand.length !== 5 || idx < 0 || idx >= 5) return;
-  const [discarded] = hand.splice(idx, 1);
-  gameState.rivers[s].push(discarded);
-  gameState.selectedIdx = -1;
-  SoundEngine.play('discard');
-  if (gameState.isOnline && peerConn && peerConn.open) {
-    peerConn.send({ type: 'DISCARD', seat: s, card: discarded });
-  }
-  afterAnyDiscard(s, discarded);
-}
+/* =========================================================================
+ * タイトルクレジット2段階タップ解錠・役一覧・戦績表示・デバッグ
+ * ========================================================================= */
+function onCreditTap() {
+  const box = document.getElementById('title-credit-box');
+  const hint = document.getElementById('title-credit-hint');
+  const bar = document.getElementById('debug-entry-bar');
 
-function afterAnyDiscard(discarderSeat, card) {
-  const receiverSeat = discarderSeat === '♠' ? '♥' : '♠';
-  // 河のJOKERはJOKER必須役のみロン対象・フリテンチェック
-  const waits = getTenpaiWaits(gameState.hands[receiverSeat], { roomRule: gameState.mode });
-  const isFuriten = checkFuriten(receiverSeat, waits);
-  const canRon = !isFuriten && waits.some(w => {
-    if (card.isJoker) return w.isJoker && w.yaku.cat === 'JOKER必須';
-    return !w.isJoker && w.suit === card.suit && w.val === card.val;
-  });
-
-  if (canRon && receiverSeat === gameState.mySeat) {
-    gameState.pendingRonCard = card;
-    renderGameScreen();
+  if (userData.debugUnlocked) {
+    openDebugModal();
     return;
   }
-  if (canRon && !gameState.isOnline && receiverSeat !== gameState.mySeat) {
-    executeAgari(receiverSeat, card, true);
-    return;
-  }
-  switchTurnAfterDiscard();
-}
 
-function checkFuriten(seat, waits) {
-  const myRiver = gameState.rivers[seat];
-  const isFlushWait = waits.some(w => w.yaku.isFlushType);
-  for (const w of waits) {
-    if (w.isJoker) continue;
-    if (myRiver.some(r => !r.isJoker && r.suit === w.suit && r.val === w.val)) return true;
-    if (isFlushWait && myRiver.some(r => !r.isJoker && r.suit === w.suit)) return true;
-  }
-  return false;
-}
-
-function switchTurnAfterDiscard() {
-  if (gameState.deck.length === 0) { finishRyukyoku(); return; }
-  gameState.turnSeat = gameState.turnSeat === '♠' ? '♥' : '♠';
-  gameState.turnCount++;
-  beginTurn();
-}
-
-async function onClickReach() {
-  const s = gameState.mySeat;
-  if (gameState.mode === 'room_dama' || gameState.reached[s]) return;
-  if (gameState.scores[s] < 1 || gameState.hands[s].length !== 5) return;
-  // 1枚切ってテンパイになるか確認
-  let canReach = false;
-  for (let i = 0; i < 5; i++) {
-    const rem = gameState.hands[s].filter((_, idx) => idx !== i);
-    if (getTenpaiWaits(rem, { roomRule: gameState.mode }).length > 0) { canReach = true; break; }
-  }
-  if (!canReach) return;
-
-  const isW = (gameState.rivers[s].length === 0 && gameState.turnCount <= 1);
-  gameState.reached[s] = true;
-  gameState.doubleReached[s] = isW;
-  gameState.reachTurn[s] = gameState.turnCount;
-  gameState.scores[s] -= 1;
-  gameState.kyotaku += 1;
-  renderGameScreen();
-  await playCutin(
-    isW ? '🔥 ダブルリーチ宣言！（+3pt）' : '⚡ リーチ宣言！（+2pt）',
-    '供託 1pt 投入',
-    isW ? 'double_reach' : 'reach',
-    '',
-    2000
-  );
-  renderGameScreen();
-}
-
-function onClickAgari() {
-  const s = gameState.mySeat;
-  if (gameState.pendingRonCard) {
-    const ronC = gameState.pendingRonCard;
-    gameState.pendingRonCard = null;
-    executeAgari(s, ronC, true);
-    return;
-  }
-  if (gameState.turnSeat === s && gameState.hands[s].length === 5) {
-    executeAgari(s, gameState.hands[s][4], false);
-  }
-}
-
-async function executeAgari(winnerSeat, winCard, isRon) {
-  stopTimers();
-  const loserSeat = winnerSeat === '♠' ? '♥' : '♠';
-  const hand5 = isRon ? [...gameState.hands[winnerSeat], winCard] : [...gameState.hands[winnerSeat]];
-  const isTenchi = (gameState.turnCount === 0 && gameState.rivers[winnerSeat].length === 0);
-  const yaku = evaluateHand5(hand5, {
-    roomRule: gameState.mode,
-    isReached: gameState.reached[winnerSeat],
-    isTenchi
-  });
-  if (!yaku) return;
-
-  const isIppatsu = gameState.reached[winnerSeat] && (gameState.turnCount - gameState.reachTurn[winnerSeat] <= 1);
-  const isHaitei = (!isRon && gameState.deck.length === 0);
-  const isOyaWin = (winnerSeat === gameState.oyaSeat);
-
-  let bonus = 0;
-  const lines = [`ベース役：${yaku.name}（${yaku.baseScore}pt）`];
-  if (yaku.penalty < 0) { bonus += yaku.penalty; lines.push(`阿漕なJOKER：${yaku.penalty}pt`); }
-  if (isTenchi) { bonus += 5; lines.push('天地人和：+5pt'); }
-  if (gameState.doubleReached[winnerSeat]) { bonus += 3; lines.push('ダブルリーチ：+3pt'); }
-  else if (gameState.reached[winnerSeat]) { bonus += 2; lines.push('リーチ：+2pt'); }
-  if (isIppatsu) { bonus += 1; lines.push('一発：+1pt'); }
-  if (isHaitei) { bonus += 1; lines.push('海底：+1pt'); }
-  if (isOyaWin) { bonus += 1; lines.push('親権：+1pt'); }
-  if (yaku.isFlushType && yaku.flushSuit === winnerSeat) { bonus += 1; lines.push('自スートボーナス：+1pt'); }
-
-  // ドラ・裏ドラ・スートドラ計算
-  const allDoraIndicators = [...gameState.omoteDora, ...gameState.uraDora];
-  let doraPt = 0, suitDoraPt = 0;
-  allDoraIndicators.forEach(ind => {
-    if (ind.isJoker) return;
-    const targetVal = (ind.val === 14) ? 2 : ind.val + 1;
-    hand5.forEach(c => {
-      if (!c.isJoker && c.val === targetVal) doraPt++;
-      if (!c.isJoker && gameState.reached[winnerSeat] && yaku.isFlushType && yaku.flushSuit === winnerSeat && c.suit === winnerSeat) {
-        suitDoraPt++;
-      }
-    });
-  });
-  if (doraPt > 0) { bonus += doraPt; lines.push(`ドラ・裏ドラ：+${doraPt}pt`); }
-  if (suitDoraPt > 0) { bonus += suitDoraPt; lines.push(`スートドラ：+${suitDoraPt}pt`); }
-
-  const totalGain = Math.max(1, yaku.baseScore + bonus);
-  const kyotakuGain = gameState.kyotaku;
-  gameState.kyotaku = 0;
-  gameState.scores[winnerSeat] += (totalGain + kyotakuGain);
-  gameState.scores[loserSeat] -= totalGain;
-  if (kyotakuGain > 0) lines.push(`供託総取り：+${kyotakuGain}pt`);
-
-  await playYakuCutin(yaku.name, yaku.cat, { isTenchi, isIppatsu, isHaitei });
-  if (loserSeat === gameState.mySeat) SoundEngine.play('lose_pt');
-
-  if (isOyaWin) gameState.streakCount++; else gameState.streakCount = 0;
-  showResultScreen({
-    headline: `${winnerSeat}（${winnerSeat === gameState.mySeat ? 'YOU' : '相手'}）${isRon ? 'ロン' : 'ツモ'}和了！ +${totalGain + kyotakuGain}pt`,
-    yakuSummary: `${yaku.name}（計 ${totalGain}pt）`,
-    hand5,
-    winCard,
-    lines,
-    isOyaWin
-  });
-}
-
-async function finishRyukyoku() {
-  stopTimers();
-  await playCutin('⚖️ 流局 ⚖️', 'ノーテン罰符精算へ', 'win_basic', '', 2000);
-  const tenpaiS = getTenpaiWaits(gameState.hands['♠'], { roomRule: gameState.mode }).length > 0;
-  const tenpaiH = getTenpaiWaits(gameState.hands['♥'], { roomRule: gameState.mode }).length > 0;
-  const lines = [];
-  if (!tenpaiS) { gameState.scores['♠'] -= 1; gameState.kyotaku += 1; lines.push('♠ ノーテン供託：-1pt'); }
-  if (!tenpaiH) { gameState.scores['♥'] -= 1; gameState.kyotaku += 1; lines.push('♥ ノーテン供託：-1pt'); }
-  const oyaTenpai = (gameState.oyaSeat === '♠') ? tenpaiS : tenpaiH;
-  if (oyaTenpai) {
-    gameState.streakCount++;
-    lines.push('親テンパイにつき連チャン継続！');
+  if (!creditTapArmed) {
+    creditTapArmed = true;
+    SoundEngine.playSE('debug_unlock');
+    if (box) box.classList.add('armed');
+    if (hint) hint.textContent = '解錠待機中… もう一度タップするとデバッグモードを起動します';
+    if (creditTapTimer) clearTimeout(creditTapTimer);
+    creditTapTimer = setTimeout(() => {
+      creditTapArmed = false;
+      if (box) box.classList.remove('armed');
+      if (hint) hint.textContent = '※クレジット2段階タップで隠しデバッグモード解錠';
+    }, 3500);
   } else {
-    gameState.streakCount = 0;
-    lines.push('親ノーテンにつき親権移動');
-  }
-  showResultScreen({
-    headline: '流局（山札切れ）',
-    yakuSummary: `供託プール：${gameState.kyotaku}pt`,
-    hand5: gameState.hands[gameState.mySeat],
-    winCard: null,
-    lines,
-    isOyaWin: oyaTenpai
-  });
-}
-
-function showResultScreen(info) {
-  document.getElementById('result-headline').textContent = info.headline;
-  document.getElementById('result-yaku-summary').textContent = info.yakuSummary;
-  document.getElementById('result-hand-row').innerHTML = info.hand5.map(c => {
-    const isWin = info.winCard && ((c.isJoker && info.winCard.isJoker) || (!c.isJoker && c.suit === info.winCard.suit && c.val === info.winCard.val));
-    return renderCardHtml(c, isWin);
-  }).join('');
-  document.getElementById('result-dora-reveal').innerHTML =
-    `<div>表ドラ: ${gameState.omoteDora.map(renderMiniCardHtml).join(' ')}</div>` +
-    `<div>裏ドラ: ${gameState.uraDora.map(renderMiniCardHtml).join(' ')}</div>`;
-  document.getElementById('result-breakdown').innerHTML = info.lines.join('<br>');
-
-  const matchEnded = checkMatchEndCondition(info.isOyaWin);
-  let danNotice = '';
-  if (matchEnded) {
-    const myWon = gameState.scores[gameState.mySeat] >= gameState.scores[gameState.mySeat === '♠' ? '♥' : '♠'];
-    if (gameState.isRanked) {
-      danNotice = recordMatchDanResult(myWon, gameState.mode, true);
-    } else {
-      if (myWon) userProfile.cpuWins++; else userProfile.cpuLosses++;
-      if (myWon && gameState.mode === 'beginner') userProfile.trophies.beginner = true;
-      if (myWon && gameState.mode === 'main') userProfile.trophies.main = true;
-      if (gameState.mode === 'oni' && gameState.streakCount >= 10) userProfile.trophies.master = true;
-      saveProfile();
+    creditTapArmed = false;
+    if (creditTapTimer) clearTimeout(creditTapTimer);
+    userData.debugUnlocked = true;
+    saveUserData();
+    SoundEngine.playSE('room_enter');
+    if (box) {
+      box.classList.remove('armed');
+      box.classList.add('debug-unlocked');
     }
-    document.getElementById('btn-result-next').textContent = '決着！もう一戦する';
-  } else {
-    document.getElementById('btn-result-next').textContent = '次の局へ進む →';
-  }
-  document.getElementById('result-dan-notice').textContent = danNotice;
-  gameState._matchEnded = matchEnded;
-  gameState._lastOyaWin = info.isOyaWin;
-
-  showScreen('screen-result');
-  if (gameState.isTimerEnabled) {
-    gameState.resultTimerSec = 30;
-    const rBadge = document.getElementById('result-timer-badge');
-    rBadge.style.display = 'inline-block';
-    rBadge.textContent = '30s';
-    clearInterval(gameState.resultTimerInterval);
-    gameState.resultTimerInterval = setInterval(() => {
-      gameState.resultTimerSec--;
-      rBadge.textContent = gameState.resultTimerSec + 's';
-      if (gameState.resultTimerSec <= 0) {
-        clearInterval(gameState.resultTimerInterval);
-        onResultNextAction();
-      }
-    }, 1000);
-  } else {
-    document.getElementById('result-timer-badge').style.display = 'none';
-  }
-}
-
-function checkMatchEndCondition(isOyaWin) {
-  if (gameState.scores['♠'] <= 0 || gameState.scores['♥'] <= 0) return true; // ハコワレ終了
-  if (gameState.mode === 'oni') {
-    if (gameState.streakCount >= 10) return true;
-    if (!isOyaWin && gameState.cycle >= 2 && gameState.subRound >= 2) return true;
-    return false;
-  }
-  if (!isOyaWin && gameState.cycle >= 2 && gameState.subRound >= 2) return true;
-  return false;
-}
-
-function onResultNextAction() {
-  stopTimers();
-  if (gameState._matchEnded) {
-    preparePlaceRoulette();
-    return;
-  }
-  if (!gameState._lastOyaWin) {
-    if (gameState.subRound === 1) {
-      gameState.subRound = 2;
-      gameState.oyaSeat = '♥';
-    } else {
-      gameState.cycle++;
-      gameState.subRound = 1;
-      gameState.oyaSeat = '♠';
-    }
-  }
-  startNewHandRound();
-}
-
-function runCpuTurn() {
-  const oppSeat = gameState.mySeat === '♠' ? '♥' : '♠';
-  if (gameState.turnSeat !== oppSeat) return;
-  if (gameState.hands[oppSeat].length === 4) {
-    if (gameState.deck.length === 0) { finishRyukyoku(); return; }
-    gameState.hands[oppSeat].push(gameState.deck.pop());
-  }
-  // ツモ和了チェック
-  const winCheck = evaluateHand5(gameState.hands[oppSeat], {
-    roomRule: gameState.mode,
-    isReached: gameState.reached[oppSeat],
-    isTenchi: (gameState.turnCount === 0 && gameState.rivers[oppSeat].length === 0)
-  });
-  if (winCheck && gameState.mode !== 'beginner') {
-    executeAgari(oppSeat, gameState.hands[oppSeat][4], false);
-    return;
-  }
-  // JOKERは基本温存して打牌
-  const hand = gameState.hands[oppSeat];
-  let dropIdx = hand.findIndex(c => !c.isJoker);
-  if (dropIdx < 0) dropIdx = 0;
-  const [discarded] = hand.splice(dropIdx, 1);
-  gameState.rivers[oppSeat].push(discarded);
-  SoundEngine.play('discard');
-  afterAnyDiscard(oppSeat, discarded);
-}
-
-/* =========================================================
-   6. カード描画・UI更新・吹き出し・PeerJS・デバッグチェッカー
-   ========================================================= */
-function renderCardHtml(card, isWinning = false, extraAttr = '') {
-  if (!card) return `<div class="playing-card face-down"></div>`;
-  const winCls = isWinning ? ' winning-mark' : '';
-  if (card.isJoker) {
-    return `<div class="playing-card joker${winCls}" ${extraAttr}><div class="joker-ribbon">JOKER</div></div>`;
-  }
-  const isRed = (card.suit === '♥' || card.suit === '♦');
-  const label = VALUE_LABELS[card.val] || card.val;
-  return `<div class="playing-card ${isRed ? 'red' : 'black'}${winCls}" ${extraAttr}>
-    <div class="card-top-suit">${card.suit}</div>
-    <div class="card-center-big">${card.suit}${label}</div>
-    <div class="card-bot-val">${label}</div>
-  </div>`;
-}
-
-function renderMiniCardHtml(card) {
-  if (!card) return `<span class="mini-card hidden-back">?</span>`;
-  if (card.isJoker) return `<span class="mini-card jk">JK</span>`;
-  const isRed = (card.suit === '♥' || card.suit === '♦');
-  return `<span class="mini-card ${isRed ? 'red' : ''}">${card.suit}${VALUE_LABELS[card.val]}</span>`;
-}
-
-function renderGameScreen() {
-  const myS = gameState.mySeat;
-  const oppS = myS === '♠' ? '♥' : '♠';
-  const cycHead = (gameState.cycle >= 2 ? 'オーラスサイクル' : '第1サイクル') + ` ${gameState.oyaSeat}場`;
-  document.getElementById('board-cycle-label').textContent = cycHead;
-  document.getElementById('board-streak-label').textContent = `(${gameState.streakCount}連チャン)`;
-  document.getElementById('board-room-label').textContent = getRoomDisplayName(gameState.mode);
-  document.getElementById('board-kyotaku-label').textContent = `供託: ${gameState.kyotaku}pt`;
-
-  // 左＝♠固定、右＝♥固定
-  document.getElementById('board-left-role').textContent = gameState.oyaSeat === '♠' ? '♠場（親）' : '♠場（子）';
-  document.getElementById('board-left-name').textContent = (myS === '♠') ? `YOU (${userProfile.nickname})` : '相手';
-  document.getElementById('board-left-score').textContent = `${gameState.scores['♠']}pt`;
-
-  document.getElementById('board-right-role').textContent = gameState.oyaSeat === '♥' ? '♥場（親）' : '♥場（子）';
-  document.getElementById('board-right-name').textContent = (myS === '♥') ? `YOU (${userProfile.nickname})` : '相手';
-  document.getElementById('board-right-score').textContent = `${gameState.scores['♥']}pt`;
-
-  document.getElementById('board-dora-row').innerHTML = gameState.omoteDora.map(renderMiniCardHtml).join('');
-
-  // 段位ランプ表示
-  const danPanel = document.getElementById('dan-progress-panel');
-  if (gameState.isRanked) {
-    danPanel.style.display = 'flex';
-    document.getElementById('dan-target-text').textContent = `${DAN_RANKS[userProfile.danIndex]} 昇格:3連勝`;
-    for (let i = 1; i <= 3; i++) document.getElementById('win-lamp-' + i).classList.toggle('win-on', userProfile.winStreak >= i);
-    for (let i = 1; i <= 2; i++) document.getElementById('lose-lamp-' + i).classList.toggle('lose-on', userProfile.loseStreak >= i);
-  } else {
-    danPanel.style.display = 'none';
-  }
-
-  // 相手手札・河・自分河
-  document.getElementById('opp-hand-row').innerHTML = gameState.hands[oppS].map(() => `<div class="mini-card hidden-back"></div>`).join('');
-  document.getElementById('opp-river-row').innerHTML = gameState.rivers[oppS].map(renderMiniCardHtml).join('');
-  document.getElementById('my-river-row').innerHTML = gameState.rivers[myS].map(renderMiniCardHtml).join('');
-
-  // 自分手札5枠
-  const myHand = gameState.hands[myS];
-  let handHtml = '';
-  for (let i = 0; i < 5; i++) {
-    const c = myHand[i];
-    if (c) {
-      const selCls = (gameState.selectedIdx === i) ? ' selected' : '';
-      handHtml += renderCardHtml(c, false, `onclick="onTapHandCard(${i})" style="${selCls ? 'transform:translateY(-7px);border-color:#ffd700;' : ''}"`);
-    } else {
-      handHtml += `<div class="playing-card" style="background:rgba(255,255,255,0.06);border:1.5px dashed rgba(255,255,255,0.28);"></div>`;
-    }
-  }
-  document.getElementById('my-hand-5row').innerHTML = handHtml;
-
-  // 4ボタン制御
-  const isMyTurn = (gameState.turnSeat === myS);
-  document.getElementById('btn-action-draw').disabled = !(isMyTurn && myHand.length === 4);
-  const canTsumo = (isMyTurn && myHand.length === 5 && !!evaluateHand5(myHand, {
-    roomRule: gameState.mode, isReached: gameState.reached[myS],
-    isTenchi: (gameState.turnCount === 0 && gameState.rivers[myS].length === 0)
-  }));
-  document.getElementById('btn-action-agari').disabled = !(canTsumo || !!gameState.pendingRonCard);
-  document.getElementById('btn-action-reach').disabled = !(isMyTurn && myHand.length === 5 && !gameState.reached[myS] && gameState.mode !== 'room_dama');
-  updateBubbleUI();
-}
-
-function updateBubbleUI() {
-  const myBar = document.getElementById('my-bubble-bar');
-  const myTxt = document.getElementById('my-bubble-text');
-  myBar.className = 'bubble-bar ' + (gameState.mySeat === '♠' ? 'spade-theme' : 'heart-theme');
-  myTxt.textContent = userProfile.bubbleHidden ? '自分：（非表示中）' : `自分：${BUBBLE_PRESETS[userProfile.bubbleIndex]}`;
-}
-function cycleMyBubble() {
-  userProfile.bubbleHidden = false;
-  userProfile.bubbleIndex = (userProfile.bubbleIndex + 1) % BUBBLE_PRESETS.length;
-  SoundEngine.play('bubble');
-  saveProfile();
-  updateBubbleUI();
-  if (gameState.isOnline && peerConn && peerConn.open) {
-    peerConn.send({ type: 'BUBBLE', text: BUBBLE_PRESETS[userProfile.bubbleIndex] });
-  }
-}
-function toggleMyBubbleHidden() {
-  userProfile.bubbleHidden = !userProfile.bubbleHidden;
-  SoundEngine.play('bubble');
-  saveProfile();
-  updateBubbleUI();
-}
-function exitGameToMenu() {
-  stopTimers();
-  showScreen(gameState.isRanked ? 'screen-online' : 'screen-title');
-}
-
-/* 役一覧画面 */
-function renderYakuScreen(activeCat) {
-  const cats = ['基本役', '中級役', '役満級', 'JOKER必須'];
-  document.getElementById('yaku-cat-tabs').innerHTML = cats.map(c =>
-    `<div class="tab-chip ${c === activeCat ? 'active' : ''}" onclick="renderYakuScreen('${c}')">${c}</div>`
-  ).join('');
-  const list = YAKU_LIST.filter(y => y.cat === activeCat);
-  document.getElementById('yaku-name-pills').innerHTML = list.map((y, idx) =>
-    `<div class="tab-chip ${idx === 0 ? 'active' : ''}" onclick="selectYakuDetail('${y.name}', this)">${y.name} (${y.score}pt)</div>`
-  ).join('');
-  if (list[0]) showYakuDetailCard(list[0]);
-}
-function selectYakuDetail(name, el) {
-  document.querySelectorAll('#yaku-name-pills .tab-chip').forEach(p => p.classList.remove('active'));
-  if (el) el.classList.add('active');
-  const y = YAKU_LIST.find(item => item.name === name);
-  if (y) showYakuDetailCard(y);
-}
-function showYakuDetailCard(y) {
-  document.getElementById('yaku-detail-card').innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-      <strong style="font-size:1.08rem;color:var(--gold);">${y.name}</strong>
-      <span class="title-badge">${y.score}pt</span>
-    </div>
-    <div class="sample-5row">${y.sample.map(c => renderCardHtml(c)).join('')}</div>
-    <div style="font-size:0.8rem;line-height:1.55;margin-top:6px;">${y.desc}</div>
-  `;
-}
-
-/* PeerJS 通信（four51k1-peer-server.onrender.com） */
-let peer = null, peerConn = null, heartbeatTimer = null;
-function initPeer(customId = null) {
-  if (peer && !peer.destroyed) return peer;
-  peer = new Peer(customId || undefined, {
-    host: 'four51k1-peer-server.onrender.com',
-    port: 443,
-    path: '/',
-    secure: true
-  });
-  peer.on('open', id => {
-    const url = `${location.origin}${location.pathname}?join=${encodeURIComponent(id)}`;
-    document.getElementById('host-room-info').innerHTML = `ルームID: <strong>${id}</strong><br>招待URL: ${url}`;
-  });
-  peer.on('connection', conn => {
-    peerConn = conn;
-    setupPeerConn(true);
-  });
-  return peer;
-}
-function createOnlineRoom() {
-  initPeer();
-}
-function copyInviteUrl() {
-  if (!peer || !peer.id) return;
-  const url = `${location.origin}${location.pathname}?join=${encodeURIComponent(peer.id)}`;
-  if (navigator.clipboard) navigator.clipboard.writeText(url);
-  alert('招待URLをコピーしました:\n' + url);
-}
-function joinOnlineRoom() {
-  const targetId = document.getElementById('guest-join-room-id').value.trim();
-  if (!targetId) return;
-  const p = initPeer();
-  const connectNow = () => {
-    peerConn = p.connect(targetId);
-    setupPeerConn(false);
-  };
-  if (p.open) connectNow(); else p.once('open', connectNow);
-}
-function setupPeerConn(isHost) {
-  peerConn.on('open', () => {
-    clearInterval(heartbeatTimer);
-    heartbeatTimer = setInterval(() => {
-      if (peerConn && peerConn.open) peerConn.send({ type: 'PING' });
-    }, 15000);
-    if (isHost) {
-      gameState.mode = document.getElementById('host-room-rule').value;
-      gameState.isOnline = true;
-      gameState.isTimerEnabled = true;
-      gameState.isRanked = true;
-      preparePlaceRoulette();
-    }
-  });
-  peerConn.on('data', msg => {
-    if (!msg || msg.type === 'PING') return;
-    if (msg.type === 'BUBBLE') {
-      document.getElementById('opp-bubble-text').textContent = '相手：' + msg.text;
-      SoundEngine.play('bubble');
-    } else if (msg.type === 'DISCARD') {
-      gameState.rivers[msg.seat].push(msg.card);
-      afterAnyDiscard(msg.seat, msg.card);
-    }
-  });
-}
-
-/* モーダル（ステータス・プロフィール・隠しデバッグ＆4枚役判定チェッカー） */
-function openModal(html) {
-  document.getElementById('modal-content').innerHTML = html;
-  document.getElementById('modal-backdrop').classList.add('open');
-}
-function onBackdropClick() { document.getElementById('modal-backdrop').classList.remove('open'); }
-
-function openStatusModal() {
-  const rankName = DAN_RANKS[userProfile.danIndex];
-  const pvpTotal = userProfile.pvpWins + userProfile.pvpLosses;
-  const pvpRate = pvpTotal ? Math.round((userProfile.pvpWins / pvpTotal) * 100) : 0;
-  const cpuTotal = userProfile.cpuWins + userProfile.cpuLosses;
-  const cpuRate = cpuTotal ? Math.round((userProfile.cpuWins / cpuTotal) * 100) : 0;
-  openModal(`
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <strong style="color:var(--gold);">戦績・段位・トロフィー</strong>
-      <button class="btn btn-sub" onclick="onBackdropClick()">閉じる</button>
-    </div>
-    <div style="font-size:0.84rem;line-height:1.6;">
-      <div>ニックネーム：<strong>${userProfile.nickname}</strong></div>
-      <div>現在段位：<strong style="color:var(--gold);">${rankName}</strong>（連勝 ${userProfile.winStreak}/3・連敗 ${userProfile.loseStreak}/2）</div>
-      <div>通信戦績：${userProfile.pvpWins}勝 ${userProfile.pvpLosses}敗（勝率 ${pvpRate}%）</div>
-      <div>CPU戦績：${userProfile.cpuWins}勝 ${userProfile.cpuLosses}敗（勝率 ${cpuRate}%）</div>
-    </div>
-  `);
-}
-
-function openProfileModal() {
-  openModal(`
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <strong style="color:var(--gold);">プロフィール・友達管理</strong>
-      <button class="btn btn-sub" onclick="onBackdropClick()">閉じる</button>
-    </div>
-    <div class="field-group">
-      <label class="field-label">ニックネーム</label>
-      <input id="prof-nick-input" value="${userProfile.nickname}">
-    </div>
-    <button class="btn btn-gold" style="width:100%;" onclick="saveNickFromModal()">保存する</button>
-  `);
-}
-function saveNickFromModal() {
-  const v = document.getElementById('prof-nick-input').value.trim();
-  if (v) userProfile.nickname = v;
-  saveProfile();
-  onBackdropClick();
-}
-
-let creditTapCount = 0, creditArmed = false, creditResetTimer = null;
-function handleCreditTap() {
-  creditTapCount++;
-  clearTimeout(creditResetTimer);
-  creditResetTimer = setTimeout(() => { creditTapCount = 0; }, 900);
-  if (!creditArmed && creditTapCount >= 2) {
-    creditArmed = true;
-    creditTapCount = 0;
-    document.getElementById('title-credit-box').classList.add('armed');
-    document.getElementById('credit-status-hint').textContent = '★ 開発デバッグ解錠済み：もう一度タップで起動';
-    SoundEngine.play('unlock');
-  } else if (creditArmed && creditTapCount >= 1) {
-    creditArmed = false;
-    creditTapCount = 0;
-    document.getElementById('title-credit-box').classList.remove('armed');
-    document.getElementById('credit-status-hint').textContent = '初期持ち点30pt・第2サイクルオーラス決着';
+    if (hint) hint.textContent = 'デバッグモード解錠済み（タップでツールを開く）';
+    if (bar) bar.style.display = 'block';
     openDebugModal();
   }
 }
 
+function openYakuModal() {
+  const container = document.getElementById('yaku-list-container');
+  if (!container) return;
+  container.innerHTML = '';
+
+  const categories = ['基本役', '中級役', '上級役', '役満級', 'JOKER必須役'];
+  for (const cat of categories) {
+    const group = YAKU_LIST.filter((y) => y.category === cat);
+    if (group.length === 0) continue;
+
+    const h3 = document.createElement('h3');
+    h3.style.margin = '12px 0 6px';
+    h3.style.color = 'var(--gold)';
+    h3.style.fontSize = '14px';
+    h3.textContent = `■ ${cat}`;
+    container.appendChild(h3);
+
+    for (const y of group) {
+      const card = document.createElement('div');
+      card.className = 'yaku-item';
+
+      const top = document.createElement('div');
+      top.style.display = 'flex';
+      top.style.justifyContent = 'space-between';
+      top.style.fontWeight = '900';
+      top.innerHTML = `<span>${y.name}</span><span style="color:var(--gold);">${y.basePt}pt</span>`;
+      card.appendChild(top);
+
+      const sampleRow = document.createElement('div');
+      sampleRow.className = 'yaku-sample-row';
+      for (const sc of parseSampleCards(y.sample)) {
+        sampleRow.appendChild(renderMiniCard(sc));
+      }
+      card.appendChild(sampleRow);
+
+      const desc = document.createElement('div');
+      desc.style.fontSize = '12px';
+      desc.style.color = 'var(--text-sub)';
+      desc.textContent = y.desc;
+      card.appendChild(desc);
+
+      container.appendChild(card);
+    }
+  }
+  openModal('modal-yaku');
+}
+
+function openStatusModal() {
+  const body = document.getElementById('status-detail-body');
+  if (!body) return;
+
+  const pvpTotal = userData.pvpWins + userData.pvpLosses;
+  const pvpRate = pvpTotal > 0 ? Math.round((userData.pvpWins / pvpTotal) * 100) : 0;
+  const cpuTotal = userData.commCpuWins + userData.commCpuLosses;
+  const cpuRate = cpuTotal > 0 ? Math.round((userData.commCpuWins / cpuTotal) * 100) : 0;
+  const reqRoom = userData.rankName === '皆伝'
+    ? 'フリー（部屋不問・維持ステージ）'
+    : (PROMOTION_ROOM_BY_RANK[userData.rankName] || '自由部屋');
+
+  body.innerHTML = `
+    <div>ニックネーム：<strong>${escapeHtml(userData.nickname)}</strong></div>
+    <div>現在段位：<strong style="color:var(--gold); font-size:16px;">${escapeHtml(userData.rankName)}</strong> ${buildRankLampHtml(userData.winStreak, userData.lossStreak)}</div>
+    <div>昇格条件：3連勝（現在 ${userData.winStreak}/3） ／ 降格条件：2連敗（現在 ${userData.lossStreak}/2・1ランクダウン＆カウントリセット）</div>
+    <div>昇格指定部屋：<strong>${escapeHtml(reqRoom)}</strong>（初段までは部屋はしご可／対象外部屋は勝利進捗保留・敗戦はカウントされ降格リスクあり）</div>
+    <hr style="border:0; border-top:1px solid rgba(255,255,255,0.12); margin:10px 0;" />
+    <div>通信・対人戦績：<strong>${userData.pvpWins}勝 ${userData.pvpLosses}敗</strong>（勝率 ${pvpRate}%）</div>
+    <div>通信シングル（部屋主）戦績：<strong>${userData.commCpuWins}勝 ${userData.commCpuLosses}敗</strong>（勝率 ${cpuRate}%）</div>
+    <div style="font-size:11px; color:var(--text-sub); margin-top:6px;">※通常CPUモード（ビギナー／メイン／鬼レンチャレンジ）は戦績・段位に一切影響しません。</div>
+  `;
+  openModal('modal-status');
+}
+
 function openDebugModal() {
-  const makeSlot = (idx) => `
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:4px;">
-      <select id="dbg-s-${idx}">
-        <option value="♠">♠</option><option value="♥">♥</option><option value="♦">♦</option><option value="♣">♣</option><option value="JK">JOKER</option>
-      </select>
-      <select id="dbg-v-${idx}">
-        ${[2,3,4,5,6,7,8,9,10,11,12,13,14].map(v => `<option value="${v}">${VALUE_LABELS[v]}</option>`).join('')}
-      </select>
-    </div>`;
-  openModal(`
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <strong style="color:var(--gold);">開発スタッフ専用デバッグモード</strong>
-      <button class="btn btn-sub" onclick="onBackdropClick()">閉じる</button>
-    </div>
-    <div style="font-size:0.76rem;color:#ffe082;margin-bottom:6px;">指定演出＆SEテスト</div>
-    <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;">
-      <button class="btn btn-sub" onclick="playYakuCutin('シン・AKB48','JOKER必須')">シンAKB48</button>
-      <button class="btn btn-sub" onclick="playYakuCutin('七三元','役満級')">七三元</button>
-      <button class="btn btn-sub" onclick="playYakuCutin('ブラックジャック','中級役')">BJ</button>
-      <button class="btn btn-sub" onclick="playYakuCutin('レッドクイーン','中級役')">RQ</button>
-      <button class="btn btn-sub" onclick="playYakuCutin('ストレート','基本役',{isIppatsu:true})">一発→基本</button>
-    </div>
-    <div style="font-size:0.76rem;color:#82e0aa;margin-bottom:4px;">テンパイ4枚 役判定チェッカー</div>
-    ${[0,1,2,3].map(makeSlot).join('')}
-    <button class="btn btn-gold" style="width:100%;margin-top:4px;" onclick="runDebug4Check()">4枚テンパイ待ち判定</button>
-    <div id="dbg-check-out" style="margin-top:6px;font-size:0.76rem;line-height:1.45;"></div>
-  `);
+  openModal('modal-debug');
 }
 
-function runDebug4Check() {
-  const cards4 = [];
-  for (let i = 0; i < 4; i++) {
-    const s = document.getElementById('dbg-s-' + i).value;
-    const v = Number(document.getElementById('dbg-v-' + i).value);
-    cards4.push(s === 'JK' ? { isJoker: true } : { suit: s, val: v });
+function debugPlayCutin(mainText, subText, seKind) {
+  closeModal('modal-debug');
+  playCutin(mainText, subText, seKind, 2000);
+}
+
+function runDebug4CardCheck() {
+  const inputEl = document.getElementById('debug-4cards-input');
+  const outEl = document.getElementById('debug-4cards-result');
+  if (!inputEl || !outEl) return;
+
+  const tokens = inputEl.value.trim().toUpperCase().split(/\s+/).filter(Boolean);
+  if (tokens.length !== 4) {
+    outEl.textContent = '4枚のカード（例: SA SK SQ SJ）を入力してください。';
+    return;
   }
-  const waits = getTenpaiWaits(cards4, {});
-  const out = document.getElementById('dbg-check-out');
-  if (waits.length === 0) {
-    out.textContent = 'ノーテン（待ち牌なし）';
+
+  const hand4 = tokens.map((tk) => {
+    if (tk === 'JOKER' || tk === 'JK') {
+      return { suit: 'JOKER', rank: 'JOKER', val: 99, isJoker: true };
+    }
+    const suit = tk[0];
+    const rank = tk.slice(1);
+    return { suit, rank, val: RANK_VAL[rank] || 0, isJoker: false };
+  });
+
+  const hits = [];
+  for (const cand of createFullDeck()) {
+    const res = evaluateHand5([...hand4, cand], { isReach: true, mySuit: '♠' });
+    if (res) {
+      hits.push(`${cardKey(cand)}→${res.yakuName}(${res.totalPt}pt)`);
+    }
+  }
+  outEl.textContent = hits.length > 0 ? `待ち成立：${hits.slice(0, 12).join(' / ')}` : '成立待ちなし';
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/* =========================================================================
+ * PeerJS 通信ロビー・招待URL・ハートビート・吹き出し
+ * ========================================================================= */
+let peerInstance = null;
+let peerConn = null;
+let peerRole = null; // 'host' | 'guest'
+let peerRoomId = '';
+let peerHeartbeatId = null;
+let peerReconnectTimer = null;
+let remoteProfile = null;
+let myBubbleIdx = 0;
+
+function generateRoomId() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return `JP2-${code}`;
+}
+
+function saveNicknameFromLobby() {
+  const inp = document.getElementById('lobby-nickname-input');
+  const val = (inp && inp.value || '').trim();
+  userData.nickname = val || 'ゲスト';
+  saveUserData();
+  refreshLobbyUi();
+  syncPeerProfilePayload();
+  SoundEngine.playSE('bubble');
+}
+
+function refreshLobbyUi() {
+  const nameEl = document.getElementById('lobby-my-name');
+  const idEl = document.getElementById('lobby-my-id');
+  const inp = document.getElementById('lobby-nickname-input');
+  const friendsEl = document.getElementById('lobby-friends-list');
+
+  if (nameEl) nameEl.textContent = `${userData.nickname}（${userData.rankName}）`;
+  if (idEl) idEl.textContent = peerRoomId ? `ID: ${peerRoomId}` : 'ID: 未発行';
+  if (inp && !inp.value) inp.value = userData.nickname;
+
+  if (friendsEl) {
+    if (!Array.isArray(userData.friends) || userData.friends.length === 0) {
+      friendsEl.textContent = 'まだフレンド登録はありません。';
+    } else {
+      friendsEl.innerHTML = userData.friends.map((f) =>
+        `<div style="margin-bottom:4px;">・<strong>${escapeHtml(f.nickname)}</strong>（${escapeHtml(f.rankName || '初段')}） ID: <code>${escapeHtml(f.id)}</code></div>`
+      ).join('');
+    }
+  }
+}
+
+function setPeerStatusText(msg) {
+  const el = document.getElementById('peer-sync-status');
+  if (el) el.textContent = msg;
+}
+
+function initPeerWithId(desiredId) {
+  if (peerInstance) {
+    try { peerInstance.destroy(); } catch (e) {}
+    peerInstance = null;
+  }
+  if (typeof Peer === 'undefined') {
+    setPeerStatusText('PeerJSライブラリが未読込です。');
+    return;
+  }
+  const p = desiredId ? new Peer(desiredId, PEER_CONFIG) : new Peer(undefined, PEER_CONFIG);
+  peerInstance = p;
+
+  p.on('open', (id) => {
+    peerRoomId = id;
+    refreshLobbyUi();
+    if (peerRole === 'host') {
+      const box = document.getElementById('host-room-info');
+      const txt = document.getElementById('host-room-id-text');
+      if (box) box.style.display = 'block';
+      if (txt) txt.textContent = id;
+      setPeerStatusText(`ルーム開設完了（ID: ${id}）。招待URLを共有してゲストの参加をお待ちください。`);
+    }
+    startHeartbeat();
+  });
+
+  p.on('connection', (conn) => {
+    attachConnectionHandlers(conn);
+  });
+
+  p.on('disconnected', () => {
+    setPeerStatusText('通信が一時切断されました。同一IDで再接続を試行中…');
+    schedulePeerReconnect();
+  });
+
+  p.on('error', (err) => {
+    setPeerStatusText(`通信エラー: ${err && err.type ? err.type : '接続失敗'}`);
+  });
+}
+
+function schedulePeerReconnect() {
+  if (peerReconnectTimer) clearTimeout(peerReconnectTimer);
+  peerReconnectTimer = setTimeout(() => {
+    if (peerInstance && !peerInstance.destroyed && peerInstance.disconnected) {
+      try { peerInstance.reconnect(); } catch (e) {}
+    }
+  }, 2000);
+}
+
+function startHeartbeat() {
+  if (peerHeartbeatId) clearInterval(peerHeartbeatId);
+  peerHeartbeatId = setInterval(() => {
+    sendPeerMessage({ type: 'PING', ts: Date.now() });
+  }, 15000);
+}
+
+function sendPeerMessage(payload) {
+  if (peerConn && peerConn.open) {
+    try {
+      peerConn.send(payload);
+    } catch (e) {}
+  }
+}
+
+function syncPeerProfilePayload() {
+  sendPeerMessage({
+    type: 'PROFILE_SYNC',
+    profile: {
+      id: peerInstance ? peerInstance.id : peerRoomId,
+      nickname: userData.nickname,
+      rankName: userData.rankName,
+      winStreak: userData.winStreak,
+      lossStreak: userData.lossStreak
+    }
+  });
+}
+
+function registerFriendFromProfile(prof) {
+  if (!prof || !prof.id) return;
+  if (!Array.isArray(userData.friends)) userData.friends = [];
+  const existing = userData.friends.find((f) => f.id === prof.id);
+  if (existing) {
+    existing.nickname = prof.nickname || existing.nickname;
+    existing.rankName = prof.rankName || existing.rankName;
   } else {
-    out.innerHTML = waits.map(w => {
-      const label = w.isJoker ? 'JOKER' : `${w.suit}${VALUE_LABELS[w.val]}`;
-      return `・待ち <strong>${label}</strong> → ${w.yaku.name}（${w.yaku.netBase}pt）`;
-    }).join('<br>');
+    userData.friends.push({
+      id: prof.id,
+      nickname: prof.nickname || '対戦相手',
+      rankName: prof.rankName || '初段'
+    });
+  }
+  saveUserData();
+  refreshLobbyUi();
+}
+
+function attachConnectionHandlers(conn) {
+  peerConn = conn;
+  conn.on('open', () => {
+    SoundEngine.playSE('room_enter');
+    setPeerStatusText('相手と接続しました！プロフィールを同期しています…');
+    syncPeerProfilePayload();
+    if (peerRole === 'host') {
+      const btn = document.getElementById('btn-start-pvp-now');
+      if (btn) btn.style.display = 'inline-block';
+    }
+  });
+
+  conn.on('data', (msg) => {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'PING') {
+      sendPeerMessage({ type: 'PONG', ts: Date.now() });
+      return;
+    }
+    if (msg.type === 'PROFILE_SYNC') {
+      remoteProfile = msg.profile || { nickname: 'ゲスト', rankName: '初段' };
+      registerFriendFromProfile(remoteProfile);
+      setPeerStatusText(`同期完了：${remoteProfile.nickname}（${remoteProfile.rankName}）と接続中`);
+      return;
+    }
+    if (msg.type === 'BUBBLE') {
+      setBubbleText('opp', msg.text || '');
+      return;
+    }
+    if (msg.type === 'PVP_START') {
+      beginPvpMatchFromPeer(msg.state);
+      return;
+    }
+    if (msg.type === 'PVP_ACTION') {
+      applyRemotePvpAction(msg.action);
+    }
+  });
+
+  conn.on('close', () => {
+    setPeerStatusText('相手との接続が切れました。再接続待機中です。');
+  });
+}
+
+function hostCreateRoom() {
+  peerRole = 'host';
+  const roomId = generateRoomId();
+  initPeerWithId(roomId);
+}
+
+function guestJoinRoom() {
+  const inp = document.getElementById('guest-room-input');
+  const targetId = (inp && inp.value || '').trim();
+  if (!targetId) {
+    setPeerStatusText('参加するルームIDを入力してください。');
+    return;
+  }
+  peerRole = 'guest';
+  initPeerWithId(undefined);
+  const waitOpen = setInterval(() => {
+    if (peerInstance && peerInstance.open) {
+      clearInterval(waitOpen);
+      const conn = peerInstance.connect(targetId, { reliable: true });
+      attachConnectionHandlers(conn);
+    }
+  }, 250);
+  setTimeout(() => clearInterval(waitOpen), 10000);
+}
+
+function copyInviteUrl() {
+  const id = peerRoomId || (document.getElementById('host-room-id-text') && document.getElementById('host-room-id-text').textContent) || '';
+  const url = new URL(window.location.href);
+  if (id && id !== '----') {
+    url.searchParams.set('join', id);
+  }
+  const inviteText = url.toString();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(inviteText).then(() => {
+      setPeerStatusText(`招待URLをコピーしました：${inviteText}`);
+    }).catch(() => {
+      setPeerStatusText(`招待URL：${inviteText}`);
+    });
+  } else {
+    setPeerStatusText(`招待URL：${inviteText}`);
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-  const params = new URLSearchParams(location.search);
-  const joinId = params.get('join') || params.get('room');
-  if (joinId) {
-    document.getElementById('guest-join-room-id').value = joinId;
-    openOnlineLobby();
+function consumeJoinQueryParam() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const joinId = params.get('join') || params.get('room');
+    if (joinId) {
+      const inp = document.getElementById('guest-room-input');
+      if (inp) inp.value = joinId;
+      showScreen('screen-lobby');
+      setPeerStatusText(`招待ID「${joinId}」を読み込みました。「ルーム参加（ゲスト）」を押して接続してください。`);
+    }
+  } catch (e) {}
+}
+
+function toggleBubblesVisibility() {
+  userData.bubblesHidden = !userData.bubblesHidden;
+  saveUserData();
+  applyBubblesHiddenClass();
+  SoundEngine.playSE('bubble');
+}
+
+function applyBubblesHiddenClass() {
+  const bMy = document.getElementById('bubble-my');
+  const bOpp = document.getElementById('bubble-opp');
+  if (bMy) bMy.classList.toggle('hidden-bubble', !!userData.bubblesHidden);
+  if (bOpp) bOpp.classList.toggle('hidden-bubble', !!userData.bubblesHidden);
+}
+
+function setBubbleText(side, text) {
+  const el = side === 'my' ? document.getElementById('bubble-my') : document.getElementById('bubble-opp');
+  if (!el) return;
+  el.textContent = text;
+  applyBubblesHiddenClass();
+  if (!userData.bubblesHidden) {
+    SoundEngine.playSE('bubble');
   }
+}
+
+function cycleMyBubblePreset() {
+  myBubbleIdx = (myBubbleIdx + 1) % BUBBLE_PRESETS.length;
+  const text = BUBBLE_PRESETS[myBubbleIdx];
+  setBubbleText('my', text);
+  sendPeerMessage({ type: 'BUBBLE', text });
+}
+
+/* =========================================================================
+ * ゲーム状態・サイクル・ドラ・対局進行（CPU通常 / 通信シングル / 対人PvP）
+ * ========================================================================= */
+let gameState = null;
+
+function openCpuModeSelect() {
+  showScreen('screen-cpu-select');
+}
+
+function openCommLobby() {
+  showScreen('screen-lobby');
+  refreshLobbyUi();
+}
+
+function startCpuMatch(cpuTier) {
+  const tierNames = {
+    beginner: 'ビギナーCPU',
+    main: 'メインCPU',
+    oni: '鬼レンチャレンジCPU'
+  };
+  setupMatchState({
+    modeType: 'cpu',
+    cpuTier,
+    isCommMode: false,
+    isPvp: false,
+    roomName: tierNames[cpuTier] || 'CPU対戦',
+    mySuit: '♠',
+    myName: userData.nickname,
+    oppName: tierNames[cpuTier] || 'CPU',
+    oppRank: 'CPU'
+  });
+}
+
+function startCommSingleRoom(roomName, oppRank) {
+  setupMatchState({
+    modeType: 'comm_single',
+    cpuTier: 'main',
+    isCommMode: true,
+    isPvp: false,
+    roomName,
+    mySuit: '♠',
+    myName: userData.nickname,
+    oppName: `${roomName}の主`,
+    oppRank: oppRank || '三段'
+  });
+}
+
+function hostStartPvpMatch() {
+  const initial = buildFreshMatchData({
+    modeType: 'pvp',
+    cpuTier: 'main',
+    isCommMode: true,
+    isPvp: true,
+    roomName: `対人ルーム (${peerRoomId})`,
+    mySuit: '♠',
+    myName: userData.nickname,
+    oppName: remoteProfile && remoteProfile.nickname ? remoteProfile.nickname : 'ゲスト',
+    oppRank: remoteProfile && remoteProfile.rankName ? remoteProfile.rankName : '初段'
+  });
+  sendPeerMessage({ type: 'PVP_START', state: initial });
+  beginPvpMatchFromPeer(initial);
+}
+
+function beginPvpMatchFromPeer(sharedState) {
+  const amHost = peerRole === 'host';
+  gameState = {
+    ...sharedState,
+    mySuit: amHost ? '♠' : '♥',
+    myName: amHost ? (sharedState.hostName || userData.nickname) : (sharedState.guestName || userData.nickname),
+    oppName: amHost ? (sharedState.guestName || 'ゲスト') : (sharedState.hostName || 'ホスト'),
+    myRank: userData.rankName,
+    oppRank: remoteProfile && remoteProfile.rankName ? remoteProfile.rankName : '初段',
+    selectedIdx: -1,
+    skippedRon: false
+  };
+  SoundEngine.playSE('room_enter');
+  showScreen('screen-game');
+  renderGameScreen();
+  startTurnTimer30();
+}
+
+function buildFreshMatchData(opts) {
+  const deck = shuffleArray(createFullDeck());
+  const doraPool = deck.splice(0, 4); // [表ドラ1, 裏ドラ1, 表ドラ2, 裏ドラ2]
+  const spadeHand = deck.splice(0, 5); // 親（♠先親）5枚スタート
+  const heartHand = deck.splice(0, 4); // 子（♥後親）4枚スタート
+
+  return {
+    modeType: opts.modeType,
+    cpuTier: opts.cpuTier || 'main',
+    isCommMode: !!opts.isCommMode,
+    isPvp: !!opts.isPvp,
+    roomName: opts.roomName,
+    hostName: peerRole === 'host' ? userData.nickname : (remoteProfile && remoteProfile.nickname || 'ホスト'),
+    guestName: peerRole === 'guest' ? userData.nickname : (remoteProfile && remoteProfile.nickname || 'ゲスト'),
+    cycle: 1,            // 1: 第1サイクル、2: 第2サイクル（オーラス）
+    oyaSuit: '♠',        // 1サイクルは ♠先親 → ♥後親
+    renchan: 0,
+    scores: { '♠': 30, '♥': 30 },
+    kyotaku: 0,
+    deck,
+    doraPool,
+    rivers: { '♠': [], '♥': [] },
+    hands: { '♠': spadeHand, '♥': heartHand },
+    reach: { '♠': false, '♥': false },
+    doubleReach: { '♠': false, '♥': false },
+    reachTurn: { '♠': -1, '♥': -1 },
+    turnCount: 0,
+    currentTurn: '♠',
+    subPhase: 'discard', // 親は5枚から打牌スタート
+    lastDiscarded: null,
+    lastDiscardSuit: null,
+    phase: 'playing',
+    lastResult: null
+  };
+}
+
+function setupMatchState(opts) {
+  const fresh = buildFreshMatchData(opts);
+  gameState = {
+    ...fresh,
+    mySuit: opts.mySuit || '♠',
+    myName: opts.myName || userData.nickname,
+    oppName: opts.oppName || '相手',
+    myRank: userData.rankName,
+    oppRank: opts.oppRank || '初段',
+    selectedIdx: -1,
+    skippedRon: false
+  };
+  SoundEngine.playSE('room_enter');
+  showScreen('screen-game');
+  renderGameScreen();
+  startTurnTimer30();
+  if (!gameState.isPvp && gameState.currentTurn !== gameState.mySuit) {
+    scheduleCpuStep();
+  }
+}
+
+function startNextHandInMatch(keepRenchan) {
+  if (!gameState) return;
+  if (keepRenchan) {
+    gameState.renchan += 1;
+  } else {
+    gameState.renchan = 0;
+    if (gameState.oyaSuit === '♠') {
+      gameState.oyaSuit = '♥';
+    } else {
+      gameState.oyaSuit = '♠';
+      gameState.cycle += 1;
+    }
+  }
+
+  // 第2サイクル終了で終局判定
+  if (gameState.cycle > 2) {
+    finishMatchAndShowFinal();
+    return;
+  }
+
+  const deck = shuffleArray(createFullDeck());
+  const doraPool = deck.splice(0, 4);
+  const oya = gameState.oyaSuit;
+  const ko = oya === '♠' ? '♥' : '♠';
+
+  gameState.deck = deck;
+  gameState.doraPool = doraPool;
+  gameState.rivers = { '♠': [], '♥': [] };
+  gameState.hands = {
+    [oya]: deck.splice(0, 5),
+    [ko]: deck.splice(0, 4)
+  };
+  gameState.reach = { '♠': false, '♥': false };
+  gameState.doubleReach = { '♠': false, '♥': false };
+  gameState.reachTurn = { '♠': -1, '♥': -1 };
+  gameState.turnCount = 0;
+  gameState.currentTurn = oya;
+  gameState.subPhase = 'discard';
+  gameState.lastDiscarded = null;
+  gameState.lastDiscardSuit = null;
+  gameState.phase = 'playing';
+  gameState.selectedIdx = -1;
+  gameState.skippedRon = false;
+  gameState.lastResult = null;
+
+  renderGameScreen();
+  startTurnTimer30();
+  if (!gameState.isPvp && gameState.currentTurn !== gameState.mySuit) {
+    scheduleCpuStep();
+  }
+}
+
+function finishMatchAndShowFinal() {
+  stopAllTimers();
+  if (!gameState) return;
+  gameState.phase = 'ended';
+  const myPt = gameState.scores[gameState.mySuit];
+  const oppPt = gameState.scores[gameState.mySuit === '♠' ? '♥' : '♠'];
+  const won = myPt >= oppPt;
+  const rankRes = applyRankBattleResult(won, {
+    isCommMode: gameState.isCommMode,
+    isPvp: gameState.isPvp,
+    roomName: gameState.roomName
+  });
+
+  const titleEl = document.getElementById('res-title');
+  const sumEl = document.getElementById('res-yaku-summary');
+  const brkEl = document.getElementById('res-breakdown');
+  const scEl = document.getElementById('res-scores');
+  const nextBtn = document.getElementById('btn-result-next');
+  const bar = document.getElementById('res-timer-bar');
+
+  if (bar) bar.classList.remove('active');
+  if (titleEl) titleEl.textContent = won ? '対局勝利！' : '対局敗北…';
+  if (sumEl) sumEl.textContent = `最終スコア：${gameState.myName} ${myPt}pt ／ ${gameState.oppName} ${oppPt}pt`;
+  if (brkEl) brkEl.textContent = rankRes.message;
+  if (scEl) scEl.textContent = `現在の段位：${userData.rankName} ${buildRankLampHtml(userData.winStreak, userData.lossStreak).replace(/<[^>]+>/g, '')}`;
+  if (nextBtn) nextBtn.textContent = 'ロビー／タイトルへ戻る';
+
+  openModal('modal-result');
+}
+
+function getVisibleOmoteDora() {
+  if (!gameState || !Array.isArray(gameState.doraPool)) return [];
+  return gameState.cycle >= 2
+    ? [gameState.doraPool[0], gameState.doraPool[2]].filter(Boolean)
+    : [gameState.doraPool[0]].filter(Boolean);
+}
+
+function getAllUraDora() {
+  if (!gameState || !Array.isArray(gameState.doraPool)) return [];
+  return gameState.cycle >= 2
+    ? [gameState.doraPool[1], gameState.doraPool[3]].filter(Boolean)
+    : [gameState.doraPool[1]].filter(Boolean);
+}
+
+function getHandOf(suit) {
+  return (gameState && gameState.hands && gameState.hands[suit]) || [];
+}
+
+function getOppSuit(suit) {
+  return suit === '♠' ? '♥' : '♠';
+}
+
+/* =========================================================================
+ * プレイヤー操作（手札選択・打牌・ドロー・リーチ・和了）
+ * ========================================================================= */
+function onSelectHandCard(idx) {
+  if (!gameState || gameState.phase !== 'playing') return;
+  const myHand = getHandOf(gameState.mySuit);
+  if (idx < 0 || idx >= myHand.length) return;
+
+  if (gameState.selectedIdx === idx) {
+    onClickDiscardCard(idx, false);
+    return;
+  }
+  gameState.selectedIdx = idx;
+  SoundEngine.playSE('select_card');
+  renderHandSlots();
+}
+
+function onClickDraw(isAuto = false) {
+  if (!gameState || gameState.phase !== 'playing') return;
+  if (gameState.currentTurn !== gameState.mySuit || gameState.subPhase !== 'draw') return;
+  executeDrawForSuit(gameState.mySuit, isAuto);
+}
+
+function executeDrawForSuit(suit, isAuto = false) {
+  if (!gameState || gameState.deck.length === 0) {
+    handleDrawGameRyukyoku();
+    return;
+  }
+  const drawn = gameState.deck.shift();
+  gameState.hands[suit].push(drawn);
+  gameState.subPhase = 'discard';
+  gameState.selectedIdx = -1;
+  if (suit === gameState.mySuit) {
+    gameState.skippedRon = false;
+  }
+
+  SoundEngine.playSE('draw');
+  if (gameState.isPvp && suit === gameState.mySuit) {
+    sendPeerMessage({ type: 'PVP_ACTION', action: { kind: 'DRAW', suit } });
+  }
+
+  renderGameScreen();
+  startTurnTimer30();
+
+  if (!gameState.isPvp && suit !== gameState.mySuit) {
+    scheduleCpuStep();
+  }
+}
+
+function onClickDiscardCard(idx, isAuto = false) {
+  if (!gameState || gameState.phase !== 'playing') return;
+  if (gameState.currentTurn !== gameState.mySuit || gameState.subPhase !== 'discard') return;
+  const hand = getHandOf(gameState.mySuit);
+  if (idx < 0 || idx >= hand.length) return;
+  executeDiscardForSuit(gameState.mySuit, idx, isAuto);
+}
+
+function executeDiscardForSuit(suit, idx, isAuto = false) {
+  const hand = gameState.hands[suit];
+  if (!hand || idx < 0 || idx >= hand.length) return;
+
+  // ダブルリーチ判定（第1打牌・手番序盤・未リーチ時）
+  if (gameState.turnCount === 0 && !gameState.reach[suit]) {
+    gameState.doubleReach[suit] = true;
+  }
+
+  const [discarded] = hand.splice(idx, 1);
+  gameState.rivers[suit].push(discarded);
+  gameState.lastDiscarded = discarded;
+  gameState.lastDiscardSuit = suit;
+  gameState.turnCount += 1;
+  gameState.selectedIdx = -1;
+
+  SoundEngine.playSE('discard');
+  if (gameState.isPvp && suit === gameState.mySuit) {
+    sendPeerMessage({ type: 'PVP_ACTION', action: { kind: 'DISCARD', suit, idx } });
+  }
+
+  // 相手（ロン候補）の確認
+  const opp = getOppSuit(suit);
+  const ronEval = canRonOnDiscard(
+    gameState.hands[opp],
+    discarded,
+    gameState.rivers[opp],
+    {
+      isReach: gameState.reach[opp],
+      isDoubleReach: gameState.doubleReach[opp],
+      isIppatsu: gameState.reach[opp] && gameState.reachTurn[opp] >= 0 && (gameState.turnCount - gameState.reachTurn[opp] <= 2),
+      isFirstTurn: false,
+      mySuit: opp,
+      omoteDora: getVisibleOmoteDora(),
+      uraDora: getAllUraDora(),
+      revealUra: false
+    },
+    opp === gameState.mySuit ? gameState.skippedRon : false
+  );
+
+  if (ronEval && opp !== gameState.mySuit && !gameState.isPvp) {
+    // CPUがロン和了
+    completeAgari(opp, 'ron', discarded, ronEval);
+    return;
+  }
+
+  // 手番交代（次はドローフェーズ）
+  gameState.currentTurn = opp;
+  gameState.subPhase = 'draw';
+  renderGameScreen();
+  startTurnTimer30();
+
+  if (!gameState.isPvp && gameState.currentTurn !== gameState.mySuit) {
+    scheduleCpuStep();
+  }
+}
+
+function onClickReach() {
+  if (!gameState || gameState.phase !== 'playing') return;
+  if (gameState.currentTurn !== gameState.mySuit || gameState.subPhase !== 'discard') return;
+  if (gameState.reach[gameState.mySuit]) return;
+  if (gameState.scores[gameState.mySuit] < 1) return;
+
+  declareReachForSuit(gameState.mySuit);
+}
+
+function declareReachForSuit(suit) {
+  if (gameState.reach[suit]) return;
+  gameState.reach[suit] = true;
+  gameState.reachTurn[suit] = gameState.turnCount;
+  gameState.scores[suit] -= 1;
+  gameState.kyotaku += 1;
+
+  // リーチ供託時はチップ系「チャリーン」のみ（失点SE誤発火を止める）
+  SoundEngine.playSE('reach');
+  const isWReach = gameState.doubleReach[suit] && gameState.turnCount === 0;
+  playCutin(
+    isWReach ? 'ダブルリーチ！' : 'リーチ！',
+    '1巡以内のツモ／ロンで一発チャンス！',
+    null,
+    2000
+  );
+
+  if (gameState.isPvp && suit === gameState.mySuit) {
+    sendPeerMessage({ type: 'PVP_ACTION', action: { kind: 'REACH', suit } });
+  }
+  renderGameScreen();
+}
+
+function onClickAgari() {
+  if (!gameState || gameState.phase !== 'playing') return;
+  const myHand = getHandOf(gameState.mySuit);
+
+  // 1. 自分のツモ和了チェック（5枚手札）
+  if (myHand.length === 5) {
+    const isIppatsu = !!(gameState.reach[gameState.mySuit] && gameState.reachTurn[gameState.mySuit] >= 0 && (gameState.turnCount - gameState.reachTurn[gameState.mySuit] <= 2));
+    const res = evaluateHand5(myHand, {
+      isReach: gameState.reach[gameState.mySuit],
+      isDoubleReach: gameState.doubleReach[gameState.mySuit],
+      isIppatsu,
+      isFirstTurn: gameState.turnCount === 0,
+      mySuit: gameState.mySuit,
+      omoteDora: getVisibleOmoteDora(),
+      uraDora: getAllUraDora(),
+      revealUra: true
+    });
+    if (res) {
+      completeAgari(gameState.mySuit, 'tsumo', myHand[myHand.length - 1], res);
+      return;
+    }
+  }
+
+  // 2. 相手の打牌に対する任意ロン和了チェック（4枚手札＋直前打牌）
+  if (myHand.length === 4 && gameState.lastDiscarded && gameState.lastDiscardSuit !== gameState.mySuit) {
+    const isIppatsu = !!(gameState.reach[gameState.mySuit] && gameState.reachTurn[gameState.mySuit] >= 0 && (gameState.turnCount - gameState.reachTurn[gameState.mySuit] <= 2));
+    const res = canRonOnDiscard(myHand, gameState.lastDiscarded, gameState.rivers[gameState.mySuit], {
+      isReach: gameState.reach[gameState.mySuit],
+      isDoubleReach: gameState.doubleReach[gameState.mySuit],
+      isIppatsu,
+      isFirstTurn: false,
+      mySuit: gameState.mySuit,
+      omoteDora: getVisibleOmoteDora(),
+      uraDora: getAllUraDora(),
+      revealUra: true
+    }, false);
+    if (res) {
+      completeAgari(gameState.mySuit, 'ron', gameState.lastDiscarded, res);
+      return;
+    }
+  }
+}
+
+function completeAgari(winnerSuit, winType, winningCard, evalRes) {
+  stopAllTimers();
+  if (!gameState) return;
+  gameState.phase = 'result';
+
+  const loserSuit = getOppSuit(winnerSuit);
+  const gained = evalRes.totalPt + gameState.kyotaku;
+  gameState.scores[winnerSuit] += gained;
+  gameState.scores[loserSuit] -= evalRes.totalPt;
+  gameState.kyotaku = 0;
+
+  // 実際に点数を奪われた側への失点SE
+  SoundEngine.playSE('loss');
+
+  const isSpecial = ['akb48', 'five_card', 'kushi_kujo', 'shin_akb48', 'royal_straight_flush', 'seven_sangen', 'black_dragon', 'red_dragon'].includes(evalRes.yakuId) || evalRes.isTenchiJinwa;
+  if (evalRes.isIppatsu) {
+    playCutin(`一発${winType === 'tsumo' ? 'ツモ' : 'ロン'}！${evalRes.yakuName}`, `${gained}pt 獲得！`, 'ippatsu', 2200);
+  } else if (isSpecial) {
+    playCutin(`${evalRes.yakuName}！`, `${gained}pt 獲得！`, 'agari_special', 2100);
+  } else {
+    playCutin(`${evalRes.yakuName}！`, `${gained}pt 獲得！`, 'agari', 2000);
+  }
+
+  gameState.lastResult = {
+    isRyukyoku: false,
+    winnerSuit,
+    loserSuit,
+    winType,
+    winningCard,
+    evalRes,
+    gained,
+    keepRenchan: winnerSuit === gameState.oyaSuit
+  };
+
+  showResultModal();
+}
+
+function handleDrawGameRyukyoku() {
+  stopAllTimers();
+  if (!gameState) return;
+  gameState.phase = 'result';
+  gameState.lastResult = {
+    isRyukyoku: true,
+    keepRenchan: false
+  };
+  showResultModal();
+}
+
+function showResultModal() {
+  const r = gameState && gameState.lastResult;
+  if (!r) return;
+
+  const titleEl = document.getElementById('res-title');
+  const sumEl = document.getElementById('res-yaku-summary');
+  const brkEl = document.getElementById('res-breakdown');
+  const handEl = document.getElementById('res-hand-cards');
+  const uraEl = document.getElementById('res-ura-dora');
+  const scEl = document.getElementById('res-scores');
+  const nextBtn = document.getElementById('btn-result-next');
+
+  if (nextBtn) nextBtn.textContent = '次の局へ';
+
+  if (r.isRyukyoku) {
+    if (titleEl) titleEl.textContent = '流局（山札切れ）';
+    if (sumEl) sumEl.textContent = '和了者なしで次局へ進みます。';
+    if (brkEl) brkEl.textContent = '';
+    if (handEl) handEl.innerHTML = '';
+  } else {
+    const winName = r.winnerSuit === gameState.mySuit ? gameState.myName : gameState.oppName;
+    if (titleEl) titleEl.textContent = `${winName}（${r.winnerSuit}）${r.winType === 'tsumo' ? 'ツモ' : 'ロン'}和了！`;
+    if (sumEl) sumEl.textContent = `${r.evalRes.yakuName} — 合計 ${r.gained}pt`;
+    if (brkEl) brkEl.textContent = r.evalRes.breakdown.join(' / ');
+
+    if (handEl) {
+      handEl.innerHTML = '';
+      const baseHand = r.winType === 'tsumo'
+        ? [...gameState.hands[r.winnerSuit]]
+        : [...gameState.hands[r.winnerSuit], r.winningCard];
+      baseHand.forEach((c, idx) => {
+        const isMark = r.winType === 'tsumo' ? idx === baseHand.length - 1 : idx === baseHand.length - 1;
+        handEl.appendChild(renderCardTile(c, { winning: isMark }));
+      });
+    }
+  }
+
+  if (uraEl) {
+    uraEl.innerHTML = '';
+    for (const ud of getAllUraDora()) {
+      uraEl.appendChild(renderMiniCard(ud));
+    }
+  }
+
+  if (scEl) {
+    scEl.textContent = `♠ ${gameState.scores['♠']}pt ／ ♥ ${gameState.scores['♥']}pt`;
+  }
+
+  openModal('modal-result');
+  startResultTimer30();
+}
+
+function onClickResultNext() {
+  if (resultTimerInterval) {
+    clearInterval(resultTimerInterval);
+    resultTimerInterval = null;
+  }
+  closeModal('modal-result');
+  if (!gameState) return;
+  if (gameState.phase === 'ended') {
+    showScreen('screen-title');
+    return;
+  }
+  const keep = !!(gameState.lastResult && gameState.lastResult.keepRenchan);
+  startNextHandInMatch(keep);
+}
+
+function onBackFromGame() {
+  stopAllTimers();
+  const returnScreen = gameState && gameState.isCommMode ? 'screen-lobby' : 'screen-title';
+  gameState = null;
+  showScreen(returnScreen);
+}
+
+function applyRemotePvpAction(action) {
+  if (!gameState || !action) return;
+  if (action.kind === 'DRAW') {
+    executeDrawForSuit(action.suit, false);
+  } else if (action.kind === 'DISCARD') {
+    executeDiscardForSuit(action.suit, action.idx, false);
+  } else if (action.kind === 'REACH') {
+    declareReachForSuit(action.suit);
+  }
+}
+
+/* =========================================================================
+ * CPU思考ルーチン（通常CPU／通信シングル部屋主）
+ * ========================================================================= */
+let cpuStepTimer = null;
+
+function scheduleCpuStep() {
+  if (cpuStepTimer) clearTimeout(cpuStepTimer);
+  cpuStepTimer = setTimeout(() => {
+    if (!gameState || gameState.phase !== 'playing') return;
+    if (gameState.isPvp || gameState.currentTurn === gameState.mySuit) return;
+    const cpuSuit = gameState.currentTurn;
+    if (gameState.subPhase === 'draw') {
+      executeDrawForSuit(cpuSuit, false);
+    } else if (gameState.subPhase === 'discard') {
+      const hand = gameState.hands[cpuSuit];
+      if (!hand || hand.length === 0) return;
+
+      // 5枚で和了可能なら和了
+      if (hand.length === 5) {
+        const res = evaluateHand5(hand, {
+          isReach: gameState.reach[cpuSuit],
+          isDoubleReach: gameState.doubleReach[cpuSuit],
+          isIppatsu: !!(gameState.reach[cpuSuit] && gameState.reachTurn[cpuSuit] >= 0 && (gameState.turnCount - gameState.reachTurn[cpuSuit] <= 2)),
+          isFirstTurn: gameState.turnCount === 0,
+          mySuit: cpuSuit,
+          omoteDora: getVisibleOmoteDora(),
+          uraDora: getAllUraDora(),
+          revealUra: true
+        });
+        if (res && res.totalPt >= 2) {
+          completeAgari(cpuSuit, 'tsumo', hand[hand.length - 1], res);
+          return;
+        }
+      }
+
+      // リーチ判定（中級以上・12pt以上待ち、またはメイン/鬼レンで攻め）
+      if (!gameState.reach[cpuSuit] && hand.length === 5 && gameState.scores[cpuSuit] >= 2) {
+        let canReachGood = false;
+        for (let dropIdx = 0; dropIdx < hand.length; dropIdx++) {
+          const rem4 = hand.filter((_, i) => i !== dropIdx);
+          for (const cand of createFullDeck()) {
+            const ev = evaluateHand5([...rem4, cand], { isReach: true, mySuit: cpuSuit });
+            if (ev && ev.totalPt >= (gameState.cpuTier === 'beginner' ? 12 : 8)) {
+              canReachGood = true;
+              break;
+            }
+          }
+          if (canReachGood) break;
+        }
+        if (canReachGood) {
+          declareReachForSuit(cpuSuit);
+        }
+      }
+
+      // 捨てる牌を選択（JOKERは温存優先）
+      let dropIdx = hand.length - 1;
+      for (let i = 0; i < hand.length; i++) {
+        if (!isJokerCard(hand[i])) {
+          dropIdx = i;
+          break;
+        }
+      }
+      executeDiscardForSuit(cpuSuit, dropIdx, false);
+    }
+  }, 650);
+}
+
+/* =========================================================================
+ * 画面描画（中央ボード左右固定 ♠左 / ♥右・手札5枠固定・4ボタン状態）
+ * ========================================================================= */
+function renderGameScreen() {
+  if (!gameState) return;
+  const mySuit = gameState.mySuit;
+  const oppSuit = getOppSuit(mySuit);
+
+  const oppSuitEl = document.getElementById('opp-suit-badge');
+  const mySuitEl = document.getElementById('my-suit-badge');
+  if (oppSuitEl) oppSuitEl.textContent = oppSuit;
+  if (mySuitEl) mySuitEl.textContent = mySuit;
+
+  const oppNameEl = document.getElementById('opp-name-label');
+  const myNameEl = document.getElementById('my-name-label');
+  const oppRankEl = document.getElementById('opp-rank-label');
+  const myRankEl = document.getElementById('my-rank-label');
+  if (oppNameEl) oppNameEl.textContent = gameState.oppName;
+  if (myNameEl) myNameEl.textContent = gameState.myName;
+  if (oppRankEl) oppRankEl.textContent = gameState.oppRank || '';
+  if (myRankEl) {
+    myRankEl.innerHTML = `${userData.rankName} ${buildRankLampHtml(userData.winStreak, userData.lossStreak)}`;
+  }
+
+  const oppScoreEl = document.getElementById('opp-score');
+  const myScoreEl = document.getElementById('my-score');
+  if (oppScoreEl) oppScoreEl.textContent = String(gameState.scores[oppSuit]);
+  if (myScoreEl) myScoreEl.textContent = String(gameState.scores[mySuit]);
+
+  const oppReachEl = document.getElementById('opp-reach-badge');
+  const myReachEl = document.getElementById('my-reach-badge');
+  if (oppReachEl) oppReachEl.classList.toggle('active', !!gameState.reach[oppSuit]);
+  if (myReachEl) myReachEl.classList.toggle('active', !!gameState.reach[mySuit]);
+
+  const oppHandCntEl = document.getElementById('opp-hand-count-label');
+  if (oppHandCntEl) oppHandCntEl.textContent = `手札: ${getHandOf(oppSuit).length}枚`;
+
+  const roomLbl = document.getElementById('game-room-label');
+  if (roomLbl) roomLbl.textContent = gameState.roomName;
+
+  // サイクル表示（1行目：サイクル＋親／2行目：(○連チャン)）
+  const cycLine = document.getElementById('board-cycle-line');
+  const renLine = document.getElementById('board-renchan-line');
+  if (cycLine) cycLine.textContent = `第${gameState.cycle}サイクル ${gameState.oyaSuit}親`;
+  if (renLine) renLine.textContent = `(${gameState.renchan}連チャン)`;
+
+  const kyoEl = document.getElementById('board-kyotaku');
+  const deckEl = document.getElementById('board-deck');
+  if (kyoEl) kyoEl.textContent = String(gameState.kyotaku);
+  if (deckEl) deckEl.textContent = String(gameState.deck.length);
+
+  // 表ドラ表示（対戦中は表ドラのみ）
+  const doraBox = document.getElementById('board-omote-dora');
+  if (doraBox) {
+    doraBox.innerHTML = '';
+    for (const d of getVisibleOmoteDora()) {
+      doraBox.appendChild(renderMiniCard(d));
+    }
+  }
+
+  // 中央ボード河（左＝♠、右＝♥ 固定）
+  const spadeRiverEl = document.getElementById('river-spade');
+  const heartRiverEl = document.getElementById('river-heart');
+  const spadeCntEl = document.getElementById('spade-river-count');
+  const heartCntEl = document.getElementById('heart-river-count');
+
+  const spadeRiver = gameState.rivers['♠'] || [];
+  const heartRiver = gameState.rivers['♥'] || [];
+  if (spadeRiverEl) {
+    spadeRiverEl.innerHTML = '';
+    spadeRiver.forEach((c) => spadeRiverEl.appendChild(renderMiniCard(c)));
+  }
+  if (heartRiverEl) {
+    heartRiverEl.innerHTML = '';
+    heartRiver.forEach((c) => heartRiverEl.appendChild(renderMiniCard(c)));
+  }
+  if (spadeCntEl) spadeCntEl.textContent = `${spadeRiver.length}枚`;
+  if (heartCntEl) heartCntEl.textContent = `${heartRiver.length}枚`;
+
+  renderHandSlots();
+  updateActionButtons4();
+  updateTimerDisplay();
+  applyBubblesHiddenClass();
+}
+
+function renderHandSlots() {
+  const slotsContainer = document.getElementById('my-hand-slots');
+  const turnHintEl = document.getElementById('my-turn-hint');
+  if (!slotsContainer || !gameState) return;
+
+  const myHand = getHandOf(gameState.mySuit);
+  const isMyTurn = gameState.currentTurn === gameState.mySuit && gameState.phase === 'playing';
+
+  if (turnHintEl) {
+    if (!isMyTurn) {
+      turnHintEl.textContent = '相手の手番待機中';
+    } else if (gameState.subPhase === 'draw') {
+      turnHintEl.textContent = 'あなたの番：ドローしてください';
+    } else {
+      turnHintEl.textContent = 'あなたの番：打牌（または和了／リーチ）を選択';
+    }
+  }
+
+  slotsContainer.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    if (i < myHand.length) {
+      const card = myHand[i];
+      const tile = renderCardTile(card, { selected: gameState.selectedIdx === i });
+      tile.onclick = () => onSelectHandCard(i);
+      slotsContainer.appendChild(tile);
+    } else {
+      const empty = document.createElement('div');
+      empty.className = 'hand-empty-slot';
+      slotsContainer.appendChild(empty);
+    }
+  }
+}
+
+function updateActionButtons4() {
+  if (!gameState) return;
+  const isMyTurn = gameState.currentTurn === gameState.mySuit && gameState.phase === 'playing';
+  const myHand = getHandOf(gameState.mySuit);
+
+  const btnReach = document.getElementById('btn-declare-reach');
+  const btnAgari = document.getElementById('btn-declare-agari');
+  const btnDraw = document.getElementById('btn-draw-card');
+
+  if (btnDraw) {
+    btnDraw.disabled = !(isMyTurn && gameState.subPhase === 'draw');
+  }
+  if (btnReach) {
+    btnReach.disabled = !(isMyTurn && gameState.subPhase === 'discard' && !gameState.reach[gameState.mySuit] && gameState.scores[gameState.mySuit] >= 1);
+  }
+
+  let canAgariNow = false;
+  if (gameState.phase === 'playing') {
+    if (myHand.length === 5) {
+      const rTsumo = evaluateHand5(myHand, {
+        isReach: gameState.reach[gameState.mySuit],
+        isDoubleReach: gameState.doubleReach[gameState.mySuit],
+        isIppatsu: !!(gameState.reach[gameState.mySuit] && gameState.reachTurn[gameState.mySuit] >= 0 && (gameState.turnCount - gameState.reachTurn[gameState.mySuit] <= 2)),
+        isFirstTurn: gameState.turnCount === 0,
+        mySuit: gameState.mySuit,
+        omoteDora: getVisibleOmoteDora(),
+        uraDora: getAllUraDora(),
+        revealUra: true
+      });
+      if (rTsumo) canAgariNow = true;
+    } else if (myHand.length === 4 && gameState.lastDiscarded && gameState.lastDiscardSuit !== gameState.mySuit) {
+      const rRon = canRonOnDiscard(myHand, gameState.lastDiscarded, gameState.rivers[gameState.mySuit], {
+        isReach: gameState.reach[gameState.mySuit],
+        isDoubleReach: gameState.doubleReach[gameState.mySuit],
+        isIppatsu: !!(gameState.reach[gameState.mySuit] && gameState.reachTurn[gameState.mySuit] >= 0 && (gameState.turnCount - gameState.reachTurn[gameState.mySuit] <= 2)),
+        isFirstTurn: false,
+        mySuit: gameState.mySuit,
+        omoteDora: getVisibleOmoteDora(),
+        uraDora: getAllUraDora(),
+        revealUra: true
+      }, false);
+      if (rRon) canAgariNow = true;
+    }
+  }
+
+  if (btnAgari) {
+    btnAgari.disabled = !canAgariNow;
+  }
+}
+
+/* =========================================================================
+ * 初期起動
+ * ========================================================================= */
+window.addEventListener('DOMContentLoaded', () => {
+  if (userData.debugUnlocked) {
+    const box = document.getElementById('title-credit-box');
+    const hint = document.getElementById('title-credit-hint');
+    const bar = document.getElementById('debug-entry-bar');
+    if (box) box.classList.add('debug-unlocked');
+    if (hint) hint.textContent = 'デバッグモード解錠済み（タップでツールを開く）';
+    if (bar) bar.style.display = 'block';
+  }
+  applyBubblesHiddenClass();
+  refreshLobbyUi();
+  consumeJoinQueryParam();
 });
 </script>
 </body>
