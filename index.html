@@ -1243,7 +1243,6 @@
   const RANKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
   const RANK_LABELS = { 1: 'A', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: 'J', 12: 'Q', 13: 'K' };
 
-  // 元の音作り（ホワイトノイズ＋帯域フィルター＋倍音＋金属チップレイズ＋減速ルーレット＋一発ファンファーレ）を復元
   const SoundEngine = (() => {
     let ctx = null;
     let noiseBuffer = null;
@@ -1307,7 +1306,6 @@
       src.stop(now + dur + 0.02);
     }
 
-    // カジノチップ「チャリーン」系金属レイズ音
     function chipClink(heavy = false, delay = 0) {
       const base = heavy ? 1760 : 2240;
       const over = heavy ? 2637 : 3350;
@@ -1324,32 +1322,26 @@
       try {
         switch (name) {
           case 'select_card':
-            // 軽快なタッチ＆木質/クリック倍音
             tone(740, 'sine', 0.045, 0, 0.09, 920);
             filteredNoise('bandpass', 2400, 4, 0.03, 0, 0.05);
             break;
           case 'draw_card':
-            // カードをシュッと引くスライドノイズ＋ピッチ上昇
             filteredNoise('bandpass', 1650, 2.5, 0.085, 0, 0.13);
             tone(390, 'triangle', 0.075, 0.01, 0.1, 620);
             break;
           case 'discard_card':
-            // 打牌（牌・カードが卓面にパシッと置かれる低中域アタック＋ノイズ）
             filteredNoise('lowpass', 1200, 1.8, 0.07, 0, 0.16);
             tone(260, 'triangle', 0.07, 0, 0.13, 145);
             break;
           case 'chip_clink':
           case 'reach':
-            // リーチ宣言：失点SEと切り離し、チップの「チャリーン」音を再生
             chipClink(false, 0);
             break;
           case 'w_reach':
-            // ダブルリーチ宣言：重厚な二重チップチャリーン＋高音アクセント
             chipClink(true, 0);
             tone(1046.5, 'triangle', 0.14, 0.12, 0.11, 1318.5);
             break;
           case 'ippatsu':
-            // 一発：重厚＆爽快ファンファーレ
             [587.33, 783.99, 987.77, 1174.66, 1567.98].forEach((f, idx) => {
               tone(f, 'sawtooth', 0.16, idx * 0.055, 0.12);
               tone(f * 0.5, 'triangle', 0.18, idx * 0.055, 0.11);
@@ -1357,7 +1349,6 @@
             filteredNoise('highpass', 3000, 2, 0.18, 0.05, 0.08);
             break;
           case 'haitei':
-            // 海底：神秘的かつ派手な残響ファンファーレ
             [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
               tone(f, 'sine', 0.22, idx * 0.07, 0.13);
               tone(f * 1.25, 'triangle', 0.18, idx * 0.07 + 0.02, 0.08);
@@ -1369,13 +1360,11 @@
             tone(783.99, 'triangle', 0.2, 0.17, 0.15);
             break;
           case 'agari_mid':
-            // 中級役：ポップで明るい和音アルペジオ
             [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, idx) => {
               tone(f, 'triangle', 0.12, idx * 0.065, 0.14);
             });
             break;
           case 'agari_yakuman':
-            // 役満・JK必須役：ゴージャス重厚ファンファーレ
             [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, idx) => {
               tone(f, 'sawtooth', 0.18, idx * 0.075, 0.14);
               tone(f * 0.5, 'sine', 0.22, idx * 0.075, 0.12);
@@ -1383,19 +1372,16 @@
             break;
           case 'ron_hit':
           case 'player_lose_pt':
-            // ロンヒット・失点：鋭いインパクト＋低域ドロップ
             filteredNoise('bandpass', 950, 2.2, 0.12, 0, 0.16);
             tone(240, 'sawtooth', 0.16, 0, 0.15, 95);
             tone(180, 'square', 0.2, 0.06, 0.11, 75);
             break;
           case 'cycle_shuffle':
-            // サイクル演出：カードを高速シャッフルして配られるイメージSE
             for (let i = 0; i < 8; i++) {
               filteredNoise('bandpass', 1400 + i * 140, 3.0, 0.045, i * 0.045, 0.11);
             }
             break;
           case 'roulette_spin': {
-            // 回転比率(0.0〜1.0)に応じて終盤減速・ピッチ変化
             const ratio = Math.min(1, Math.max(0, Number(opts.ratio || 0)));
             const pitch = 1150 - ratio * 480;
             tone(pitch, 'triangle', 0.045 + ratio * 0.04, 0, 0.09, pitch * 0.92);
@@ -1434,7 +1420,6 @@
     '皆伝'
   ];
 
-  // トロフィー6種を元の6種（ビギナー／メイン／マスター［10連チャン］／試練／ダマテン／ガチンコ）に復元
   const TROPHIES_DEF = [
     { id: 'trophy_beginner', name: 'ビギナー', icon: '🌱' },
     { id: 'trophy_main', name: 'メイン', icon: '⚔️' },
@@ -1639,7 +1624,6 @@
     const hasA = ranksList.includes(1);
     const hasK = ranksList.includes(13);
     const has2 = ranksList.includes(2);
-    const has9 = ranksList.includes(9);
     const has5 = ranksList.includes(5);
 
     const candidates = [];
@@ -2130,7 +2114,7 @@
           beginTurnLoop();
         });
       });
-    }, 1150);
+    }, 900);
   }
 
   function runPlaceRoulette(onDone) {
@@ -2144,8 +2128,8 @@
     }
     overlay.classList.add('show');
     let ticks = 0;
-    const maxTicks = 12;
-    const chosen = Math.random() < 0.65 ? '♠' : '♥';
+    const maxTicks = 10;
+    const chosen = Math.random() < 0.7 ? '♠' : '♥';
 
     const iv = setInterval(() => {
       ticks++;
@@ -2167,9 +2151,9 @@
         setTimeout(() => {
           overlay.classList.remove('show');
           onDone(chosen);
-        }, 550);
+        }, 420);
       }
-    }, 85);
+    }, 75);
   }
 
   function showCycleSlideIn(cycleNum, onDone) {
@@ -2191,7 +2175,7 @@
     setTimeout(() => {
       el.classList.remove('show');
       if (onDone) onDone();
-    }, 1350);
+    }, 1050);
   }
 
   function initNewMatchState(rouletteSeat = '♠') {
@@ -2203,10 +2187,12 @@
     state.kyotaku = 0;
     state.gameOver = false;
     state.pendingRon = null;
-    // ルーレット結果に合わせて初期手番を決定（♠なら先親♠から、♥なら先親♠がスタートして♥が追う）
+    // 開始手番は常に親('♠')の5枚手番から開始し、手札操作がすぐできるようにする
     setupRoundHandsAndDora('♠');
     if (rouletteSeat === '♥') {
-      state.turnSeat = '♠';
+      setSystemNotice('♥抽選：親♠スタート進行中！手札を1回タップで浮かし、2回タップで打牌', false);
+    } else {
+      setSystemNotice('♠スタート！手札を1回タップで浮かし、2回タップで打牌', false);
     }
     const roomLbl = document.getElementById('game-room-label');
     if (roomLbl) roomLbl.textContent = state.roomTitle;
@@ -2237,10 +2223,8 @@
     state.uraDora = deck.splice(0, doraPairCount);
     state.deck = deck;
 
-    // 開始手番に1枚配って5枚手番から開始（手札操作・打牌が即座にできる状態）
     if (state.hands[state.turnSeat].length === 4 && state.deck.length > 0) {
-      const firstDraw = state.deck.shift();
-      state.hands[state.turnSeat].push(firstDraw);
+      state.hands[state.turnSeat].push(state.deck.shift());
     }
   }
 
@@ -2319,13 +2303,14 @@
 
   function beginTurnLoop() {
     if (state.gameOver) return;
+    state.selectedHandIdx = null;
     renderAllGameUI();
     startTurnTimer();
 
     if (!state.isPvp && isCpuSeat(state.turnSeat)) {
       setTimeout(() => {
         runCpuTurn(state.turnSeat);
-      }, 520);
+      }, 480);
     }
   }
 
@@ -2354,6 +2339,7 @@
         } else {
           SoundEngine.playSE('select_card');
           state.selectedHandIdx = 4;
+          setSystemNotice('リーチ中：もう一度タップすると5枚目をツモ切りします', false);
           renderAllGameUI();
         }
       } else {
@@ -2375,7 +2361,7 @@
     } else {
       SoundEngine.playSE('select_card');
       state.selectedHandIdx = idx;
-      setSystemNotice('もう一度同じカードをタップすると打牌します', false);
+      setSystemNotice(`選択中：もう一度タップで打牌${state.reachPending ? '（リーチ宣言）' : ''}`, false);
       renderAllGameUI();
     }
   }
@@ -2401,7 +2387,7 @@
       setBubbleText('my', (saveData.bubbles && saveData.bubbles[7]) || 'JOKER来たぞ！', mySeat);
       setSystemNotice('★ JOKERを引きました！役作り・JOKER必須役に活用できます', false);
     } else {
-      setSystemNotice('1枚ドローしました。不要牌をタップして打牌してください', false);
+      setSystemNotice('1枚ドローしました。手札を1回タップ→2回タップで打牌してください', false);
     }
     renderAllGameUI();
   }
@@ -2750,7 +2736,6 @@
     state.selectedHandIdx = null;
     state.reachPending = false;
 
-    // リーチ供託は1pt、失点SEは発火せずチップ「チャリーン」SEのみ
     if (isWReach && state.roomRule !== 'dama') {
       state.wReachState[seat] = true;
       state.reachState[seat] = true;
@@ -2831,7 +2816,9 @@
     if (state.deck.length > 0 && state.hands[nextSeat].length < 5) {
       const d = state.deck.shift();
       state.hands[nextSeat].push(d);
-      SoundEngine.playSE('draw_card');
+      if (!isCpuSeat(nextSeat)) {
+        SoundEngine.playSE('draw_card');
+      }
       if (d.isJoker && isCpuSeat(nextSeat)) {
         setBubbleText('opp', getCpuBubbleLine('joker_draw', state.mode), nextSeat);
       }
@@ -2840,6 +2827,9 @@
       return;
     }
 
+    if (nextSeat === getMySeat()) {
+      setSystemNotice('あなたの手番です。手札を1回タップ→2回タップで打牌', false);
+    }
     beginTurnLoop();
   }
 
@@ -3214,7 +3204,7 @@
     overlay.classList.add('show');
     setTimeout(() => {
       overlay.classList.remove('show');
-    }, 1150);
+    }, 1050);
   }
 
   function escapeHtml(str) {
