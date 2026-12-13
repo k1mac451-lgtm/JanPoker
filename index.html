@@ -791,8 +791,6 @@
     .checker-result-area { max-height: 155px; overflow-y: auto; background: rgba(4, 12, 16, 0.72); border: 1px solid rgba(130, 224, 170, 0.35); border-radius: 6px; padding: 6px; font-size: 0.66rem; line-height: 1.45; color: #eaf6ff; }
     .checker-wait-pill { display: inline-flex; align-items: center; gap: 3px; background: rgba(241, 196, 15, 0.16); border: 1px solid rgba(241, 196, 15, 0.55); border-radius: 5px; padding: 2px 5px; margin: 2px 2px 0 0; font-size: 0.64rem; font-weight: 800; }
     .bubble-modal-section-title { font-size: 0.72rem; font-weight: 900; color: #f1c40f; }
-    .bubble-template-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
-    .bubble-template-btn { padding: 5px 7px; border-radius: 7px; border: 1px solid rgba(93, 173, 226, 0.45); background: rgba(255, 255, 255, 0.08); color: #eaf6ff; font-size: 0.68rem; font-weight: 800; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -847,7 +845,7 @@
       <div style="font-size: 0.72rem; color: #ffeaa7; font-weight: 800; background: rgba(41, 128, 185, 0.25); border: 1px solid rgba(93, 173, 226, 0.55); border-radius: 999px; padding: 3px 14px;">
         👤 <span id="title-nickname-val">プレイヤー</span>（<span id="title-rank-val">五級</span>）
       </div>
-      <div id="credit-box" class="credit-box" onclick="handleCreditTap()">制作／ボドゲ厨房：美理慈庵<br>企画：料理長K</div>
+      <div id="credit-box" class="credit-box" onclick="handleCreditTap()" title="ダブルタップで隠しデバッグモード">制作／ボドゲ厨房：美理慈庵<br>企画：料理長K</div>
       <button class="btn-gold" style="width: 100%; max-width: 310px; height: 42px; font-size: 0.92rem;" onclick="SoundEngine.playSE('select_card'); showScreen('screen-mode');">🎮 CPU対戦スタート</button>
       <button class="btn-gold" style="width: 100%; max-width: 310px; height: 42px; font-size: 0.92rem; background: linear-gradient(180deg, #3498db 0%, #1f6391 100%); border-color: #5dade2; color: #fff;" onclick="enterLobbyFlow()">🌐 通信・ルール部屋へ参戦</button>
       <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; width: 100%; max-width: 310px;">
@@ -1119,15 +1117,14 @@
       </div>
     </div>
 
+    <!-- 吹き出し編集画面：編集枠4つをセット保存する専用画面 -->
     <div id="modal-bubble" class="modal-backdrop">
       <div class="modal-panel">
-        <div class="modal-title">💬 事前吹き出し編集（対戦前準備・8枠ベース）</div>
-        <div style="font-size:0.66rem; color:#82e0aa; line-height:1.35;">※プレイ中の書き込みによるシステム崩壊を防ぐため、対局開始前の準備画面専用です。</div>
-        <div class="bubble-modal-section-title">📌 テンプレート枠（4枠・タップで編集枠1〜4へ反映）</div>
-        <div id="bubble-template-list" class="bubble-template-grid"></div>
+        <div class="modal-title">💬 事前吹き出し編集（編集枠4つ保存）</div>
+        <div style="font-size:0.66rem; color:#82e0aa; line-height:1.35;">※編集枠4つ（各15文字以内）をセット保存します。対戦中の書き込みによるシステム崩壊を防ぐため、対局開始前の準備画面専用です。</div>
         <div class="bubble-modal-section-title">✏️ 編集枠（4枠・各15文字以内）</div>
         <div id="bubble-edit-list" style="display:flex; flex-direction:column; gap:6px;"></div>
-        <button class="btn-gold" style="height:36px; font-size:0.82rem;" onclick="saveBubblePresets()">保存して閉じる</button>
+        <button class="btn-gold" style="height:36px; font-size:0.82rem;" onclick="saveBubblePresets()">編集枠4つを保存して閉じる</button>
       </div>
     </div>
 
@@ -1355,9 +1352,9 @@
             });
             break;
           case 'player_lose_pt':
-            filteredNoise('bandpass', 950, 2.2, 0.12, 0, 0.16);
-            tone(240, 'sawtooth', 0.16, 0, 0.15, 95);
-            tone(180, 'square', 0.2, 0.06, 0.11, 75);
+            filteredNoise('bandpass', 950, 2.2, 0.14, 0, 0.18);
+            tone(240, 'sawtooth', 0.18, 0, 0.17, 90);
+            tone(180, 'square', 0.22, 0.06, 0.13, 70);
             break;
           case 'cycle_shuffle':
             for (let i = 0; i < 8; i++) {
@@ -1418,12 +1415,6 @@
     '次こそ逆転だ！',
     'ダマテンで様子見…',
     'JOKER来たぞ！'
-  ];
-  const BUBBLE_TEMPLATES = [
-    'ここぞの勝負手！',
-    'ツモ切りでいくよ',
-    '連チャン止まらない！',
-    'まだ諦めない！'
   ];
 
   const YAKU_LIST = [
@@ -1621,8 +1612,8 @@
   function isTwoPeikoPattern(ranksList, jkCount) {
     if (ranksList.length + jkCount !== 5) return false;
     const patterns = [
-      [11, 11, 12, 13, 13], // JJQKK
-      [12, 12, 13, 1, 1]    // QQKAA
+      [11, 11, 12, 13, 13],
+      [12, 12, 13, 1, 1]
     ];
     for (const pat of patterns) {
       const temp = [...ranksList];
@@ -1990,13 +1981,15 @@
     yakuSelectedId: 'tenchi_wa',
     pendingRoomCode: '',
     peer: null,
+    peerBoundId: '',
     conn: null,
     peerRole: null,
     roomId: '',
     guestConnected: false,
     remoteProfile: null,
     heartbeatInterval: null,
-    isReconnectingPeer: false
+    isReconnectingPeer: false,
+    lastCreditTapTime: 0
   };
 
   function isTimedMode() {
@@ -2021,7 +2014,6 @@
     return seat === '♥';
   }
 
-  // リーチ宣言直後の1巡以内（turnCount - reachTurnCount <= 1）のみ一発有効
   function isIppatsuActiveFor(seat) {
     if (!state.ippatsuWindow[seat]) return false;
     if (state.reachTurnCount[seat] === null || state.reachTurnCount[seat] === undefined) return false;
@@ -2115,21 +2107,29 @@
     showScreen('screen-lobby');
   }
 
+  // 制作クレジットのダブルタップ（380ms以内の2回タップ）で隠しデバッグモード解錠＆起動
   function handleCreditTap() {
-    saveData.creditTaps = (saveData.creditTaps || 0) + 1;
-    if (saveData.creditTaps >= 5 && !saveData.debugUnlocked) {
+    const now = Date.now();
+    const isDoubleTap = (now - (state.lastCreditTapTime || 0)) <= 380;
+    state.lastCreditTapTime = now;
+
+    if (!isDoubleTap) {
+      SoundEngine.playSE('select_card');
+      return;
+    }
+
+    state.lastCreditTapTime = 0;
+    if (!saveData.debugUnlocked) {
       saveData.debugUnlocked = true;
+      persistSaveData();
+      refreshTitleBadge();
       SoundEngine.playSE('agari_yakuman');
-      setSystemNotice('🛠️ デバッグ・役判定チェッカーパネルが解禁されました！', false);
+      setSystemNotice('🛠️ ダブルタップ解錠：隠しデバッグモードが解放されました！', false);
     } else {
       SoundEngine.playSE('select_card');
     }
-    persistSaveData();
-    refreshTitleBadge();
-    if (saveData.debugUnlocked && saveData.creditTaps >= 5) {
-      initDebugModal();
-      openModal('modal-debug');
-    }
+    initDebugModal();
+    openModal('modal-debug');
   }
 
   function setBubbleText(side, text, suit = '♠', playNotify = false) {
@@ -2220,26 +2220,14 @@
     });
   }
 
+  // 吹き出し編集画面：テンプレート枠なし・編集枠4つのみを表示
   function openBubbleModal() {
     if (isInActiveMatchScreen()) {
       setSystemNotice('※吹き出し編集は対戦前の準備画面専用です（プレイ中の編集は禁止）', false);
       return;
     }
-    const tplHost = document.getElementById('bubble-template-list');
     const editHost = document.getElementById('bubble-edit-list');
-    if (!tplHost || !editHost) return;
-    tplHost.innerHTML = '';
-    BUBBLE_TEMPLATES.forEach((tpl, i) => {
-      const b = document.createElement('button');
-      b.className = 'bubble-template-btn';
-      b.textContent = `枠${i + 1}へ: ${tpl}`;
-      b.onclick = () => {
-        if (isInActiveMatchScreen()) return;
-        const inp = document.getElementById(`bubble-edit-inp-${i}`);
-        if (inp) inp.value = tpl;
-      };
-      tplHost.appendChild(b);
-    });
+    if (!editHost) return;
     editHost.innerHTML = '';
     for (let i = 0; i < 4; i++) {
       const row = document.createElement('div');
@@ -2247,22 +2235,22 @@
       row.style.alignItems = 'center';
       row.style.gap = '6px';
       const lbl = document.createElement('span');
-      lbl.style.fontSize = '0.7rem';
-      lbl.style.fontWeight = '800';
+      lbl.style.fontSize = '0.72rem';
+      lbl.style.fontWeight = '900';
       lbl.style.color = '#aed6f1';
-      lbl.textContent = `枠${i + 1}:`;
+      lbl.textContent = `編集枠${i + 1}:`;
       const inp = document.createElement('input');
       inp.id = `bubble-edit-inp-${i}`;
       inp.type = 'text';
       inp.maxLength = 15;
       inp.value = (saveData.bubbles && saveData.bubbles[i]) || '';
       inp.style.flex = '1';
-      inp.style.padding = '5px 8px';
+      inp.style.padding = '6px 8px';
       inp.style.borderRadius = '6px';
       inp.style.background = '#071921';
       inp.style.color = '#fff';
       inp.style.border = '1px solid #5dade2';
-      inp.style.fontSize = '0.74rem';
+      inp.style.fontSize = '0.76rem';
       row.appendChild(lbl);
       row.appendChild(inp);
       editHost.appendChild(row);
@@ -3173,8 +3161,41 @@
     beginTurnLoop();
   }
 
+  // サイクル進行計算：
+  // 1サイクル目 ♠親 → 1サイクル目 ♥親 → 2サイクル目（オーラス）♠親 → 終了
+  function advanceCycleAndOya(winnerSeat) {
+    let renchanTriggered = false;
+    let coldWin = false;
+    let cycleChanged = false;
+
+    if (winnerSeat === state.oyaSeat) {
+      state.renchanCount = (state.renchanCount || 0) + 1;
+      if (state.renchanCount >= 2) renchanTriggered = true;
+      const otherSeat = winnerSeat === '♠' ? '♥' : '♠';
+      if (state.renchanCount >= 5 && state.mode !== 'master' && state.scores[winnerSeat] > state.scores[otherSeat]) {
+        coldWin = true;
+      }
+    } else {
+      state.renchanCount = 0;
+      if (state.oyaSeat === '♠') {
+        // 第1サイクル ♠親終了 → 第1サイクル ♥親（♥場）へ進行
+        state.oyaSeat = '♥';
+        state.場風 = '♥';
+      } else {
+        // 第1サイクル ♥親終了 → 第2サイクル（オーラス）♠親へ進行
+        state.oyaSeat = '♠';
+        state.場風 = '♠';
+        state.cycle += 1;
+        cycleChanged = true;
+      }
+    }
+
+    return { renchanTriggered, coldWin, cycleChanged };
+  }
+
   function resolveAgari(winnerSeat, loserSeat, hand5, ev, isTsumo, winningCard = null) {
     stopTurnTimer();
+    const mySeat = getMySeat();
     const isRon = !isTsumo && !!loserSeat;
     const gainPt = ev.totalPt + state.kyotaku;
 
@@ -3186,7 +3207,11 @@
       }
     }
 
-    if (ev.isIppatsu) {
+    // 相手和了時（または自分が放銃した時）は必ず失点SE（ショック音）を発火
+    const playerLostByOpponent = (winnerSeat !== mySeat) || (isRon && loserSeat === mySeat);
+    if (playerLostByOpponent) {
+      SoundEngine.playSE('player_lose_pt');
+    } else if (ev.isIppatsu) {
       SoundEngine.playSE('ippatsu');
     } else if (ev.isHaitei) {
       SoundEngine.playSE('haitei');
@@ -3207,24 +3232,9 @@
     const prevKyotaku = state.kyotaku;
     state.kyotaku = 0;
 
-    let renchanTriggered = false;
-    let coldWin = false;
-    if (winnerSeat === state.oyaSeat) {
-      state.renchanCount = (state.renchanCount || 0) + 1;
-      if (state.renchanCount >= 2) renchanTriggered = true;
-      const otherSeat = winnerSeat === '♠' ? '♥' : '♠';
-      if (state.renchanCount >= 5 && state.mode !== 'master' && state.scores[winnerSeat] > state.scores[otherSeat]) {
-        coldWin = true;
-      }
-    } else {
-      state.renchanCount = 0;
-      state.oyaSeat = winnerSeat;
-      if (winnerSeat === '♥') {
-        state.cycle += 1;
-      }
-    }
-
+    const { renchanTriggered, coldWin, cycleChanged } = advanceCycleAndOya(winnerSeat);
     const matchEnded = coldWin || state.cycle > 2;
+
     state.lastResultPayload = {
       type: 'agari',
       winnerSeat,
@@ -3237,6 +3247,7 @@
       prevKyotaku,
       renchanTriggered,
       coldWin,
+      cycleChanged,
       matchEnded
     };
 
@@ -3251,16 +3262,30 @@
     SoundEngine.playSE('ryukyoku');
     playCutinEffect('ryukyoku', reasonText, '供託は次局へ持ち越し');
     state.renchanCount = 0;
-    state.oyaSeat = state.oyaSeat === '♠' ? '♥' : '♠';
+    let cycleChanged = false;
+
     if (state.oyaSeat === '♠') {
+      state.oyaSeat = '♥';
+      state.場風 = '♥';
+    } else {
+      state.oyaSeat = '♠';
+      state.場風 = '♠';
       state.cycle += 1;
+      cycleChanged = true;
     }
+
     const matchEnded = state.cycle > 2;
     state.lastResultPayload = {
       type: 'ryukyoku',
       reasonText,
+      cycleChanged,
       matchEnded
     };
+
+    if (state.isPvp && state.peerRole === 'host') {
+      sendPeerMsg({ type: 'pvp_ryukyoku', payload: state.lastResultPayload, scores: state.scores, kyotaku: state.kyotaku });
+    }
+
     renderAllGameUI();
     setTimeout(() => {
       openResultModal(state.lastResultPayload);
@@ -3401,12 +3426,15 @@
       return;
     }
 
+    const shouldPlayCycleBanner = !!(p.cycleChanged || (state.cycle === 1 && state.場風 === '♥' && state.renchanCount === 0));
+
     if (state.isPvp && state.peerRole === 'host') {
       setupRoundHandsAndDora();
       sendPeerMsg({
         type: 'pvp_next_round',
         payload: {
           cycle: state.cycle,
+          場風: state.場風,
           oyaSeat: state.oyaSeat,
           renchanCount: state.renchanCount,
           scores: state.scores,
@@ -3415,17 +3443,22 @@
           omoteDora: state.omoteDora,
           uraDora: state.uraDora,
           hands: state.hands,
-          turnSeat: state.turnSeat
+          turnSeat: state.turnSeat,
+          shouldPlayCycleBanner
         }
       });
-      showCycleSlideIn(state.cycle, () => {
+      if (shouldPlayCycleBanner) {
+        showCycleSlideIn(state.cycle, () => beginTurnLoop());
+      } else {
         beginTurnLoop();
-      });
+      }
     } else if (!state.isPvp) {
       setupRoundHandsAndDora();
-      showCycleSlideIn(state.cycle, () => {
+      if (shouldPlayCycleBanner) {
+        showCycleSlideIn(state.cycle, () => beginTurnLoop());
+      } else {
         beginTurnLoop();
-      });
+      }
     } else {
       setSystemNotice('ホストの次局開始を待っています…', false);
       renderAllGameUI();
@@ -3896,6 +3929,7 @@
     cardHost.appendChild(sampleRow);
   }
 
+  // ツーペイコウお手本：JJQKK（11, 11, 12, 13, 13）に厳密準拠
   function getSampleCardsForYaku(id) {
     switch (id) {
       case 'straight5': return [makeCard('♠', 7), makeCard('♥', 8), makeCard('♣', 9), makeCard('♦', 10), makeCard('♠', 11)];
@@ -3905,560 +3939,476 @@
       case 'royal_straight': return [makeCard('♠', 10), makeCard('♥', 11), makeCard('♦', 12), makeCard('♣', 13), makeCard('♠', 1)];
       case 'blackjack': return [makeCard('♠', 11), makeCard('♣', 11), makeCard('♠', 3), makeCard('♣', 4), makeCard('♠', 5)];
       case 'red_queen': return [makeCard('♥', 12), makeCard('♦', 12), makeCard('♥', 6), makeCard('♦', 7), makeCard('♥', 8)];
-      case 'two_peiko': return [makeCard('♠', 11), makeCard('♥', 11), makeCard('♦', 12), makeCard('♣', 12), makeCard('♠', 13)];
+      case 'two_peiko': return [makeCard('♠', 11), makeCard('♥', 11), makeCard('♦', 12), makeCard('♣', 13), makeCard('♠', 13)];
       case 'toy_house': return [makeCard('♠', 13), makeCard('♥', 13), makeCard('♦', 13), makeCard('♣', 12), makeCard('♠', 12)];
       case 'straight_flush': return [makeCard('♣', 4), makeCard('♣', 5), makeCard('♣', 6), makeCard('♣', 7), makeCard('♣', 8)];
       case 'black_dragon': return [makeCard('♠', 2), makeCard('♠', 4), makeCard('♠', 6), makeCard('♠', 8), makeCard('♠', 10)];
       case 'red_dragon': return [makeCard('♥', 2), makeCard('♥', 4), makeCard('♥', 6), makeCard('♥', 8), makeCard('♥', 10)];
       case 'four_card': return [makeCard('♠', 8), makeCard('♥', 8), makeCard('♦', 8), makeCard('♣', 8), makeCard('♠', 2)];
       case 'shichi_sangen': return [makeCard('♠', 7), makeCard('♥', 7), makeCard('♦', 7), makeCard('♠', 1), makeCard('♥', 1)];
-      case 'akb48': return [makeCard('♠', 1), makeCard('♥', 13), makeCard('JK', 0, true), makeCard('♦', 4), makeCard('♣', 8)];
-      case 'five_card': return [makeCard('♠', 10), makeCard('♥', 10), makeCard('♦', 10), makeCard('♣', 10), makeCard('JK', 0, true)];
+      case 'akb48': return [makeCard('♠', 1), makeCard('♣', 13), makeCard('♦', 4), makeCard('♥', 8), makeCard('JK', 0, true)];
+      case 'five_card': return [makeCard('♠', 12), makeCard('♥', 12), makeCard('♦', 12), makeCard('♣', 12), makeCard('JK', 0, true)];
       case 'kujikusho': return [makeCard('♠', 5), makeCard('♥', 9), makeCard('♦', 4), makeCard('♣', 9), makeCard('JK', 0, true)];
       case 'royal_sf': return [makeCard('♠', 10), makeCard('♠', 11), makeCard('♠', 12), makeCard('♠', 13), makeCard('♠', 1)];
-      case 'shin_akb48': return [makeCard('♥', 1), makeCard('♥', 13), makeCard('JK', 0, true), makeCard('♥', 4), makeCard('♥', 8)];
+      case 'shin_akb48': return [makeCard('♥', 1), makeCard('♥', 13), makeCard('♥', 4), makeCard('♥', 8), makeCard('JK', 0, true)];
       default: return [makeCard('♠', 1), makeCard('♥', 2), makeCard('♦', 3), makeCard('♣', 4), makeCard('♠', 5)];
     }
   }
 
-  function openStatusModal(tab = 'self') {
-    state.statusTab = tab;
-    renderStatusModal();
-    openModal('modal-status');
-  }
+  function refreshLobbyUI() {
+    const hName = document.getElementById('lobby-host-name');
+    const hRank = document.getElementById('lobby-host-rank');
+    const hCount = document.getElementById('lobby-host-count');
+    const gName = document.getElementById('lobby-guest-name');
+    const gRank = document.getElementById('lobby-guest-rank');
+    const gCount = document.getElementById('lobby-guest-count');
+    const fCnt = document.getElementById('synced-friend-count');
+    const startPvpBtn = document.getElementById('btn-start-pvp-now');
 
-  function openLobbySideStatus(side) {
-    if (side === 'guest' && state.remoteProfile) {
-      upsertFriendProfile(state.remoteProfile);
-      openStatusModal('friend');
-      return;
-    }
-    openStatusModal('self');
-  }
+    const selfRank = RANKS_ORDER[saveData.rankIndex] || '五級';
+    const selfName = saveData.nickname || 'プレイヤー';
 
-  function renderStatusModal() {
-    const tabsEl = document.getElementById('status-target-tabs');
-    if (tabsEl) {
-      tabsEl.innerHTML = '';
-      const selfTab = document.createElement('button');
-      selfTab.className = 'status-tab' + (state.statusTab === 'self' ? ' active' : '');
-      selfTab.textContent = `自分 (${saveData.nickname || 'プレイヤー'})`;
-      selfTab.onclick = () => { state.statusTab = 'self'; renderStatusModal(); };
-      tabsEl.appendChild(selfTab);
-
-      if (saveData.friends && saveData.friends.length > 0) {
-        const fr = saveData.friends[0];
-        const frTab = document.createElement('button');
-        frTab.className = 'status-tab' + (state.statusTab === 'friend' ? ' active' : '');
-        frTab.textContent = `友達 (${fr.nickname || '相手'})`;
-        frTab.onclick = () => { state.statusTab = 'friend'; renderStatusModal(); };
-        tabsEl.appendChild(frTab);
-      }
-    }
-
-    const isFriendTab = state.statusTab === 'friend' && saveData.friends && saveData.friends.length > 0;
-    const target = isFriendTab ? saveData.friends[0] : saveData;
-
-    const nameEl = document.getElementById('st-name');
-    const idEl = document.getElementById('st-id');
-    const rankEl = document.getElementById('st-rank');
-    if (nameEl) nameEl.textContent = target.nickname || 'プレイヤー';
-    if (idEl) idEl.textContent = `ID: ${target.playerId || 'JP2-SELF'}`;
-    const rIdx = typeof target.rankIndex === 'number' ? target.rankIndex : 0;
-    if (rankEl) rankEl.textContent = RANKS_ORDER[rIdx] || '五級';
-
-    const bbEl = document.getElementById('st-baseball-count');
-    const roadEl = document.getElementById('st-master-road-box');
-    const isKaiden = rIdx >= RANKS_ORDER.length - 1;
-
-    if (bbEl) {
-      if (isKaiden) {
-        bbEl.innerHTML = `<div style="font-size:0.68rem; color:#ffd700;">👑 皆伝達成済み：鬼レンチャン挑戦権解放中！</div>`;
+    if (state.peerRole === 'guest') {
+      if (hName) hName.textContent = (state.remoteProfile && state.remoteProfile.nickname) || 'ホスト';
+      if (hRank) hRank.textContent = `段位: ${(state.remoteProfile && state.remoteProfile.rankName) || '五級'}`;
+      if (hCount) hCount.textContent = 'ホスト待機中';
+      if (gName) gName.textContent = selfName;
+      if (gRank) gRank.textContent = `段位: ${selfRank}`;
+      if (gCount) gCount.textContent = `勝${saveData.danWins}/3 / 負${saveData.danLosses}/2`;
+    } else {
+      if (hName) hName.textContent = selfName;
+      if (hRank) hRank.textContent = `段位: ${selfRank}`;
+      if (hCount) hCount.textContent = `勝${saveData.danWins}/3 / 負${saveData.danLosses}/2`;
+      if (state.guestConnected && state.remoteProfile) {
+        if (gName) gName.textContent = state.remoteProfile.nickname || 'ゲスト';
+        if (gRank) gRank.textContent = `段位: ${state.remoteProfile.rankName || '五級'}`;
+        if (gCount) gCount.textContent = `勝${state.remoteProfile.danWins || 0}/3 / 負${state.remoteProfile.danLosses || 0}/2`;
       } else {
-        const wCnt = target.danWins || 0;
-        const lCnt = target.danLosses || 0;
-        let winDots = '';
-        for (let i = 0; i < 3; i++) winDots += `<span class="lamp-dot ${i < wCnt ? 'win-on' : ''}"></span>`;
-        let lossDots = '';
-        for (let i = 0; i < 2; i++) lossDots += `<span class="lamp-dot ${i < lCnt ? 'loss-on' : ''}"></span>`;
-        const fullBadge = (wCnt === 2 && lCnt === 1) ? `<span class="fullcount-badge">フルカウント！次勝で昇格／次敗で降格</span>` : '';
-        bbEl.innerHTML = `
-          <div class="baseball-line"><span>昇格ランプ（3連勝で昇格）</span><span class="lamp-group">${winDots} ${wCnt}/3</span></div>
-          <div class="baseball-line"><span>降格ランプ（2連敗で降格）</span><span class="lamp-group">${lossDots} ${lCnt}/2 ${fullBadge}</span></div>
-        `;
+        if (gName) gName.textContent = '未接続';
+        if (gRank) gRank.textContent = '段位: ---';
+        if (gCount) gCount.textContent = '待機中';
       }
     }
 
-    if (roadEl) {
-      if (isKaiden || target.masterRoadActive) {
-        roadEl.className = 'master-road-box unlocked';
-        roadEl.innerHTML = `🔥 <strong>鬼レンチャンへの道（解放中）</strong>：現在 ${target.masterRoadStreak || 0} 連チャン中 ／ 最高記録 ${target.masterRoadBest || 0} 連チャン（目標10連チャン）`;
-      } else {
-        roadEl.className = 'master-road-box locked';
-        roadEl.textContent = '🔒 鬼レンチャンへの道（皆伝到達で解放・10連チャン制覇目標）';
-      }
-    }
-
-    const cpuW = target.cpuWins || 0;
-    const cpuL = target.cpuLosses || 0;
-    const pvpW = target.pvpWins || 0;
-    const pvpL = target.pvpLosses || 0;
-    const totW = cpuW + pvpW;
-    const totL = cpuL + pvpL;
-    const totMatches = totW + totL;
-    const cpuMatches = cpuW + cpuL;
-    const pvpMatches = pvpW + pvpL;
-
-    const recEl = document.getElementById('st-record');
-    const totRateEl = document.getElementById('st-total-rate');
-    const cpuRateEl = document.getElementById('st-cpu-rate');
-    const cpuSubEl = document.getElementById('st-cpu-sub');
-    const pvpRateEl = document.getElementById('st-pvp-rate');
-    const pvpSubEl = document.getElementById('st-pvp-sub');
-
-    if (recEl) recEl.textContent = `${totW}勝 ${totL}敗`;
-    if (totRateEl) totRateEl.textContent = totMatches > 0 ? `${((totW / totMatches) * 100).toFixed(1)}%` : '0.0%';
-    if (cpuRateEl) cpuRateEl.textContent = cpuMatches > 0 ? `${((cpuW / cpuMatches) * 100).toFixed(1)}%` : '0.0%';
-    if (cpuSubEl) cpuSubEl.textContent = `${cpuW}勝 / ${cpuMatches}戦`;
-    if (pvpRateEl) pvpRateEl.textContent = pvpMatches > 0 ? `${((pvpW / pvpMatches) * 100).toFixed(1)}%` : '0.0%';
-    if (pvpSubEl) pvpSubEl.textContent = `${pvpW}勝 / ${pvpL}敗`;
-
-    const trGrid = document.getElementById('st-trophy-grid');
-    if (trGrid) {
-      trGrid.innerHTML = '';
-      const earnedList = target.trophies || [];
-      TROPHIES_DEF.forEach(t => {
-        const earned = earnedList.includes(t.id);
-        const div = document.createElement('div');
-        div.className = 'trophy-item' + (earned ? ' earned' : '');
-        div.innerHTML = `<div style="font-size:1.1rem;">${t.icon}</div><div>${escapeHtml(t.name)}</div>`;
-        trGrid.appendChild(div);
-      });
-    }
-
-    const invArea = document.getElementById('st-friend-invite-area');
-    if (invArea) {
-      invArea.style.display = isFriendTab ? 'flex' : 'none';
+    if (fCnt) fCnt.textContent = String((saveData.friends || []).length);
+    if (startPvpBtn) {
+      startPvpBtn.style.display = (state.peerRole === 'host' && state.guestConnected) ? 'inline-block' : 'none';
     }
   }
 
-  function openProfileModal() {
-    const inp = document.getElementById('input-nickname');
-    const idEl = document.getElementById('profile-my-id');
-    if (inp) inp.value = saveData.nickname || '';
-    if (idEl) idEl.textContent = saveData.playerId || 'JP2-SELF';
-    renderFriendsList();
-    openModal('modal-profile');
-  }
-
-  function saveNickname() {
-    const inp = document.getElementById('input-nickname');
-    const val = (inp ? inp.value : '').trim();
-    if (!val) return;
-    saveData.nickname = val.slice(0, 10);
-    if (!saveData.playerId) {
-      saveData.playerId = 'JP2-' + Math.random().toString(36).slice(2, 8).toUpperCase();
-    }
-    persistSaveData();
-    refreshTitleBadge();
-    renderFriendsList();
-    refreshLobbyUI();
-    setSystemNotice('ニックネームを保存しました（固定ID維持）', false);
-  }
-
-  function renderFriendsList() {
-    const host = document.getElementById('friend-list-container');
-    if (!host) return;
-    host.innerHTML = '';
-    const list = saveData.friends || [];
-    if (list.length === 0) {
-      host.innerHTML = `<div style="font-size:0.7rem; color:#aed6f1;">まだ同期済みの友達はいません。通信対戦で接続すると自動登録されます。</div>`;
-      return;
-    }
-    list.forEach(fr => {
-      const row = document.createElement('div');
-      row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.35); border:1px solid rgba(93,173,226,0.4); border-radius:7px; padding:6px 8px; font-size:0.7rem; gap:6px;';
-      const rName = RANKS_ORDER[fr.rankIndex || 0] || '五級';
-      row.innerHTML = `<div><strong>${escapeHtml(fr.nickname || '友達')}</strong>（${rName}）<br><span style="color:#82e0aa;">ID: ${escapeHtml(fr.playerId || '-')}</span></div>`;
-      const btn = document.createElement('button');
-      btn.className = 'btn-sub lobby-action-btn';
-      btn.textContent = '戦績・招待';
-      btn.onclick = () => {
-        closeModal('modal-profile');
-        openStatusModal('friend');
-      };
-      row.appendChild(btn);
-      host.appendChild(row);
-    });
+  function buildMyProfilePayload() {
+    return {
+      nickname: saveData.nickname || 'プレイヤー',
+      playerId: saveData.playerId,
+      rankIndex: saveData.rankIndex,
+      rankName: RANKS_ORDER[saveData.rankIndex] || '五級',
+      danWins: saveData.danWins,
+      danLosses: saveData.danLosses,
+      pvpWins: saveData.pvpWins,
+      pvpLosses: saveData.pvpLosses,
+      cpuWins: saveData.cpuWins,
+      cpuLosses: saveData.cpuLosses,
+      trophies: saveData.trophies || [],
+      masterRoadBest: saveData.masterRoadBest || 0
+    };
   }
 
   function upsertFriendProfile(prof) {
-    if (!prof || !prof.playerId) return;
+    if (!prof || !prof.playerId || prof.playerId === saveData.playerId) return;
     const idx = saveData.friends.findIndex(f => f.playerId === prof.playerId);
     const merged = {
       playerId: prof.playerId,
-      nickname: (prof.nickname || '通信プレイヤー').slice(0, 10),
-      rankIndex: typeof prof.rankIndex === 'number' ? prof.rankIndex : 0,
+      nickname: prof.nickname || '友達',
+      rankIndex: prof.rankIndex || 0,
+      rankName: prof.rankName || RANKS_ORDER[prof.rankIndex || 0] || '五級',
       danWins: prof.danWins || 0,
       danLosses: prof.danLosses || 0,
-      cpuWins: prof.cpuWins || 0,
-      cpuLosses: prof.cpuLosses || 0,
       pvpWins: prof.pvpWins || 0,
       pvpLosses: prof.pvpLosses || 0,
-      trophies: Array.isArray(prof.trophies) ? prof.trophies : []
+      cpuWins: prof.cpuWins || 0,
+      cpuLosses: prof.cpuLosses || 0,
+      trophies: prof.trophies || [],
+      masterRoadBest: prof.masterRoadBest || 0
     };
     if (idx >= 0) {
       saveData.friends[idx] = { ...saveData.friends[idx], ...merged };
     } else {
-      saveData.friends.unshift(merged);
+      saveData.friends.push(merged);
     }
     persistSaveData();
     refreshLobbyUI();
   }
 
-  function addDemoSyncedFriend() {
-    upsertFriendProfile({
-      playerId: 'JP2-DEMO88',
-      nickname: 'テスト友達',
-      rankIndex: 3,
-      danWins: 2,
-      danLosses: 1,
-      cpuWins: 6,
-      cpuLosses: 2,
-      pvpWins: 4,
-      pvpLosses: 1,
-      trophies: ['trophy_beginner', 'trophy_main']
+  function ensurePeerInstance(desiredId, onReady) {
+    if (typeof Peer === 'undefined') {
+      updatePeerStatus('通信ライブラリ（PeerJS）の読み込みに失敗しました');
+      return;
+    }
+    const targetId = desiredId || state.peerBoundId || ('JP2-' + Math.random().toString(36).slice(2, 7).toUpperCase());
+
+    if (state.peer && !state.peer.destroyed && state.peerBoundId === targetId) {
+      if (state.peer.disconnected && typeof state.peer.reconnect === 'function') {
+        state.peer.reconnect();
+      }
+      if (onReady) onReady(state.peer);
+      return;
+    }
+
+    if (state.peer) {
+      try { state.peer.destroy(); } catch (_) {}
+      state.peer = null;
+    }
+
+    state.peerBoundId = targetId;
+    const peer = new Peer(targetId, PEER_COMM_CONFIG);
+    state.peer = peer;
+
+    peer.on('open', (id) => {
+      state.isReconnectingPeer = false;
+      state.peerBoundId = id;
+      startHeartbeatLoop();
+      if (onReady) onReady(peer);
+    });
+
+    peer.on('connection', (incomingConn) => {
+      bindPeerConnection(incomingConn, 'host');
+    });
+
+    peer.on('disconnected', () => {
+      updatePeerStatus('通信が一時切断されました。再接続を試行中…');
+      if (!peer.destroyed && typeof peer.reconnect === 'function') {
+        try { peer.reconnect(); } catch (_) {}
+      }
+    });
+
+    peer.on('error', (err) => {
+      state.isReconnectingPeer = false;
+      const msg = (err && err.type) ? `通信エラー (${err.type})` : '通信エラーが発生しました';
+      updatePeerStatus(msg);
     });
   }
 
-  function getInviteUrl() {
-    const rid = state.roomId || ((document.getElementById('host-room-id-text') || {}).textContent || '').trim();
-    const u = new URL(window.location.href);
-    u.searchParams.delete('room');
-    if (rid && rid !== '----') {
-      u.searchParams.set('join', rid);
-    }
-    return u.toString();
-  }
-
-  function copyInviteUrl() {
-    const url = getInviteUrl();
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).catch(() => {});
-    }
-    setPeerStatus(`招待URLをコピーしました: ${url}`);
-    alert(`招待URLをコピーしました！\n${url}`);
-  }
-
-  function copyFriendInviteUrl() {
-    copyInviteUrl();
-  }
-
-  function shareFriendInviteUrl() {
-    const url = getInviteUrl();
-    if (navigator.share) {
-      navigator.share({ title: 'ジャンポーカー 〜 ジャンP２ 〜 対戦招待', url }).catch(() => {});
-    } else {
-      prompt('以下の招待URLをコピーして友達に送ってください：', url);
-    }
-  }
-
-  function setPeerStatus(msg) {
-    const el = document.getElementById('peer-sync-status');
-    if (el) el.textContent = msg;
-  }
-
-  function sendPeerMsg(obj) {
-    if (state.conn && state.conn.open) {
-      try {
-        state.conn.send(obj);
-      } catch (_) {}
-    }
-  }
-
-  function startPeerHeartbeat() {
-    stopPeerHeartbeat();
+  function startHeartbeatLoop() {
+    if (state.heartbeatInterval) clearInterval(state.heartbeatInterval);
     state.heartbeatInterval = setInterval(() => {
-      if (state.peer && !state.peer.destroyed && state.peer.disconnected && !state.isReconnectingPeer) {
-        reconnectPeerSession();
-      }
       if (state.conn && state.conn.open) {
-        sendPeerMsg({ type: 'ping', ts: Date.now() });
+        try {
+          state.conn.send({ type: 'ping', ts: Date.now() });
+        } catch (_) {}
+      }
+      if (state.peer && !state.peer.destroyed && state.peer.disconnected && typeof state.peer.reconnect === 'function') {
+        try { state.peer.reconnect(); } catch (_) {}
       }
     }, 15000);
   }
 
-  function stopPeerHeartbeat() {
-    if (state.heartbeatInterval) {
-      clearInterval(state.heartbeatInterval);
-      state.heartbeatInterval = null;
-    }
+  function updatePeerStatus(txt) {
+    const el = document.getElementById('peer-sync-status');
+    if (el) el.textContent = txt;
   }
 
-  function reconnectPeerSession() {
-    if (state.isReconnectingPeer) return;
-    state.isReconnectingPeer = true;
-    setPeerStatus('接続復帰を確認中・再接続を試行しています...');
-    try {
-      if (state.peer && !state.peer.destroyed) {
-        if (state.peer.disconnected && typeof state.peer.reconnect === 'function') {
-          state.peer.reconnect();
-        }
-      } else if (state.peerRole === 'host' && state.roomId) {
-        hostCreateRoom(state.roomId);
-      } else if (state.peerRole === 'guest' && state.roomId) {
-        joinRoomByCode(state.roomId);
-      }
-    } catch (_) {}
-    setTimeout(() => {
-      state.isReconnectingPeer = false;
-    }, 1200);
-  }
-
-  function ensurePeerReady(desiredId, onOpen) {
-    if (typeof Peer === 'undefined') {
-      setPeerStatus('通信ライブラリ未読込です。ネットワークを確認してください。');
-      return;
-    }
-    if (state.peer && !state.peer.destroyed) {
-      if (state.peer.disconnected && typeof state.peer.reconnect === 'function') {
-        try { state.peer.reconnect(); } catch (_) {}
-      }
-      if (state.peer.open) {
-        if (onOpen) onOpen(state.peer.id || desiredId);
-        return;
-      }
-    } else {
-      const pid = desiredId || ('JP2-' + Math.random().toString(36).slice(2, 7).toUpperCase());
-      try {
-        state.peer = new Peer(pid, PEER_COMM_CONFIG);
-      } catch (_) {
-        setPeerStatus('Peer初期化に失敗しました。再試行してください。');
-        return;
-      }
-      state.peer.on('connection', (conn) => {
-        bindPeerConnection(conn, 'host');
-      });
-      state.peer.on('disconnected', () => {
-        setPeerStatus('一時切断を検知・再接続を試行中...');
-        reconnectPeerSession();
-      });
-      state.peer.on('error', (err) => {
-        if (err && err.type === 'unavailable-id' && state.peerRole === 'host') {
-          const retryId = 'JP2R-' + Math.random().toString(36).slice(2, 6).toUpperCase();
-          state.roomId = retryId;
-          const idEl = document.getElementById('host-room-id-text');
-          if (idEl) idEl.textContent = retryId;
-          state.peer = null;
-          ensurePeerReady(retryId, onOpen);
-          return;
-        }
-        setPeerStatus('通信サーバー応答待ち（再接続ボタンを押して再試行できます）');
-      });
-    }
-
-    state.peer.on('open', (openId) => {
-      const resolvedId = openId || desiredId || '';
-      if (state.peerRole === 'host' && resolvedId) {
-        state.roomId = resolvedId;
-        const idEl = document.getElementById('host-room-id-text');
-        if (idEl) idEl.textContent = resolvedId;
-        setPeerStatus(`ルーム開設完了（ID: ${resolvedId}）。招待URLを送って相手を待っています…`);
-      }
-      startPeerHeartbeat();
-      if (onOpen) onOpen(resolvedId);
-    });
-  }
-
-  function hostCreateRoom(presetCode = null) {
+  function hostCreateRoom() {
     if (!saveData.nickname) {
       enterLobbyFlow();
       return;
     }
+    const ruleSelect = document.getElementById('host-room-rule');
+    const ruleVal = ruleSelect ? ruleSelect.value : 'gambler';
+    state.roomRule = ruleVal === 'gambler' ? 'all' : ruleVal;
+    const roomCode = 'JP2R-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    state.roomId = roomCode;
     state.peerRole = 'host';
-    const code = (presetCode && String(presetCode).trim()) || ('JP2-' + Math.random().toString(36).slice(2, 6).toUpperCase());
-    state.roomId = code;
-    const infoBox = document.getElementById('host-room-info');
-    const idEl = document.getElementById('host-room-id-text');
-    if (infoBox) infoBox.style.display = 'block';
-    if (idEl) idEl.textContent = code;
-    setPeerStatus('ルームIDを発行中...');
-    ensurePeerReady(code, (actualId) => {
-      state.roomId = actualId || code;
-      if (idEl) idEl.textContent = state.roomId;
-      setPeerStatus(`ルーム開設完了（ID: ${state.roomId}）。招待URLを送って相手を待っています…`);
-    });
-  }
+    state.guestConnected = false;
 
-  function joinRoomByCode(code) {
-    if (!saveData.nickname) {
-      state.pendingRoomCode = code;
-      enterLobbyFlow();
-      return;
-    }
-    const trimmed = String(code || '').trim();
-    if (!trimmed) return;
-    state.peerRole = 'guest';
-    state.roomId = trimmed;
-    setPeerStatus(`ルーム ${trimmed} へ接続中...`);
-    ensurePeerReady(null, () => {
-      if (!state.peer) return;
-      const conn = state.peer.connect(trimmed, { reliable: true });
-      bindPeerConnection(conn, 'guest');
+    const infoBox = document.getElementById('host-room-info');
+    const idText = document.getElementById('host-room-id-text');
+    if (infoBox) infoBox.style.display = 'block';
+    if (idText) idText.textContent = roomCode;
+    updatePeerStatus('ルーム開設中…ゲストの参加を待っています');
+
+    ensurePeerInstance(roomCode, () => {
+      updatePeerStatus(`ルーム「${roomCode}」待機中（招待URL共有可能）`);
     });
+    refreshLobbyUI();
   }
 
   function guestJoinRoom() {
+    if (!saveData.nickname) {
+      enterLobbyFlow();
+      return;
+    }
     const inp = document.getElementById('guest-room-input');
-    const code = (inp ? inp.value : '').trim();
+    const code = (inp ? inp.value : '').trim().toUpperCase();
     if (!code) {
-      alert('ルームIDを入力してください');
+      updatePeerStatus('ルームIDを入力してください');
       return;
     }
     joinRoomByCode(code);
   }
 
+  function joinRoomByCode(code) {
+    state.roomId = code;
+    state.peerRole = 'guest';
+    updatePeerStatus(`ルーム「${code}」へ接続中…`);
+
+    const clientPeerId = 'JP2G-' + (saveData.playerId || 'USER').replace(/[^A-Z0-9]/gi, '').slice(-6) + '-' + Math.random().toString(36).slice(2, 4).toUpperCase();
+    ensurePeerInstance(clientPeerId, (peer) => {
+      if (state.conn) {
+        try { state.conn.close(); } catch (_) {}
+      }
+      const conn = peer.connect(code, { reliable: true });
+      bindPeerConnection(conn, 'guest');
+    });
+  }
+
   function bindPeerConnection(conn, role) {
     state.conn = conn;
     state.peerRole = role;
+
     conn.on('open', () => {
-      startPeerHeartbeat();
       state.guestConnected = true;
-      refreshLobbyUI();
-      setPeerStatus('接続完了！プロフィール同期中...');
-      sendPeerMsg({ type: 'profile_sync', profile: saveData });
+      updatePeerStatus('通信接続完了！プロフィールを同期中…');
+      conn.send({ type: 'hello_profile', profile: buildMyProfilePayload(), roomRule: state.roomRule });
       if (role === 'guest') {
-        triggerGuestInBanner(saveData.nickname || 'ゲスト');
+        triggerGuestInBanner((state.remoteProfile && state.remoteProfile.nickname) || saveData.nickname || 'ゲスト');
       }
-    });
-    conn.on('data', (msg) => handlePeerData(msg));
-    conn.on('close', () => {
-      stopPeerHeartbeat();
-      state.guestConnected = false;
       refreshLobbyUI();
-      setPeerStatus('通信が切断されました。「再接続」を押してください。');
     });
+
+    conn.on('data', (data) => {
+      handlePeerMessage(data, conn);
+    });
+
+    conn.on('close', () => {
+      state.guestConnected = false;
+      updatePeerStatus('相手との接続が切れました。「再接続」を押してください');
+      refreshLobbyUI();
+    });
+
     conn.on('error', () => {
-      setPeerStatus('通信チャンネルでエラーが発生しました。');
+      updatePeerStatus('データ通信エラーが発生しました');
     });
   }
 
-  function handlePeerData(msg) {
-    if (!msg || !msg.type) return;
-    if (msg.type === 'ping') {
-      sendPeerMsg({ type: 'pong', ts: Date.now() });
-      return;
+  function sendPeerMsg(msg) {
+    if (state.conn && state.conn.open) {
+      try {
+        state.conn.send(msg);
+      } catch (_) {}
     }
-    if (msg.type === 'profile_sync' && msg.profile) {
-      state.remoteProfile = msg.profile;
-      state.guestConnected = true;
-      upsertFriendProfile(msg.profile);
-      refreshLobbyUI();
-      setPeerStatus(`${msg.profile.nickname || '相手'} と同期完了！`);
-      if (state.peerRole === 'host') {
-        triggerGuestInBanner(msg.profile.nickname || 'ゲスト');
-      }
-      return;
-    }
-    if (msg.type === 'bubble') {
-      setBubbleText('opp', msg.text, msg.seat || getOppSeat(), true);
-      return;
-    }
-    if (msg.type === 'pvp_init_state' && msg.payload) {
-      const p = msg.payload;
-      startMatchSequence('pvp_match', p.roomTitle || '通信対戦', p.roomRule || 'all', true, p);
-      return;
-    }
-    if (msg.type === 'pvp_draw') {
-      const oppSeat = msg.seat || getOppSeat();
-      if (msg.card) state.hands[oppSeat].push(msg.card);
-      if (state.deck.length > 0) state.deck.shift();
-      SoundEngine.playSE('draw_card');
-      renderAllGameUI();
-      return;
-    }
-    if (msg.type === 'pvp_discard') {
-      const fromSeat = msg.seat || getOppSeat();
-      const hand = state.hands[fromSeat];
-      if (hand && hand.length > 0) hand.pop();
-      if (msg.isWReach) {
-        state.wReachState[fromSeat] = true;
-        state.reachState[fromSeat] = true;
-        state.reachTurnCount[fromSeat] = state.turnCount;
-        state.ippatsuWindow[fromSeat] = true;
-        state.scores[fromSeat] -= 1;
-        state.kyotaku += 1;
-        SoundEngine.playSE('w_reach');
-        playCutinEffect('w_reach', '⚡ 相手ダブルリーチ宣言！', '供託1pt');
-      } else if (msg.isReach) {
-        state.reachState[fromSeat] = true;
-        state.reachTurnCount[fromSeat] = state.turnCount;
-        state.ippatsuWindow[fromSeat] = true;
-        state.scores[fromSeat] -= 1;
-        state.kyotaku += 1;
-        SoundEngine.playSE('reach');
-        playCutinEffect('reach', '🎯 相手リーチ宣言！', '供託1pt');
-      } else {
-        SoundEngine.playSE('discard_card');
-      }
-      state.rivers[fromSeat].push({ card: msg.card, isReachTile: !!(msg.isReach || msg.isWReach) });
-      if (fromSeat === state.oyaSeat) state.isFirstDiscardTurn = false;
-      state.turnCount += 1;
-      renderAllGameUI();
+  }
 
-      const ronOpp = checkRonOpportunity(msg.card, fromSeat, !!msg.isHaitei, !!msg.isInitialRon);
-      if (ronOpp && ronOpp.targetSeat === getMySeat()) {
-        state.pendingRon = ronOpp;
-        SoundEngine.playSE('ron_hit');
-        setSystemNotice(`⚡ ロンチャンス！『${ronOpp.evalRes.yakus.join(' / ')} (${ronOpp.evalRes.totalPt}pt)』→「和了」を押してください！`, true);
-        renderAllGameUI();
-        return;
+  function handlePeerMessage(data, conn) {
+    if (!data || typeof data !== 'object') return;
+    switch (data.type) {
+      case 'ping':
+        try { conn.send({ type: 'pong', ts: Date.now() }); } catch (_) {}
+        break;
+      case 'pong':
+        break;
+      case 'hello_profile':
+        if (data.profile) {
+          state.remoteProfile = data.profile;
+          state.guestConnected = true;
+          upsertFriendProfile(data.profile);
+          if (data.roomRule) state.roomRule = data.roomRule;
+          updatePeerStatus(`同期完了：${data.profile.nickname}（${data.profile.rankName || '五級'}）と接続中`);
+          if (state.peerRole === 'host') {
+            try { conn.send({ type: 'sync_ack_profile', profile: buildMyProfilePayload(), roomRule: state.roomRule }); } catch (_) {}
+            triggerGuestInBanner(data.profile.nickname || 'ゲスト');
+          }
+          refreshLobbyUI();
+        }
+        break;
+      case 'sync_ack_profile':
+        if (data.profile) {
+          state.remoteProfile = data.profile;
+          state.guestConnected = true;
+          upsertFriendProfile(data.profile);
+          if (data.roomRule) state.roomRule = data.roomRule;
+          updatePeerStatus(`同期完了：${data.profile.nickname}（${data.profile.rankName || '五級'}）と接続中`);
+          refreshLobbyUI();
+        }
+        break;
+      case 'bubble':
+        if (isInActiveMatchScreen()) {
+          setBubbleText('opp', data.text || '', data.seat || getOppSeat(), true);
+        }
+        break;
+      case 'pvp_init_state':
+        if (state.peerRole === 'guest' && data.payload) {
+          closeModal('modal-result');
+          state.mode = 'pvp_online';
+          state.roomTitle = data.payload.roomTitle || '通信2人打ち対戦';
+          state.isPvp = true;
+          applyPresetMatchState(data.payload);
+          showScreen('screen-game');
+          showCycleSlideIn(1, () => beginTurnLoop());
+        }
+        break;
+      case 'pvp_draw':
+        if (data.seat && data.card && data.seat !== getMySeat()) {
+          state.hands[data.seat].push(data.card);
+          SoundEngine.playSE('draw_card');
+          renderAllGameUI();
+        }
+        break;
+      case 'pvp_discard':
+        if (data.seat && data.card && data.seat !== getMySeat()) {
+          const h = state.hands[data.seat];
+          const idx = h.findIndex(c => c.id === data.card.id);
+          if (idx >= 0) h.splice(idx, 1);
+          else if (h.length > 0) h.pop();
+
+          if (data.isWReach) {
+            state.wReachState[data.seat] = true;
+            state.reachState[data.seat] = true;
+            state.reachTurnCount[data.seat] = state.turnCount;
+            state.ippatsuWindow[data.seat] = true;
+            state.scores[data.seat] -= 1;
+            state.kyotaku += 1;
+            SoundEngine.playSE('w_reach');
+            playCutinEffect('w_reach', '⚡ 相手がダブルリーチ宣言！', '供託1pt');
+          } else if (data.isReach) {
+            state.reachState[data.seat] = true;
+            state.reachTurnCount[data.seat] = state.turnCount;
+            state.ippatsuWindow[data.seat] = true;
+            state.scores[data.seat] -= 1;
+            state.kyotaku += 1;
+            SoundEngine.playSE('reach');
+            playCutinEffect('reach', '🎯 相手がリーチ宣言！', '供託1pt');
+          } else {
+            SoundEngine.playSE('discard_card');
+          }
+
+          state.rivers[data.seat].push({
+            card: data.card,
+            isReachTile: !!(data.isReach || data.isWReach)
+          });
+          if (data.seat === state.oyaSeat) state.isFirstDiscardTurn = false;
+          state.turnCount += 1;
+          renderAllGameUI();
+
+          const ronOpp = checkRonOpportunity(data.card, data.seat, !!data.isHaitei, !!data.isInitialRon);
+          if (ronOpp && ronOpp.targetSeat === getMySeat()) {
+            state.pendingRon = ronOpp;
+            SoundEngine.playSE('ron_hit');
+            setSystemNotice(`⚡ ロンチャンス！『${ronOpp.evalRes.yakus.join(' / ')} (${ronOpp.evalRes.totalPt}pt)』→「和了」を押してください！`, true);
+            renderAllGameUI();
+          } else {
+            continueAfterDiscard(data.card, data.seat, !!data.isHaitei, false);
+          }
+        }
+        break;
+      case 'pvp_tsumo':
+        if (data.winnerSeat && data.winnerSeat !== getMySeat()) {
+          resolveAgari(data.winnerSeat, null, data.hand5, data.ev, true, data.winningCard);
+        }
+        break;
+      case 'pvp_ron':
+        if (data.winnerSeat && data.winnerSeat !== getMySeat()) {
+          const fromRiv = state.rivers[data.loserSeat];
+          if (fromRiv && fromRiv.length > 0) fromRiv.pop();
+          resolveAgari(data.winnerSeat, data.loserSeat, data.hand5, data.ev, false, data.winningCard);
+        }
+        break;
+      case 'pvp_ryukyoku':
+        if (state.peerRole === 'guest' && data.payload) {
+          stopTurnTimer();
+          SoundEngine.playSE('ryukyoku');
+          if (data.scores) state.scores = { ...data.scores };
+          if (typeof data.kyotaku === 'number') state.kyotaku = data.kyotaku;
+          state.renchanCount = 0;
+          if (state.oyaSeat === '♠') {
+            state.oyaSeat = '♥';
+            state.場風 = '♥';
+          } else {
+            state.oyaSeat = '♠';
+            state.場風 = '♠';
+            state.cycle += 1;
+          }
+          state.lastResultPayload = data.payload;
+          playCutinEffect('ryukyoku', data.payload.reasonText || '流局', '供託は次局へ持ち越し');
+          renderAllGameUI();
+          setTimeout(() => openResultModal(state.lastResultPayload), EFFECT_MIN_MS);
+        }
+        break;
+      case 'pvp_next_round':
+        if (state.peerRole === 'guest' && data.payload) {
+          stopResultTimer();
+          closeModal('modal-result');
+          const p = data.payload;
+          state.cycle = p.cycle;
+          state.場風 = p.場風;
+          state.oyaSeat = p.oyaSeat;
+          state.renchanCount = p.renchanCount || 0;
+          state.scores = { ...p.scores };
+          state.kyotaku = p.kyotaku || 0;
+          state.deck = p.deck || [];
+          state.omoteDora = p.omoteDora || [];
+          state.uraDora = p.uraDora || [];
+          state.hands = { '♠': (p.hands && p.hands['♠']) || [], '♥': (p.hands && p.hands['♥']) || [] };
+          state.rivers = { '♠': [], '♥': [] };
+          state.selectedHandIdx = null;
+          state.reachState = { '♠': false, '♥': false };
+          state.wReachState = { '♠': false, '♥': false };
+          state.reachTurnCount = { '♠': null, '♥': null };
+          state.reachPending = false;
+          state.ippatsuWindow = { '♠': false, '♥': false };
+          state.pendingRon = null;
+          state.turnSeat = p.turnSeat;
+          state.turnCount = 0;
+          state.isFirstDiscardTurn = true;
+          renderAllGameUI();
+          if (p.shouldPlayCycleBanner) {
+            showCycleSlideIn(state.cycle, () => beginTurnLoop());
+          } else {
+            beginTurnLoop();
+          }
+        }
+        break;
+    }
+  }
+
+  function reconnectPeerSession() {
+    SoundEngine.playSE('select_card');
+    state.isReconnectingPeer = true;
+    updatePeerStatus('通信サーバへ再接続中…');
+    if (state.peerRole === 'guest' && state.roomId) {
+      joinRoomByCode(state.roomId);
+      return;
+    }
+    const idToUse = state.roomId || state.peerBoundId || ('JP2R-' + Math.random().toString(36).slice(2, 6).toUpperCase());
+    if (!state.roomId && state.peerRole === 'host') state.roomId = idToUse;
+    ensurePeerInstance(idToUse, () => {
+      updatePeerStatus(`再接続完了（ID: ${idToUse}）`);
+      if (state.conn && state.conn.open) {
+        sendPeerMsg({ type: 'hello_profile', profile: buildMyProfilePayload(), roomRule: state.roomRule });
       }
-      continueAfterDiscard(msg.card, fromSeat, !!msg.isHaitei, false);
-      return;
+    });
+  }
+
+  function buildInviteUrl(roomCode) {
+    const u = new URL(window.location.href);
+    u.searchParams.set('join', roomCode || state.roomId || 'JP2-DEMO');
+    return u.toString();
+  }
+
+  function copyInviteUrl() {
+    const code = state.roomId || 'JP2-DEMO';
+    const url = buildInviteUrl(code);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).catch(() => {});
     }
-    if (msg.type === 'pvp_tsumo') {
-      stopTurnTimer();
-      resolveAgari(msg.winnerSeat, null, msg.hand5, msg.ev, true, msg.winningCard);
-      return;
-    }
-    if (msg.type === 'pvp_ron') {
-      stopTurnTimer();
-      const fromRiv = state.rivers[msg.loserSeat];
-      if (fromRiv && fromRiv.length > 0) fromRiv.pop();
-      resolveAgari(msg.winnerSeat, msg.loserSeat, msg.hand5, msg.ev, false, msg.winningCard);
-      return;
-    }
-    if (msg.type === 'pvp_next_round' && msg.payload) {
-      const p = msg.payload;
-      closeModal('modal-result');
-      state.cycle = p.cycle;
-      state.oyaSeat = p.oyaSeat;
-      state.renchanCount = p.renchanCount;
-      state.scores = { ...p.scores };
-      state.kyotaku = p.kyotaku;
-      state.deck = p.deck || [];
-      state.omoteDora = p.omoteDora || [];
-      state.uraDora = p.uraDora || [];
-      state.hands = p.hands || { '♠': [], '♥': [] };
-      state.rivers = { '♠': [], '♥': [] };
-      state.turnSeat = p.turnSeat;
-      state.pendingRon = null;
-      showCycleSlideIn(state.cycle, () => {
-        beginTurnLoop();
-      });
-    }
+    updatePeerStatus(`招待URLをコピーしました：${url}`);
   }
 
   function launchSyncedPvpMatch() {
-    if (state.peerRole !== 'host') {
-      setSystemNotice('ホスト（♠親）が対局を開始するのを待っています', false);
+    if (!state.guestConnected) {
+      updatePeerStatus('ゲストが接続していません');
       return;
     }
-    const sel = document.getElementById('host-room-rule');
-    const ruleVal = sel ? sel.value : 'gambler';
-    const titleMap = { gambler: '⚔️ 通信対戦（勝負師）', trial: '🔥 通信対戦（試練）', dama: '🧠 通信対戦（ダマテン）' };
-    startMatchSequence('pvp_match', titleMap[ruleVal] || '通信対戦', '通信30秒タイマーバトル', true);
+    startMatchSequence('pvp_online', `🌐 通信対戦（${state.roomId}）`, '通信2人打ち・30秒タイマー対戦', true, null);
   }
 
   function triggerGuestInBanner(guestName) {
@@ -4474,180 +4424,320 @@
   function respondGuestInBanner(goLobby) {
     const ov = document.getElementById('guestin-overlay');
     if (ov) ov.classList.remove('show');
-    pauseTimersForOverlay(false);
+    const anyOpen = document.querySelector('.modal-backdrop.open');
+    if (!anyOpen) pauseTimersForOverlay(false);
     if (goLobby) {
       stopTurnTimer();
       stopResultTimer();
-      closeModal('modal-result');
-      closeModal('modal-debug');
+      state.gameOver = true;
       showScreen('screen-lobby');
     }
   }
 
-  function refreshLobbyUI() {
-    const hName = document.getElementById('lobby-host-name');
-    const hRank = document.getElementById('lobby-host-rank');
-    const hCnt = document.getElementById('lobby-host-count');
-    const gName = document.getElementById('lobby-guest-name');
-    const gRank = document.getElementById('lobby-guest-rank');
-    const gCnt = document.getElementById('lobby-guest-count');
-    const fCnt = document.getElementById('synced-friend-count');
-    const startBtn = document.getElementById('btn-start-pvp-now');
+  function openProfileModal() {
+    const inp = document.getElementById('input-nickname');
+    const idEl = document.getElementById('profile-my-id');
+    const listEl = document.getElementById('friend-list-container');
+    if (inp) inp.value = saveData.nickname || '';
+    if (idEl) idEl.textContent = saveData.playerId;
+    if (listEl) {
+      listEl.innerHTML = '';
+      if (!saveData.friends || saveData.friends.length === 0) {
+        listEl.innerHTML = '<div style="font-size:0.7rem; color:#95a5a6;">まだ同期済み友達はいません（通信接続で自動登録されます）</div>';
+      } else {
+        saveData.friends.forEach(fr => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.2); border-radius:7px; padding:6px 8px; font-size:0.72rem; cursor:pointer;';
+          row.innerHTML = `<span><strong>${escapeHtml(fr.nickname)}</strong>（${escapeHtml(fr.rankName || '五級')}）</span><span style="color:#82e0aa;">${fr.pvpWins || 0}勝${fr.pvpLosses || 0}敗</span>`;
+          row.onclick = () => {
+            closeModal('modal-profile');
+            openStatusModal('friend', fr.playerId);
+          };
+          listEl.appendChild(row);
+        });
+      }
+    }
+    openModal('modal-profile');
+  }
 
-    if (hName) hName.textContent = saveData.nickname || '未設定';
-    if (hRank) hRank.textContent = `段位: ${RANKS_ORDER[saveData.rankIndex] || '五級'}`;
-    if (hCnt) hCnt.textContent = `勝${saveData.danWins || 0}/3 / 負${saveData.danLosses || 0}/2`;
+  function saveNickname() {
+    const inp = document.getElementById('input-nickname');
+    const val = (inp ? inp.value : '').trim();
+    if (!val) return;
+    saveData.nickname = val.slice(0, 10);
+    persistSaveData();
+    refreshTitleBadge();
+    refreshLobbyUI();
+    closeModal('modal-profile');
+  }
 
-    if (state.remoteProfile && state.guestConnected) {
-      if (gName) gName.textContent = state.remoteProfile.nickname || 'ゲスト';
-      if (gRank) gRank.textContent = `段位: ${RANKS_ORDER[state.remoteProfile.rankIndex || 0] || '五級'}`;
-      if (gCnt) gCnt.textContent = `勝${state.remoteProfile.danWins || 0}/3 / 負${state.remoteProfile.danLosses || 0}/2`;
+  function openLobbySideStatus(side) {
+    if (side === 'guest' && state.remoteProfile) {
+      upsertFriendProfile(state.remoteProfile);
+      openStatusModal('friend', state.remoteProfile.playerId);
+      return;
+    }
+    openStatusModal('self');
+  }
+
+  function openStatusModal(tab = 'self', targetFriendId = null) {
+    state.statusTab = tab;
+    const tabsHost = document.getElementById('status-target-tabs');
+    const inviteArea = document.getElementById('st-friend-invite-area');
+    if (tabsHost) {
+      tabsHost.innerHTML = '';
+      const selfBtn = document.createElement('button');
+      selfBtn.className = 'status-tab' + (tab === 'self' ? ' active' : '');
+      selfBtn.textContent = '自分戦績';
+      selfBtn.onclick = () => openStatusModal('self');
+      tabsHost.appendChild(selfBtn);
+
+      (saveData.friends || []).forEach(fr => {
+        const fBtn = document.createElement('button');
+        const isSel = tab === 'friend' && fr.playerId === targetFriendId;
+        fBtn.className = 'status-tab' + (isSel ? ' active' : '');
+        fBtn.textContent = `🤝 ${fr.nickname}`;
+        fBtn.onclick = () => openStatusModal('friend', fr.playerId);
+        tabsHost.appendChild(fBtn);
+      });
+    }
+
+    let prof = buildMyProfilePayload();
+    let isFriendView = false;
+    if (tab === 'friend') {
+      const found = (saveData.friends || []).find(f => f.playerId === targetFriendId) || (saveData.friends || [])[0];
+      if (found) {
+        prof = found;
+        isFriendView = true;
+      }
+    }
+    if (inviteArea) {
+      inviteArea.style.display = isFriendView ? 'flex' : 'none';
+    }
+
+    const nameEl = document.getElementById('st-name');
+    const idEl = document.getElementById('st-id');
+    const rankEl = document.getElementById('st-rank');
+    const bbEl = document.getElementById('st-baseball-count');
+    const mrEl = document.getElementById('st-master-road-box');
+    const recEl = document.getElementById('st-record');
+    const totRateEl = document.getElementById('st-total-rate');
+    const cpuRateEl = document.getElementById('st-cpu-rate');
+    const cpuSubEl = document.getElementById('st-cpu-sub');
+    const pvpRateEl = document.getElementById('st-pvp-rate');
+    const pvpSubEl = document.getElementById('st-pvp-sub');
+    const tropGrid = document.getElementById('st-trophy-grid');
+
+    if (nameEl) nameEl.textContent = prof.nickname || 'プレイヤー';
+    if (idEl) idEl.textContent = `ID: ${prof.playerId || 'JP2-SELF'}`;
+    if (rankEl) rankEl.textContent = prof.rankName || RANKS_ORDER[prof.rankIndex || 0] || '五級';
+
+    const w = prof.danWins || 0;
+    const l = prof.danLosses || 0;
+    if (bbEl) {
+      let winLamps = '';
+      for (let i = 0; i < 3; i++) winLamps += `<span class="lamp-dot ${i < w ? 'win-on' : ''}"></span>`;
+      let lossLamps = '';
+      for (let i = 0; i < 2; i++) lossLamps += `<span class="lamp-dot ${i < l ? 'loss-on' : ''}"></span>`;
+      const fcBadge = (w === 2 && l === 1) ? '<span class="fullcount-badge">フルカウント！</span>' : '';
+      bbEl.innerHTML = `
+        <div class="baseball-line"><span>昇格ランプ（3勝）</span><span class="lamp-group">${winLamps} <span>${w}/3</span></span></div>
+        <div class="baseball-line"><span>降格ランプ（2敗）</span><span class="lamp-group">${lossLamps} <span>${l}/2</span> ${fcBadge}</span></div>
+      `;
+    }
+
+    if (mrEl) {
+      if ((prof.rankIndex || 0) >= RANKS_ORDER.length - 1 || prof.masterRoadBest > 0) {
+        mrEl.className = 'master-road-box unlocked';
+        mrEl.innerHTML = `<strong>🔥 皆伝・鬼レンの道 解放中！</strong><br>最高連チャン記録: <strong>${prof.masterRoadBest || 0}連チャン</strong>（10連チャンでトロフィー獲得）`;
+      } else {
+        mrEl.className = 'master-road-box locked';
+        mrEl.innerHTML = `<strong>🔒 鬼レンの道（皆伝到達で解放）</strong><br>現在: ${prof.rankName || '五級'} ／ 皆伝到達後に連チャン記録が解放されます`;
+      }
+    }
+
+    const pvpW = prof.pvpWins || 0;
+    const pvpL = prof.pvpLosses || 0;
+    const cpuW = prof.cpuWins || 0;
+    const cpuL = prof.cpuLosses || 0;
+    const totW = pvpW + cpuW;
+    const totGames = pvpW + pvpL + cpuW + cpuL;
+    const pvpGames = pvpW + pvpL;
+    const cpuGames = cpuW + cpuL;
+
+    if (recEl) recEl.textContent = `${pvpW}勝 ${pvpL}敗`;
+    if (totRateEl) totRateEl.textContent = totGames > 0 ? `${((totW / totGames) * 100).toFixed(1)}%` : '0.0%';
+    if (cpuRateEl) cpuRateEl.textContent = cpuGames > 0 ? `${((cpuW / cpuGames) * 100).toFixed(1)}%` : '0.0%';
+    if (cpuSubEl) cpuSubEl.textContent = `${cpuW}勝 / ${cpuGames}戦`;
+    if (pvpRateEl) pvpRateEl.textContent = pvpGames > 0 ? `${((pvpW / pvpGames) * 100).toFixed(1)}%` : '0.0%';
+    if (pvpSubEl) pvpSubEl.textContent = `${pvpW}勝 / ${pvpL}敗`;
+
+    if (tropGrid) {
+      tropGrid.innerHTML = '';
+      const earnedSet = new Set(prof.trophies || []);
+      TROPHIES_DEF.forEach(tr => {
+        const earned = earnedSet.has(tr.id);
+        const div = document.createElement('div');
+        div.className = 'trophy-item' + (earned ? ' earned' : '');
+        div.innerHTML = `<div style="font-size:1.1rem;">${tr.icon}</div><div style="font-weight:800; margin-top:2px;">${escapeHtml(tr.name)}</div>`;
+        tropGrid.appendChild(div);
+      });
+    }
+
+    openModal('modal-status');
+  }
+
+  function copyFriendInviteUrl() {
+    copyInviteUrl();
+  }
+
+  function shareFriendInviteUrl() {
+    const url = buildInviteUrl(state.roomId || 'JP2-DEMO');
+    if (navigator.share) {
+      navigator.share({ title: 'ジャンポーカー ジャンP2 対戦招待', url }).catch(() => {});
     } else {
-      if (gName) gName.textContent = '未接続';
-      if (gRank) gRank.textContent = '段位: ---';
-      if (gCnt) gCnt.textContent = '待機中';
+      copyInviteUrl();
     }
+  }
 
-    if (fCnt) fCnt.textContent = String((saveData.friends || []).length);
-    if (startBtn) {
-      startBtn.style.display = (state.guestConnected && state.peerRole === 'host') ? 'inline-block' : 'none';
-    }
+  function addDemoSyncedFriend() {
+    upsertFriendProfile({
+      playerId: 'JP2-DEMO01',
+      nickname: 'テスト友達',
+      rankIndex: 2,
+      rankName: '三級',
+      danWins: 1,
+      danLosses: 0,
+      pvpWins: 4,
+      pvpLosses: 2,
+      cpuWins: 10,
+      cpuLosses: 3,
+      trophies: ['trophy_beginner', 'trophy_main'],
+      masterRoadBest: 0
+    });
   }
 
   function initDebugModal() {
-    const spBox = document.getElementById('debug-special-effects');
-    if (spBox) {
-      spBox.innerHTML = '';
+    const slotsHost = document.getElementById('checker-4slots');
+    if (slotsHost && slotsHost.children.length === 0) {
+      for (let i = 0; i < 4; i++) {
+        const card = document.createElement('div');
+        card.className = 'checker-slot-card';
+        const sSel = document.createElement('select');
+        sSel.id = `chk-suit-${i}`;
+        sSel.className = 'checker-select';
+        [['♠', '♠'], ['♥', '♥'], ['♦', '♦'], ['♣', '♣'], ['JK', 'JK']].forEach(([v, l]) => {
+          const op = document.createElement('option');
+          op.value = v; op.textContent = l;
+          sSel.appendChild(op);
+        });
+        const rSel = document.createElement('select');
+        rSel.id = `chk-rank-${i}`;
+        rSel.className = 'checker-select';
+        [[0, 'JK'], [1, 'A'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [7, '7'], [8, '8'], [9, '9'], [10, '10'], [11, 'J'], [12, 'Q'], [13, 'K']].forEach(([v, l]) => {
+          const op = document.createElement('option');
+          op.value = String(v); op.textContent = l;
+          rSel.appendChild(op);
+        });
+        sSel.value = i === 0 ? '♠' : (i === 1 ? '♥' : (i === 2 ? '♦' : '♣'));
+        rSel.value = String(i + 1);
+        card.appendChild(sSel);
+        card.appendChild(rSel);
+        slotsHost.appendChild(card);
+      }
+    }
+
+    const spHost = document.getElementById('debug-special-effects');
+    if (spHost && spHost.children.length === 0) {
       SPECIAL_EFFECTS.forEach(item => {
         const b = document.createElement('button');
-        b.className = 'btn-sub';
-        b.style.padding = '5px 4px';
-        b.style.fontSize = '0.64rem';
+        b.className = 'btn-gold';
+        b.style.cssText = 'padding:5px 4px; font-size:0.64rem;';
         b.textContent = item.label;
         b.onclick = () => {
-          closeModal('modal-debug');
-          playCutinEffect(item.key, item.label, '専用演出テスト');
+          SoundEngine.playSE('agari_yakuman');
+          playCutinEffect(item.key, item.label, '演出テスト（最低3秒）');
         };
-        spBox.appendChild(b);
+        spHost.appendChild(b);
       });
     }
 
-    const catBox = document.getElementById('debug-category-effects');
-    if (catBox) {
-      catBox.innerHTML = '';
-      const cats = [
-        { k: 'mid_yaku', lbl: '中級役カットイン', t: 'ツーペイコウ', s: '13pt' },
-        { k: 'basic_yaku', lbl: '基本役カットイン', t: 'ストレート', s: '4pt' },
-        { k: 'reach', lbl: 'リーチ宣言演出', t: '🎯 リーチ宣言！', s: '供託1pt' },
-        { k: 'w_reach', lbl: 'Wリーチ宣言演出', t: '⚡ ダブルリーチ宣言！', s: '初手聴牌' },
-        { k: 'ippatsu', lbl: '一発ファンファーレ', t: '⚡ 一発ツモ／ロン！', s: '+1pt' },
-        { k: 'haitei', lbl: '海底演出', t: '🌊 海底撈月！', s: '+1pt' },
-        { k: 'ryukyoku', lbl: '流局演出', t: '山札切れ流局', s: '' },
-        { k: 'cycle', lbl: 'サイクル帯演出', t: 'cycle', s: '' }
-      ];
-      cats.forEach(c => {
+    const catHost = document.getElementById('debug-category-effects');
+    if (catHost && catHost.children.length === 0) {
+      [
+        ['mid_yaku', '中級役演出', 'agari_mid', 'ツーペイコウ', '13pt'],
+        ['basic_yaku', '基本役演出', 'agari_basic', 'ストレート', '4pt'],
+        ['reach', 'リーチ演出', 'reach', '🎯 リーチ宣言！', '供託1pt'],
+        ['ippatsu', '一発演出', 'ippatsu', '⚡ 一発！', '+1pt'],
+        ['haitei', '海底演出', 'haitei', '🌊 海底和了！', '+1pt'],
+        ['ryukyoku', '流局演出', 'ryukyoku', '山札切れ流局', '供託持越']
+      ].forEach(([k, lbl, se, t1, t2]) => {
         const b = document.createElement('button');
         b.className = 'btn-sub';
-        b.style.padding = '5px 4px';
-        b.style.fontSize = '0.64rem';
-        b.textContent = c.lbl;
+        b.style.cssText = 'padding:5px 4px; font-size:0.64rem;';
+        b.textContent = lbl;
         b.onclick = () => {
-          closeModal('modal-debug');
-          if (c.k === 'cycle') showCycleSlideIn(state.cycle || 1);
-          else playCutinEffect(c.k, c.t, c.s);
+          SoundEngine.playSE(se);
+          playCutinEffect(k, t1, t2);
         };
-        catBox.appendChild(b);
+        catHost.appendChild(b);
       });
     }
 
-    const seBox = document.getElementById('debug-se-buttons');
-    if (seBox) {
-      seBox.innerHTML = '';
-      const seNames = [
-        'select_card', 'bubble_notify', 'draw_card', 'discard_card',
-        'chip_clink', 'w_reach', 'ippatsu', 'haitei',
-        'agari_basic', 'agari_mid', 'agari_yakuman', 'player_lose_pt'
-      ];
-      seNames.forEach(sn => {
+    const seHost = document.getElementById('debug-se-buttons');
+    if (seHost && seHost.children.length === 0) {
+      [
+        ['選択', 'select_card'],
+        ['ドロー', 'draw_card'],
+        ['打牌', 'discard_card'],
+        ['リーチ', 'reach'],
+        ['一発', 'ippatsu'],
+        ['失点SE', 'player_lose_pt'],
+        ['和了(中)', 'agari_mid'],
+        ['和了(満)', 'agari_yakuman'],
+        ['流局', 'ryukyoku']
+      ].forEach(([lbl, seName]) => {
         const b = document.createElement('button');
         b.className = 'btn-sub';
-        b.style.padding = '4px 3px';
-        b.style.fontSize = '0.6rem';
-        b.textContent = sn;
-        b.onclick = () => SoundEngine.playSE(sn);
-        seBox.appendChild(b);
+        b.style.cssText = 'padding:4px; font-size:0.62rem;';
+        b.textContent = lbl;
+        b.onclick = () => SoundEngine.playSE(seName);
+        seHost.appendChild(b);
       });
     }
 
-    const preBox = document.getElementById('debug-yaku-presets');
-    if (preBox) {
-      preBox.innerHTML = '';
-      const baseYakus = YAKU_LIST.filter(y => y.cat >= 2);
-      baseYakus.forEach(y => {
+    const preHost = document.getElementById('debug-yaku-presets');
+    if (preHost && preHost.children.length === 0) {
+      YAKU_LIST.filter(y => y.cat >= 2).forEach(y => {
         const b = document.createElement('button');
         b.className = 'btn-sub';
-        b.style.padding = '4px 3px';
-        b.style.fontSize = '0.6rem';
-        b.textContent = y.name.replace(/（.*）/, '');
+        b.style.cssText = 'padding:4px 3px; font-size:0.6rem; overflow:hidden; text-overflow:ellipsis;';
+        b.textContent = y.name;
         b.onclick = () => {
-          const sample = getSampleCardsForYaku(y.id);
-          const seat = getMySeat();
-          state.hands[seat] = sample;
-          if (y.needReach) state.reachState[seat] = true;
-          closeModal('modal-debug');
+          if (state.screen !== 'screen-game') {
+            setSystemNotice('対戦画面中に押すと現在手札へサンプル5枚をセットします', false);
+            return;
+          }
+          const mySeat = getMySeat();
+          state.hands[mySeat] = getSampleCardsForYaku(y.id);
           renderAllGameUI();
-          setSystemNotice(`プリセット『${y.name}』を${seat}手札に読込しました`, false);
+          setSystemNotice(`サンプル手札セット：${y.name}`, false);
+          closeModal('modal-debug');
         };
-        preBox.appendChild(b);
+        preHost.appendChild(b);
       });
     }
-
-    renderCheckerSlotsUI();
-  }
-
-  function renderCheckerSlotsUI() {
-    const host = document.getElementById('checker-4slots');
-    if (!host) return;
-    host.innerHTML = '';
-    for (let i = 0; i < 4; i++) {
-      const div = document.createElement('div');
-      div.className = 'checker-slot-card';
-      const suitSel = document.createElement('select');
-      suitSel.id = `chk-suit-${i}`;
-      suitSel.className = 'checker-select';
-      suitSel.innerHTML = `<option value="♠">♠</option><option value="♥">♥</option><option value="♦">♦</option><option value="♣">♣</option><option value="JK">JK</option>`;
-      const rankSel = document.createElement('select');
-      rankSel.id = `chk-rank-${i}`;
-      rankSel.className = 'checker-select';
-      rankSel.innerHTML = RANKS.map(r => `<option value="${r}">${RANK_LABELS[r]}</option>`).join('');
-      suitSel.onchange = () => {
-        rankSel.style.display = suitSel.value === 'JK' ? 'none' : 'block';
-      };
-      div.appendChild(suitSel);
-      div.appendChild(rankSel);
-      host.appendChild(div);
-    }
-    loadCurrentHandToChecker();
   }
 
   function loadCurrentHandToChecker() {
-    const hand = state.hands[getMySeat()] || [];
+    const myHand = state.hands[getMySeat()] || [];
     for (let i = 0; i < 4; i++) {
-      const suitSel = document.getElementById(`chk-suit-${i}`);
-      const rankSel = document.getElementById(`chk-rank-${i}`);
-      const c = hand[i];
-      if (!suitSel || !rankSel) continue;
-      if (!c) {
-        suitSel.value = '♠';
-        rankSel.value = '1';
-        rankSel.style.display = 'block';
-      } else if (c.isJoker) {
-        suitSel.value = 'JK';
-        rankSel.style.display = 'none';
-      } else {
-        suitSel.value = c.suit;
-        rankSel.value = String(c.rank);
-        rankSel.style.display = 'block';
+      const c = myHand[i];
+      const sSel = document.getElementById(`chk-suit-${i}`);
+      const rSel = document.getElementById(`chk-rank-${i}`);
+      if (c && sSel && rSel) {
+        sSel.value = c.isJoker ? 'JK' : c.suit;
+        rSel.value = c.isJoker ? '0' : String(c.rank);
       }
     }
   }
@@ -4655,62 +4745,55 @@
   function runDebugHandChecker() {
     const hand4 = [];
     for (let i = 0; i < 4; i++) {
-      const sVal = document.getElementById(`chk-suit-${i}`).value;
-      const rVal = Number(document.getElementById(`chk-rank-${i}`).value);
-      if (sVal === 'JK') hand4.push(makeCard('JK', 0, true));
+      const sSel = document.getElementById(`chk-suit-${i}`);
+      const rSel = document.getElementById(`chk-rank-${i}`);
+      const sVal = sSel ? sSel.value : '♠';
+      const rVal = rSel ? Number(rSel.value) : 1;
+      if (sVal === 'JK' || rVal === 0) hand4.push(makeCard('JK', 0, true));
       else hand4.push(makeCard(sVal, rVal, false));
     }
+
     const opts = {
-      seatSuit: document.getElementById('chk-suit').value,
-      ruleMode: document.getElementById('chk-rule').value,
-      isReach: document.getElementById('chk-reach').checked,
-      isWReach: document.getElementById('chk-wreach').checked,
-      isIppatsu: document.getElementById('chk-ippatsu').checked,
-      isDealer: document.getElementById('chk-dealer').checked,
-      isHaitei: document.getElementById('chk-haitei').checked,
-      omoteDora: state.omoteDora,
-      uraDora: state.uraDora,
-      allowUraDora: document.getElementById('chk-reach').checked || document.getElementById('chk-wreach').checked
+      seatSuit: (document.getElementById('chk-suit') || {}).value || '♠',
+      ruleMode: (document.getElementById('chk-rule') || {}).value || 'all',
+      isReach: !!(document.getElementById('chk-reach') || {}).checked,
+      isWReach: !!(document.getElementById('chk-wreach') || {}).checked,
+      isIppatsu: !!(document.getElementById('chk-ippatsu') || {}).checked,
+      isDealer: !!(document.getElementById('chk-dealer') || {}).checked,
+      isHaitei: !!(document.getElementById('chk-haitei') || {}).checked,
+      omoteDora: state.omoteDora || [],
+      uraDora: state.uraDora || [],
+      allowUraDora: !!(document.getElementById('chk-reach') || {}).checked || !!(document.getElementById('chk-wreach') || {}).checked
     };
+
     const waits = findTenpaiWaits4(hand4, opts);
-    const resArea = document.getElementById('checker-result-area');
-    if (!resArea) return;
+    const outEl = document.getElementById('checker-result-area');
+    if (!outEl) return;
     if (waits.length === 0) {
-      resArea.innerHTML = `<div style="color:#ff9f9f; font-weight:800;">テンパイ不成立（または現在の条件・部屋ルールで和了役なし）</div>`;
+      outEl.innerHTML = '現在の4枚＋条件では成立待ち牌がありません。';
       return;
     }
-    const pills = waits.slice(0, 18).map(w =>
-      `<span class="checker-wait-pill">${escapeHtml(w.label)} → ${w.totalPt}pt (${escapeHtml(w.yakus[0] || '')})</span>`
-    ).join('');
-    resArea.innerHTML = `<div style="color:#82e0aa; font-weight:900;">待ち牌 ${waits.length}件検出:</div><div>${pills}</div>`;
+    const pills = waits.map(w => `<span class="checker-wait-pill">${escapeHtml(w.label)} (${w.totalPt}pt: ${escapeHtml(w.yakus[0] || '')})</span>`).join('');
+    outEl.innerHTML = `<div style="margin-bottom:4px; font-weight:900; color:#82e0aa;">待ち牌 ${waits.length}種 検出：</div>${pills}`;
   }
 
-  function checkQueryJoinRoom() {
+  function checkUrlJoinParam() {
     try {
       const params = new URLSearchParams(window.location.search);
-      const joinCode = (params.get('join') || params.get('room') || '').trim();
+      const joinCode = (params.get('join') || '').trim().toUpperCase();
       if (joinCode) {
-        state.pendingRoomCode = joinCode;
-        const inp = document.getElementById('guest-room-input');
-        if (inp) inp.value = joinCode;
         if (!saveData.nickname) {
+          state.pendingRoomCode = joinCode;
           showScreen('screen-name-entry');
         } else {
           showScreen('screen-lobby');
+          const inp = document.getElementById('guest-room-input');
+          if (inp) inp.value = joinCode;
           setTimeout(() => joinRoomByCode(joinCode), 150);
         }
       }
     } catch (_) {}
   }
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-      reconnectPeerSession();
-    }
-  });
-  window.addEventListener('pageshow', () => {
-    reconnectPeerSession();
-  });
 
   window.completeFirstNameEntry = completeFirstNameEntry;
   window.enterLobbyFlow = enterLobbyFlow;
@@ -4719,38 +4802,41 @@
   window.openYakuScreen = openYakuScreen;
   window.openManualScreen = openManualScreen;
   window.returnFromSubScreen = returnFromSubScreen;
+  window.openModal = openModal;
+  window.closeModal = closeModal;
   window.openBubbleModal = openBubbleModal;
   window.saveBubblePresets = saveBubblePresets;
   window.startMatchSequence = startMatchSequence;
-  window.hostCreateRoom = hostCreateRoom;
-  window.copyInviteUrl = copyInviteUrl;
-  window.guestJoinRoom = guestJoinRoom;
-  window.reconnectPeerSession = reconnectPeerSession;
-  window.launchSyncedPvpMatch = launchSyncedPvpMatch;
-  window.openStatusModal = openStatusModal;
-  window.openLobbySideStatus = openLobbySideStatus;
-  window.openProfileModal = openProfileModal;
-  window.saveNickname = saveNickname;
-  window.copyFriendInviteUrl = copyFriendInviteUrl;
-  window.shareFriendInviteUrl = shareFriendInviteUrl;
-  window.closeModal = closeModal;
+  window.onClickHandSlot = onClickHandSlot;
+  window.onClickDraw = onClickDraw;
   window.onClickReach = onClickReach;
   window.onClickAgari = onClickAgari;
-  window.onClickDraw = onClickDraw;
   window.passPendingRon = passPendingRon;
+  window.proceedAfterResult = proceedAfterResult;
   window.abortToTitle = abortToTitle;
   window.selectYakuCategory = selectYakuCategory;
+  window.hostCreateRoom = hostCreateRoom;
+  window.guestJoinRoom = guestJoinRoom;
+  window.reconnectPeerSession = reconnectPeerSession;
+  window.copyInviteUrl = copyInviteUrl;
+  window.launchSyncedPvpMatch = launchSyncedPvpMatch;
   window.triggerGuestInBanner = triggerGuestInBanner;
   window.respondGuestInBanner = respondGuestInBanner;
+  window.openProfileModal = openProfileModal;
+  window.saveNickname = saveNickname;
+  window.openLobbySideStatus = openLobbySideStatus;
+  window.openStatusModal = openStatusModal;
+  window.copyFriendInviteUrl = copyFriendInviteUrl;
+  window.shareFriendInviteUrl = shareFriendInviteUrl;
   window.addDemoSyncedFriend = addDemoSyncedFriend;
   window.loadCurrentHandToChecker = loadCurrentHandToChecker;
   window.runDebugHandChecker = runDebugHandChecker;
-  window.proceedAfterResult = proceedAfterResult;
+  window.SoundEngine = SoundEngine;
 
   refreshTitleBadge();
   renderBubbleSlider();
   refreshLobbyUI();
-  checkQueryJoinRoom();
+  checkUrlJoinParam();
 })();
 </script>
 </body>
