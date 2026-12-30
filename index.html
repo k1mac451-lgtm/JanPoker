@@ -1,1939 +1,693 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>２人打ち ジャンポーカー 〜 ジャンP２ 〜 (v22-fixed)</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ジャンポーカー ジャンP2 - V22.1</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; min-width: 0; }
-    body {
-      background: #06131a;
-      color: #fff;
-      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100dvh;
+    :root {
+      --bg-deep: #071921;
+      --felt-main: #0e5a3a;
+      --felt-dark: #073824;
+      --gold: #f1c40f;
+      --gold-bright: #fff3a1;
+      --panel-bg: rgba(8, 28, 38, 0.92);
+      --panel-border: rgba(241, 196, 15, 0.45);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle at 50% 25%, #123c4a 0%, var(--bg-deep) 75%);
+      color: #f4f8f7; font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
       overflow: hidden;
     }
-    #game-wrapper {
-      position: relative;
-      width: 100%;
-      max-width: 430px;
-      height: 100dvh;
-      max-height: 860px;
-      background: radial-gradient(circle at 50% 35%, #113a47 0%, #091e26 70%, #051116 100%);
-      border: 1px solid rgba(241, 196, 15, 0.35);
-      box-shadow: 0 0 35px rgba(0,0,0,0.85);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      transform: translateZ(0);
-    }
-    .screen {
-      display: none;
-      flex-direction: column;
-      align-items: stretch;
-      width: 100%;
-      max-width: 100%;
-      height: 100%;
-      padding: 10px 10px 12px;
-      gap: 7px;
-      overflow-y: auto;
-      overflow-x: hidden;
-      -webkit-overflow-scrolling: touch;
-    }
-    .screen.active { display: flex; }
-    .screen.centered-screen { align-items: center; justify-content: center; }
+    .screen { display: none; width: 100%; height: 100%; position: relative; overflow-y: auto; padding: 12px; }
+    .screen.active { display: flex; flex-direction: column; }
+
     .btn-gold {
-      background: linear-gradient(180deg, #f5d061 0%, #d49b1a 100%);
-      border: 1.5px solid #fff3b0;
-      border-radius: 10px;
-      color: #2b1800;
-      font-weight: 900;
-      cursor: pointer;
-      box-shadow: 0 3px 0 #7a5400, 0 5px 12px rgba(0,0,0,0.45);
-      transition: transform 0.08s;
-      transform: translateZ(0);
+      background: linear-gradient(180deg, #ffe066 0%, #d4a017 100%);
+      color: #1a1200; border: 2px solid #fff3a1; border-radius: 10px;
+      font-weight: 900; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.45);
     }
-    .btn-gold:active { transform: translate3d(0, 2px, 0); box-shadow: 0 1px 0 #7a5400; }
+    .btn-gold:active { transform: translateY(2px); }
     .btn-sub {
-      background: linear-gradient(180deg, #244858 0%, #142a34 100%);
-      border: 1px solid #5dade2;
-      border-radius: 8px;
-      color: #eaf6ff;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-      transform: translateZ(0);
-    }
-    .btn-sub:active { transform: translate3d(0, 1px, 0); }
-    .btn-danger-sub {
-      background: linear-gradient(180deg, #641e16 0%, #3b100b 100%);
-      border: 1px solid #ec7063;
-      border-radius: 8px;
-      color: #fadbd8;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .credit-box {
-      font-size: 0.72rem;
-      color: #bdc3c7;
-      text-align: center;
-      background: rgba(0,0,0,0.35);
-      border: 1px solid rgba(255,255,255,0.2);
-      border-radius: 8px;
-      padding: 6px 14px;
-      line-height: 1.45;
-      cursor: pointer;
-      transition: border-color 0.2s, box-shadow 0.2s;
-      width: 100%;
-      max-width: 310px;
-    }
-    .credit-box.unlocked {
-      border-color: #2ecc71;
-      box-shadow: 0 0 12px rgba(46, 204, 113, 0.7);
-      color: #a9dfbf;
-    }
-    .screen-header-title {
-      font-size: 0.96rem;
-      font-weight: 900;
-      color: #f1c40f;
-      letter-spacing: 0.3px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .screen-sub-note {
-      font-size: 0.65rem;
-      color: #82e0aa;
-      font-weight: 700;
-      text-align: center;
-      line-height: 1.35;
-      word-break: break-word;
-    }
-    .mode-card-btn {
-      width: 100%;
-      max-width: 340px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      text-align: left;
-      cursor: pointer;
-      border: 1.5px solid rgba(255,255,255,0.35);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
-    }
-    .mode-card-beginner { background: linear-gradient(135deg, #1b4f72 0%, #2874a6 100%); border-color: #5dade2; }
-    .mode-card-main { background: linear-gradient(135deg, #145a32 0%, #1e8449 100%); border-color: #58d68d; }
-    .mode-card-master { background: linear-gradient(135deg, #78281f 0%, #b03a2e 55%, #d35400 100%); border-color: #f5b041; }
-    .fullpage-top {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      padding-bottom: 4px;
-      border-bottom: 1px solid rgba(241, 196, 15, 0.3);
-      flex-shrink: 0;
-    }
-    .yaku-cat-tabs {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 4px;
-      flex-shrink: 0;
-    }
-    .yaku-cat-tab {
-      padding: 6px 3px;
-      border-radius: 8px;
-      font-size: 0.65rem;
-      font-weight: 900;
-      border: 1.5px solid rgba(255,255,255,0.25);
-      cursor: pointer;
-      text-align: center;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      color: #fff;
-      opacity: 0.75;
-    }
-    .yaku-cat-tab.active { opacity: 1; transform: translateY(-1px); box-shadow: 0 0 8px rgba(241,196,15,0.55); border-color: #fff; }
-    .cat-tab-1 { background: linear-gradient(180deg, #2980b9, #1b4f72); }
-    .cat-tab-2 { background: linear-gradient(180deg, #27ae60, #145a32); }
-    .cat-tab-3 { background: linear-gradient(180deg, #8e44ad, #5b2c6f); }
-    .cat-tab-4 { background: linear-gradient(180deg, #c0392b, #78281f); }
-    .yaku-item-slider {
-      width: 100%;
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      padding: 4px 4px 6px;
-      flex-shrink: 0;
-      scrollbar-width: thin;
-    }
-    .yaku-item-slider::-webkit-scrollbar { height: 4px; }
-    .yaku-item-slider::-webkit-scrollbar-thumb { background: rgba(241, 196, 15, 0.5); border-radius: 999px; }
-    .yaku-pill-btn {
-      flex: 0 0 auto;
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 0.7rem;
-      font-weight: 800;
-      background: rgba(255,255,255,0.1);
-      border: 1px solid rgba(255,255,255,0.3);
-      color: #ecf0f1;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .yaku-pill-btn.active {
-      background: #f1c40f;
-      color: #2b1800;
-      border-color: #fff;
-      font-weight: 900;
-    }
-    .yaku-detail-card {
-      width: 100%;
-      background: rgba(0, 0, 0, 0.42);
-      border: 1.5px solid rgba(241, 196, 15, 0.45);
-      border-radius: 12px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .yaku-state-badge-box {
-      background: rgba(93, 173, 226, 0.14);
-      border: 1px dashed rgba(93, 173, 226, 0.55);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 0.7rem;
-      color: #d6eaf8;
-      font-weight: 800;
-      text-align: center;
-    }
-    .yaku-sample-caption {
-      font-size: 0.68rem;
-      font-weight: 800;
-      color: #f9e79f;
-      text-align: center;
-      line-height: 1.35;
-    }
-    .yaku-sample-row {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 5px;
-      padding: 2px 0;
-      align-items: stretch;
-    }
-    .sample-card {
-      width: 100%;
-      min-width: 0;
-      height: 64px;
-      max-height: 64px;
-      flex-shrink: 0;
-      border-radius: 7px;
-      background: #fff;
-      border: 2px solid #bdc3c7;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 3px 4px;
-      box-shadow: 0 3px 6px rgba(0,0,0,0.45);
-      overflow: hidden;
-    }
-    .sample-card.winning-tile {
-      border: 2.5px solid #ff3838;
-      box-shadow: 0 0 10px rgba(255, 56, 56, 0.85);
-    }
-    .sample-card.joker-sample {
-      width: 100%;
-      min-width: 0;
-      height: 64px;
-      max-height: 64px;
-      flex-shrink: 0;
-      background: linear-gradient(135deg, #0c1015 0%, #1e242c 55%, #080a0d 100%);
-      border: 2px solid #f1c40f;
-      align-items: center;
-      justify-content: center;
-      padding: 2px;
-    }
-    .yaku-sample-row .joker-ribbon {
-      font-size: 0.6rem;
-      letter-spacing: 0.2px;
-      transform: rotate(-24deg);
-      white-space: nowrap;
-      line-height: 1;
-    }
-    .manual-section {
-      width: 100%;
-      background: rgba(0, 0, 0, 0.36);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 10px;
-      padding: 9px 11px;
-      font-size: 0.74rem;
-      line-height: 1.55;
-      color: #eaf6ff;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    #room-entry-banner {
-      position: absolute;
-      inset: 0;
-      z-index: 95;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at center, rgba(16, 48, 62, 0.96) 0%, rgba(4, 12, 16, 0.98) 100%);
-      padding: 20px;
-      text-align: center;
-      pointer-events: none;
-    }
-    #room-entry-banner.show {
-      display: flex;
-      animation: fadeInOutBanner 3.0s ease-in-out forwards;
-    }
-    .entry-badge {
-      font-size: 0.78rem;
-      font-weight: 900;
-      letter-spacing: 2px;
-      padding: 4px 14px;
-      border-radius: 999px;
-      border: 1px solid #f1c40f;
-      color: #f1c40f;
-      background: rgba(241, 196, 15, 0.14);
-      margin-bottom: 10px;
-    }
-    .entry-title {
-      font-size: 1.75rem;
-      font-weight: 900;
-      color: #fff;
-      text-shadow: 0 0 18px rgba(241, 196, 15, 0.85), 0 3px 8px #000;
-      letter-spacing: 2px;
-      margin-bottom: 8px;
-    }
-    .entry-rule {
-      font-size: 0.82rem;
-      color: #aed6f1;
-      font-weight: 800;
-      background: rgba(0,0,0,0.45);
-      border: 1px solid rgba(255,255,255,0.2);
-      border-radius: 8px;
-      padding: 8px 14px;
-      line-height: 1.5;
-    }
-    @keyframes fadeInOutBanner {
-      0% { opacity: 0; transform: scale(0.95); }
-      10% { opacity: 1; transform: scale(1); }
-      90% { opacity: 1; transform: scale(1); }
-      100% { opacity: 0; transform: scale(1.02); }
-    }
-    #roulette-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 90;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: rgba(5, 15, 20, 0.94);
-      gap: 14px;
-      padding: 18px;
-    }
-    #roulette-overlay.show { display: flex; }
-    .roulette-box {
-      width: 264px;
-      height: 152px;
-      border-radius: 16px;
-      background: linear-gradient(180deg, #102631 0%, #09151c 100%);
-      border: 3px solid #f1c40f;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      padding: 8px;
-      margin: 0 auto;
-      box-shadow: 0 0 22px rgba(0, 0, 0, 0.75);
-    }
-    .roulette-box.suit-spade { border-color: #5dade2; }
-    .roulette-box.suit-heart { border-color: #ff6b6b; }
-    .roulette-suit-glyph { font-size: 3.2rem; font-weight: 900; line-height: 1.05; }
-    .roulette-suit-glyph.spade-color { color: #5dade2; text-shadow: 0 0 14px rgba(93, 173, 226, 0.55); }
-    .roulette-suit-glyph.heart-color { color: #ff6b6b; text-shadow: 0 0 14px rgba(255, 107, 107, 0.55); }
-    .roulette-role-label {
-      font-size: 0.78rem;
-      font-weight: 900;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.07);
-      text-align: center;
-      line-height: 1.3;
-    }
-    .roulette-role-label.spade-color { color: #85c1e9; }
-    .roulette-role-label.heart-color { color: #ff9f9f; }
-    #cycle-slidein-banner {
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 38%;
-      transform: translate3d(0, 0, 0);
-      z-index: 140;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 14px 10px;
-      background: linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(12,36,48,0.96) 15%, rgba(12,36,48,0.96) 85%, rgba(0,0,0,0) 100%);
-      border-top: 2px solid #f1c40f;
-      border-bottom: 2px solid #f1c40f;
-      box-shadow: 0 0 24px rgba(0,0,0,0.85);
-      pointer-events: none;
-    }
-    #cycle-slidein-banner.show {
-      display: flex;
-      animation: cycleSlideAnim 3.0s ease-in-out forwards;
-    }
-    .cycle-slide-main { font-size: 1.38rem; font-weight: 900; color: #f1c40f; text-shadow: 0 2px 8px #000; letter-spacing: 1.5px; text-align: center; }
-    .cycle-slide-sub { font-size: 0.82rem; font-weight: 800; color: #fff; margin-top: 3px; text-align: center; }
-    @keyframes cycleSlideAnim {
-      0% { opacity: 0; transform: translate3d(-24px, 0, 0); }
-      10% { opacity: 1; transform: translate3d(0, 0, 0); }
-      90% { opacity: 1; transform: translate3d(0, 0, 0); }
-      100% { opacity: 0; transform: translate3d(24px, 0, 0); }
-    }
-    #guestin-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 260;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      background: rgba(0, 0, 0, 0.78);
-      pointer-events: auto;
-    }
-    #guestin-overlay.show { display: flex; }
-    .guestin-mega-banner {
-      width: 100%;
-      max-width: 392px;
-      margin: 0 auto;
-      padding: 20px 16px 18px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, #3b0808 0%, #a91b1b 38%, #d49b1a 52%, #921616 72%, #240505 100%);
-      border: 3px solid #fff3b0;
-      box-shadow: 0 0 36px rgba(241, 196, 15, 0.9), 0 0 64px rgba(231, 76, 60, 0.85), inset 0 0 18px rgba(255, 255, 255, 0.25);
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      animation: guestInSlam 0.28s cubic-bezier(0.18, 1.35, 0.35, 1);
-    }
-    @keyframes guestInSlam {
-      0% { opacity: 0; transform: scale(1.22); }
-      65% { opacity: 1; transform: scale(0.98); }
-      100% { opacity: 1; transform: scale(1); }
-    }
-    .guestin-kicker { font-size: 0.76rem; font-weight: 900; letter-spacing: 2.5px; color: #fff8b8; text-shadow: 0 2px 6px #000; }
-    .guestin-headline { font-size: 1.55rem; font-weight: 900; color: #ffffff; line-height: 1.25; letter-spacing: 1px; text-shadow: 0 0 16px #ffd700, 0 0 28px #ff2a00, 0 3px 8px #000; word-break: break-word; }
-    .guestin-sub { font-size: 0.78rem; font-weight: 800; color: #fff3b0; background: rgba(0, 0, 0, 0.42); border: 1px solid rgba(255, 243, 176, 0.45); border-radius: 8px; padding: 6px 10px; }
-    .guestin-choice-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
-    .guestin-btn-yes { height: 44px; border-radius: 10px; border: 2px solid #fff3b0; background: linear-gradient(180deg, #2ecc71 0%, #198754 100%); color: #ffffff; font-size: 0.92rem; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #0e4d30, 0 6px 14px rgba(0,0,0,0.55); }
-    .guestin-btn-yes:active { transform: translateY(2px); box-shadow: 0 2px 0 #0e4d30; }
-    .guestin-btn-no { height: 44px; border-radius: 10px; border: 2px solid #aed6f1; background: linear-gradient(180deg, #2c3e50 0%, #17202a 100%); color: #eaf6ff; font-size: 0.92rem; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #0b0f14, 0 6px 14px rgba(0,0,0,0.55); }
-    .guestin-btn-no:active { transform: translateY(2px); box-shadow: 0 2px 0 #0b0f14; }
-    #cutin-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 120;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      background: rgba(0,0,0,0.78);
-      pointer-events: none;
-      overflow: hidden;
-      padding: 14px;
-    }
-    #cutin-overlay.show { display: flex; }
-    #cutin-content-host {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .cutin-winner-badge {
-      display: inline-block;
-      margin-bottom: 6px;
-      padding: 3px 12px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      font-weight: 900;
-      color: #fff8b8;
-      background: rgba(0, 0, 0, 0.65);
-      border: 1.5px solid #ffd700;
-      text-shadow: 0 2px 6px #000;
-      letter-spacing: 1px;
-      z-index: 6;
-    }
-    .agari-call-banner {
-      width: 100%;
-      max-width: 392px;
-      margin: 0 auto;
-      padding: 20px 14px;
-      border-radius: 16px;
-      text-align: center;
-      color: #fff;
-      letter-spacing: 3px;
-      animation: agariSlam 0.3s cubic-bezier(0.18, 1.45, 0.3, 1);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-    .agari-call-banner.tsumo {
-      background: linear-gradient(135deg, #0b3c5d 0%, #1abc9c 50%, #0b3c5d 100%);
-      border: 3px solid #a3f7e8;
-      box-shadow: 0 0 36px rgba(26, 188, 156, 0.9), 0 0 60px rgba(46, 204, 113, 0.65);
-      text-shadow: 0 0 16px rgba(163, 247, 232, 0.9), 0 3px 8px #000;
-    }
-    .agari-call-banner.ron {
-      background: linear-gradient(135deg, #4a0404 0%, #e74c3c 50%, #4a0404 100%);
-      border: 3px solid #ffd700;
-      box-shadow: 0 0 38px rgba(231, 76, 60, 0.95), 0 0 64px rgba(255, 215, 0, 0.72);
-      text-shadow: 0 0 16px #ffd700, 0 3px 8px #000;
-    }
-    .agari-call-sub { font-size: 0.72rem; font-weight: 900; letter-spacing: 2.5px; color: #fff8b8; text-shadow: 0 1px 5px #000; }
-    .agari-call-main { font-size: 2.05rem; font-weight: 900; line-height: 1.15; }
-    @keyframes agariSlam {
-      0% { opacity: 0; transform: scale(1.26); }
-      65% { opacity: 1; transform: scale(0.98); }
-      100% { opacity: 1; transform: scale(1.03); }
-    }
-    .gorgeous-yakuman-banner {
-      width: 100%;
-      margin: 0 auto;
-      padding: 20px 14px;
-      border-radius: 16px;
-      text-align: center;
-      background: linear-gradient(135deg, #2c0916 0%, #7d1128 32%, #d49b1a 55%, #6e0e24 85%, #1f050e 100%);
-      border: 3px solid #fff3b0;
-      box-shadow: 0 0 38px rgba(241, 196, 15, 0.95), 0 0 65px rgba(212, 17, 40, 0.75), inset 0 0 18px rgba(255, 255, 255, 0.35);
-      animation: zoomInCutin 0.32s ease-out;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .gorgeous-sub { font-size: 0.76rem; font-weight: 900; letter-spacing: 2px; color: #fff8b8; text-shadow: 0 1px 4px #000; z-index: 4; }
-    .gorgeous-yaku-name {
-      font-size: 1.56rem;
-      font-weight: 900;
-      color: #ffffff;
-      text-shadow: 0 0 16px #ffd700, 0 0 28px #ff3838, 0 3px 8px #000;
-      letter-spacing: 1.5px;
-      z-index: 4;
-    }
-    .jk-generic-banner {
-      width: 100%;
-      margin: 0 auto;
-      padding: 18px 14px;
-      border-radius: 16px;
-      text-align: center;
-      background: linear-gradient(135deg, #120d26 0%, #5b147a 42%, #ff4d94 68%, #1d0c33 100%);
-      border: 3px solid #ffd700;
-      box-shadow: 0 0 36px rgba(255, 77, 148, 0.9), 0 0 60px rgba(255, 215, 0, 0.75);
-      animation: zoomInCutin 0.3s ease-out;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .pop-mid-banner {
-      width: 100%;
-      margin: 0 auto;
-      padding: 16px 12px;
-      border-radius: 14px;
-      text-align: center;
-      background: linear-gradient(120deg, #1b2845 0%, #274060 50%, #162238 100%);
-      border: 2.5px solid #5dade2;
-      box-shadow: 0 0 24px rgba(46, 204, 113, 0.55), 0 6px 16px rgba(0, 0, 0, 0.75);
-      animation: zoomInCutin 0.28s ease-out;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .pop-cat-tag { font-size: 0.72rem; font-weight: 900; color: #ffeaa7; letter-spacing: 1.5px; }
-    .pop-rainbow-text {
-      font-size: 1.48rem;
-      font-weight: 900;
-      background: linear-gradient(90deg, #ff6b6b 0%, #ffd93d 25%, #6bcb77 50%, #4d96ff 75%, #ff6bd6 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.85));
-      letter-spacing: 1px;
-    }
-    .basic-plain-box {
-      margin: 0 auto;
-      padding: 14px 20px;
-      border-radius: 10px;
-      background: rgba(14, 28, 36, 0.94);
-      border: 1.5px solid rgba(255, 255, 255, 0.45);
-      color: #ffffff;
-      font-size: 1.25rem;
-      font-weight: 800;
-      text-align: center;
-      letter-spacing: 1px;
-      animation: zoomInCutin 0.22s ease-out;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-    .state-reach-banner {
-      width: 100%;
-      margin: 0 auto;
-      padding: 15px 12px;
-      border-radius: 12px;
-      text-align: center;
-      font-size: 1.42rem;
-      font-weight: 900;
-      color: #fff;
-      background: linear-gradient(90deg, #1a3a4a 0%, #2980b9 50%, #1a3a4a 100%);
-      border: 2px solid #f1c40f;
-      box-shadow: 0 0 28px rgba(255, 243, 176, 0.9), 0 0 42px rgba(241, 196, 15, 0.65);
-      text-shadow: 0 0 14px #fff8b8, 0 2px 6px #000;
-      animation: reachPikiinFlash 0.35s ease-out;
-    }
-    @keyframes reachPikiinFlash {
-      0% { opacity: 0; transform: scale(1.22); filter: brightness(2.2); }
-      45% { opacity: 1; transform: scale(0.98); filter: brightness(1.6); }
-      100% { opacity: 1; transform: scale(1.02); filter: brightness(1.05); }
-    }
-    .state-ippatsu-banner {
-      width: 100%;
-      margin: 0 auto;
-      padding: 22px 14px;
-      border-radius: 16px;
-      text-align: center;
-      font-size: 2.05rem;
-      font-weight: 900;
-      color: #ffffff;
-      background: linear-gradient(135deg, #4a0404 0%, #d91e18 28%, #ffd700 50%, #c01515 72%, #2b0202 100%);
-      border: 3px solid #fff8b8;
-      box-shadow: 0 0 42px rgba(255, 215, 0, 0.98), 0 0 75px rgba(255, 42, 0, 0.9), inset 0 0 20px rgba(255, 255, 255, 0.45);
-      text-shadow: 0 0 16px #ffd700, 0 0 28px #ff2a00, 0 4px 10px #000;
-      letter-spacing: 6px;
-      animation: ippatsuSlam 0.3s cubic-bezier(0.18, 1.45, 0.3, 1);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-    .state-ippatsu-sub { font-size: 0.72rem; font-weight: 900; letter-spacing: 2.5px; color: #fff8b8; text-shadow: 0 1px 5px #000; }
-    @keyframes ippatsuSlam {
-      0% { opacity: 0; transform: scale(1.28); }
-      65% { opacity: 1; transform: scale(0.98); }
-      100% { opacity: 1; transform: scale(1.02); }
-    }
-    .state-haitei-banner {
-      width: 100%;
-      margin: 0 auto;
-      padding: 17px 12px;
-      border-radius: 14px;
-      text-align: center;
-      font-size: 1.52rem;
-      font-weight: 900;
-      color: #fff;
-      background: linear-gradient(135deg, #093654 0%, #0099cc 45%, #00e5ff 75%, #093654 100%);
-      border: 2.5px solid #b3f5ff;
-      box-shadow: 0 0 32px rgba(0, 229, 255, 0.85);
-      text-shadow: 0 2px 7px #000;
-      letter-spacing: 1.5px;
-      animation: zoomInCutin 0.28s ease-out;
-    }
-    .state-ryukyoku-banner {
-      width: 100%;
-      margin: 0 auto;
-      padding: 14px 14px;
-      border-radius: 10px;
-      text-align: center;
-      font-size: 1.32rem;
-      font-weight: 900;
-      color: #ecf0f1;
-      background: rgba(20, 32, 40, 0.95);
-      border: 2px solid #95a5a6;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.75);
-      animation: zoomInCutin 0.25s ease-out;
-    }
-    .special-stage {
-      position: relative;
-      width: 100%;
-      max-width: 396px;
-      min-height: 205px;
-      margin: 0 auto;
-      border-radius: 16px;
-      padding: 16px 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      text-align: center;
-      background: radial-gradient(circle at center, rgba(56, 18, 42, 0.97) 0%, rgba(14, 10, 24, 0.99) 100%);
-      border: 2.5px solid #ffd700;
-      box-shadow: 0 0 36px rgba(255, 215, 0, 0.72), 0 0 58px rgba(212, 17, 40, 0.45);
-      animation: zoomInCutin 0.28s ease-out;
-      overflow: hidden;
-    }
-    .special-title {
-      position: relative;
-      z-index: 4;
-      font-size: 1.38rem;
-      font-weight: 900;
-      color: #fff8b8;
-      text-shadow: 0 0 16px rgba(255, 215, 0, 0.95), 0 0 26px rgba(255, 56, 56, 0.7), 0 2px 6px #000;
-      white-space: nowrap;
-      opacity: 0;
-      transform: translateY(8px) scale(0.92);
-      transition: opacity 0.28s ease, transform 0.3s cubic-bezier(0.18, 1.4, 0.3, 1);
-    }
-    .special-title.revealed { opacity: 1; transform: translateY(0) scale(1.04); }
-    .lightning-bolt {
-      position: absolute;
-      top: -12%;
-      width: 46px;
-      height: 124%;
-      background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,248,170,0.95) 22%, rgba(93,173,226,0.95) 52%, rgba(255,215,0,0.98) 78%, rgba(255,255,255,0) 100%);
-      clip-path: polygon(45% 0%, 72% 0%, 42% 36%, 68% 36%, 24% 100%, 38% 54%, 14% 54%);
-      filter: drop-shadow(0 0 12px #ffd700) drop-shadow(0 0 24px #38bdf8);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 2;
-    }
-    .lightning-bolt.l1 { left: 16%; animation: lightningFlash 1.1s ease-out 0.05s forwards; }
-    .lightning-bolt.l2 { right: 16%; transform: scaleX(-1); animation: lightningFlash 1.1s ease-out 0.28s forwards; }
-    .lightning-bolt.l3 { left: 44%; animation: lightningFlash 1.15s ease-out 0.55s forwards; }
-    @keyframes lightningFlash {
-      0% { opacity: 0; transform: scaleY(0.6); }
-      18% { opacity: 1; transform: scaleY(1.05); }
-      35% { opacity: 0.25; }
-      55% { opacity: 1; transform: scaleY(1.02); }
-      100% { opacity: 0; transform: scaleY(1); }
-    }
-    .akb-shin-wrap {
-      position: relative;
-      width: 96%;
-      max-width: 392px;
-      min-height: 190px;
-      margin: 0 auto;
-      background: radial-gradient(circle at center, #350d24 0%, #140818 75%, #09040c 100%);
-      border: 2.5px solid #ff6b9d;
-      border-radius: 16px;
-      padding: 16px 12px;
-      box-shadow: 0 0 30px rgba(255, 107, 157, 0.8);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      animation: zoomInCutin 0.25s ease-out;
-      overflow: hidden;
-    }
-    .shin-top-cutin {
-      font-size: 1.85rem;
-      font-weight: 900;
-      color: #fff3b0;
-      letter-spacing: 6px;
-      text-shadow: 0 0 16px #ff4d94, 0 3px 8px #000;
-      opacity: 0;
-      transform: translateY(-16px) scale(1.2);
-      transition: all 0.28s ease-out;
-    }
-    .shin-top-cutin.show { opacity: 1; transform: translateY(0) scale(1); }
-    .akb-letters {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      font-size: 1.65rem;
-      font-weight: 900;
-      color: #ffeaa7;
-      z-index: 2;
-    }
-    .akb-char {
-      opacity: 0;
-      transform: scale(0.5);
-      transition: all 0.22s cubic-bezier(0.2, 1.4, 0.3, 1);
-      display: inline-block;
-      padding: 2px 5px;
-      border-radius: 6px;
-    }
-    .akb-char.pop { opacity: 1; transform: scale(1); }
-    .akb-char.center-b {
-      position: relative;
-      background: rgba(255, 77, 148, 0.22);
-      border: 1.5px solid #ff85b3;
-      color: #fff;
-    }
-    .akb-heart-zoom {
-      position: absolute;
-      left: 50%;
-      top: 52%;
-      transform: translate(-50%, -50%) scale(0.15);
-      font-size: 5.4rem;
-      color: rgba(255, 42, 110, 0.48);
-      text-shadow: 0 0 24px rgba(255, 105, 180, 0.85);
-      pointer-events: none;
-      opacity: 0;
-      transition: transform 0.55s cubic-bezier(0.16, 1.25, 0.3, 1), opacity 0.35s ease;
-      z-index: 5;
-    }
-    .akb-heart-zoom.active { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
-    .rsf-katakana-stage {
-      position: relative;
-      width: 100%;
-      max-width: 396px;
-      min-height: 215px;
-      margin: 0 auto;
-      border-radius: 16px;
-      padding: 16px 12px;
-      background: radial-gradient(circle at center, #5b149c 0%, #220842 62%, #0c0318 100%);
-      border: 3px solid #ffd700;
-      box-shadow: 0 0 40px rgba(255, 215, 0, 0.88), 0 0 68px rgba(233, 30, 99, 0.72), inset 0 0 22px rgba(255, 255, 255, 0.22);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      overflow: hidden;
-      animation: rsfKataSlam 0.34s cubic-bezier(0.16, 1.45, 0.3, 1) forwards;
-    }
-    @keyframes rsfKataSlam {
-      0% { opacity: 0; transform: scale(1.22); }
-      65% { opacity: 1; transform: scale(0.98); }
-      100% { opacity: 1; transform: scale(1.02); }
-    }
-    .rsf-kata-line1 {
-      position: relative;
-      z-index: 3;
-      font-size: 1.54rem;
-      font-weight: 900;
-      letter-spacing: 2.5px;
-      color: #fff8b8;
-      text-shadow: 0 0 18px #ff9f43, 0 0 32px #ff2a00, 0 3px 8px #000;
-      white-space: nowrap;
-    }
-    .rsf-kata-line2 {
-      position: relative;
-      z-index: 3;
-      font-size: 1.62rem;
-      font-weight: 900;
-      letter-spacing: 2px;
-      color: #ffffff;
-      text-shadow: 0 0 22px #ffd700, 0 0 38px #e91e63, 0 4px 10px #000;
-      white-space: nowrap;
-    }
-    .kuji-stage {
-      position: relative;
-      width: 100%;
-      max-width: 396px;
-      min-height: 205px;
-      margin: 0 auto;
-      border-radius: 16px;
-      padding: 16px 12px;
-      background: radial-gradient(circle at center, #2b173d 0%, #0d0914 100%);
-      border: 2.5px solid #f39c12;
-      box-shadow: 0 0 32px rgba(243, 156, 18, 0.68);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      overflow: hidden;
-      animation: zoomInCutin 0.25s ease-out;
-    }
-    .kuji-word-row {
-      display: flex;
-      flex-direction: row;
-      flex-wrap: nowrap;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-height: 64px;
-    }
-    .kuji-char {
-      width: 52px;
-      height: 56px;
-      font-size: 2.0rem;
-      font-weight: 900;
-      border-radius: 10px;
-      background: rgba(10, 16, 24, 0.85);
-      border: 1.5px solid rgba(255, 255, 255, 0.45);
-      opacity: 0;
-      transition: transform 1.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.85s ease, box-shadow 0.4s ease;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
-      flex-shrink: 0;
-    }
-    .kuji-char.c-spade { color: #5dade2; border-color: #5dade2; text-shadow: 0 0 12px rgba(93, 173, 226, 0.85); transform: translate3d(0, -110px, 0); }
-    .kuji-char.c-heart { color: #ff6b6b; border-color: #ff6b6b; text-shadow: 0 0 12px rgba(255, 107, 107, 0.85); transform: translate3d(0, 110px, 0); }
-    .kuji-char.c-diamond { color: #f39c12; border-color: #f39c12; text-shadow: 0 0 12px rgba(243, 156, 18, 0.85); transform: translate3d(-150px, 0, 0); }
-    .kuji-char.c-club { color: #2ecc71; border-color: #2ecc71; text-shadow: 0 0 12px rgba(46, 204, 113, 0.85); transform: translate3d(150px, 0, 0); }
-    .kuji-char.arrived { opacity: 1; transform: translate3d(0, 0, 0); box-shadow: 0 0 16px rgba(255, 215, 0, 0.55); }
+      background: rgba(255,255,255,0.12); color: #fff;
+      border: 1px solid rgba(255,255,255,0.32); border-radius: 8px;
+      font-weight: 700; cursor: pointer;
+    }
+    .btn-sub:active { transform: translateY(1px); }
 
-    /* 5カード：カウンターランプ廃止、CARDボード打ち込み＋5重ね打ち＋斜め傾き */
-    .five-card-stage {
-      position: relative;
-      width: 100%;
-      max-width: 396px;
-      min-height: 224px;
-      margin: 0 auto;
-      border-radius: 16px;
-      padding: 18px 12px;
-      background: linear-gradient(135deg, #2d1010 0%, #121b26 60%, #090e14 100%);
-      border: 2.5px solid #ff4757;
-      box-shadow: 0 0 34px rgba(255, 71, 87, 0.78);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      overflow: hidden;
-      animation: zoomInCutin 0.25s ease-out;
+    /* 初回名前入力 */
+    #screen-name-entry { align-items: center; justify-content: center; background: radial-gradient(circle at 50% 30%, #194d3b 0%, #06131a 80%); }
+    .entry-card {
+      width: min(440px, 94vw); background: rgba(7, 24, 33, 0.95);
+      border: 2px solid var(--gold); border-radius: 16px; padding: 24px 20px;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.65); text-align: center;
     }
-    .five-card-stage.recoil { animation: gunRecoilShake 0.14s ease-out; }
-    @keyframes gunRecoilShake {
-      0% { transform: translate3d(0, 0, 0); }
-      25% { transform: translate3d(-9px, 5px, 0) rotate(-1deg); }
-      60% { transform: translate3d(7px, -4px, 0) rotate(0.8deg); }
-      100% { transform: translate3d(0, 0, 0); }
+    .entry-title { font-size: 1.5rem; font-weight: 900; color: var(--gold); margin-bottom: 6px; }
+    .entry-sub { font-size: 0.82rem; color: #cde6dc; margin-bottom: 16px; line-height: 1.5; }
+    .entry-input {
+      width: 100%; padding: 12px 14px; border-radius: 10px; border: 2px solid #5dade2;
+      background: #041017; color: #fff; font-size: 1.05rem; font-weight: 800; text-align: center; margin-bottom: 14px;
     }
-    .five-card-board {
-      position: relative;
-      z-index: 12;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 14px 24px 12px;
-      border-radius: 14px;
-      background: linear-gradient(180deg, #1b2838 0%, #0c131c 100%);
-      border: 3px solid #ffd700;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.75), 0 0 24px rgba(255, 215, 0, 0.45);
-      transform: rotate(0deg) scale(1);
-      transition: transform 0.24s cubic-bezier(0.18, 1.45, 0.3, 1), box-shadow 0.24s ease;
-    }
-    .five-card-board.is-tilted {
-      transform: rotate(-11deg) scale(1.06);
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85), 0 0 38px rgba(255, 71, 87, 0.85);
-    }
-    .five-typing-row { display: flex; align-items: center; justify-content: center; gap: 6px; }
-    .five-type-char {
-      font-size: 2.5rem;
-      font-weight: 900;
-      line-height: 1.05;
-      letter-spacing: 2px;
-      color: #fff8b8;
-      background: linear-gradient(180deg, #ffffff 0%, #ffd700 48%, #ff2a00 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 0 12px rgba(255, 215, 0, 0.85));
-      opacity: 0;
-      transform: translateY(12px) scale(1.35);
-      transition: opacity 0.1s ease, transform 0.15s cubic-bezier(0.18, 1.45, 0.3, 1);
-    }
-    .five-type-char.typed { opacity: 1; transform: translateY(0) scale(1); }
-    .five-num-overlay {
-      position: absolute;
-      top: -26px;
-      right: -18px;
-      font-size: 3.35rem;
-      font-weight: 900;
-      line-height: 1;
-      color: #ff4757;
-      text-shadow: 0 0 18px #ffd700, 0 0 32px #ff2a00, 0 4px 10px #000;
-      opacity: 0;
-      transform: scale(2.2) rotate(16deg);
-      pointer-events: none;
-      transition: transform 0.2s cubic-bezier(0.16, 1.55, 0.3, 1), opacity 0.12s ease;
-      z-index: 15;
-    }
-    .five-num-overlay.slam { opacity: 1; transform: scale(1.08) rotate(10deg); }
-    .muzzle-flash {
-      position: absolute;
-      width: 68px;
-      height: 68px;
-      border-radius: 50%;
-      background: radial-gradient(circle, #ffffff 0%, #ffd700 38%, rgba(255, 69, 0, 0.9) 68%, transparent 100%);
-      opacity: 0;
-      transform: translate(-50%, -50%) scale(0.25);
-      transition: transform 0.08s ease-out, opacity 0.12s ease-out;
-      pointer-events: none;
-      z-index: 2;
-    }
-    .muzzle-flash.bang { opacity: 1; transform: translate(-50%, -50%) scale(1.5); }
-    .muzzle-flash.cleared { opacity: 0 !important; transform: translate(-50%, -50%) scale(0) !important; }
-    .bullet-hole {
-      position: absolute;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: radial-gradient(circle, #000 38%, #ff4757 76%, transparent 100%);
-      box-shadow: 0 0 10px #ff4757, inset 0 0 4px #000;
-      opacity: 0;
-      transform: translate(-50%, -50%) scale(1.5);
-      transition: opacity 0.08s ease, transform 0.12s ease-out;
-      pointer-events: none;
-      z-index: 3;
-    }
-    .bullet-hole.hit { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
-    /* 七三元：777 → 回転 → 七 → 三 → 元 → そのまま役名表示 */
-    .shichi-sangen-stage {
-      position: relative;
-      width: 100%;
-      max-width: 396px;
-      min-height: 215px;
-      margin: 0 auto;
-      border-radius: 16px;
-      padding: 18px 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      text-align: center;
-      background: radial-gradient(circle at center, rgba(66, 14, 34, 0.97) 0%, rgba(14, 10, 22, 0.99) 100%);
-      border: 2.5px solid #ffd700;
-      box-shadow: 0 0 36px rgba(255, 215, 0, 0.78), 0 0 58px rgba(212, 17, 40, 0.55);
-      animation: zoomInCutin 0.25s ease-out;
-      overflow: hidden;
+    /* タイトル */
+    #screen-title { align-items: center; justify-content: space-between; padding: 14px 14px 18px; }
+    .title-top-bar { width: 100%; max-width: 780px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .player-chip {
+      display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(241,196,15,0.5); border-radius: 999px; padding: 6px 12px; font-size: 0.82rem;
     }
-    .nanasan-reels { position: relative; z-index: 4; display: flex; gap: 12px; align-items: center; justify-content: center; }
-    .nanasan-reel {
-      width: 78px; height: 88px; border-radius: 14px; background: #10222b;
-      border: 2.5px solid #f1c40f; color: #ffeaa7; font-size: 2.6rem; font-weight: 900;
-      display: flex; align-items: center; justify-content: center;
-      transition: transform 0.24s cubic-bezier(0.2, 1.4, 0.3, 1), background 0.22s ease, color 0.22s ease;
-      box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.8);
-    }
-    .nanasan-reel.spinning { animation: reelSpinTick 0.08s linear infinite; color: #ffd700; }
-    .nanasan-reel.done {
-      background: linear-gradient(180deg, #c62828 0%, #640814 100%);
-      border-color: #fff3b0;
-      color: #fff8b8;
-      transform: scale(1.14);
-      box-shadow: 0 0 24px rgba(255, 215, 0, 0.98), 0 0 34px rgba(255, 56, 56, 0.78);
-    }
-    @keyframes reelSpinTick {
-      0% { transform: translateY(-6px) scaleY(0.86); }
-      50% { transform: translateY(6px) scaleY(1.12); }
-      100% { transform: translateY(-6px) scaleY(0.86); }
-    }
-    .dragon-emblem-stage {
-      position: relative;
-      width: 100%;
-      max-width: 396px;
-      min-height: 205px;
-      margin: 0 auto;
-      border-radius: 16px;
-      padding: 16px 8px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      overflow: hidden;
-      animation: dragonQuake 0.55s ease-out;
-    }
-    .dragon-black-theme {
-      background: radial-gradient(circle at center, #2c313a 0%, #0b0e14 68%, #040507 100%);
-      border: 3px solid #aab7b8;
-      box-shadow: 0 0 38px rgba(127, 140, 141, 0.9), 0 0 64px rgba(20, 25, 35, 0.95);
-    }
-    .dragon-red-theme {
-      background: radial-gradient(circle at center, #7a121c 0%, #2b060a 68%, #100204 100%);
-      border: 3px solid #ff6b6b;
-      box-shadow: 0 0 40px rgba(255, 71, 87, 0.95), 0 0 68px rgba(255, 159, 67, 0.75);
-    }
-    .dragon-title-nowrap {
-      position: relative;
-      z-index: 3;
-      max-width: 100%;
-      font-size: clamp(0.92rem, 4.1vw, 1.18rem);
-      font-weight: 900;
-      color: #ffffff;
-      white-space: nowrap;
-      letter-spacing: 0;
-      text-shadow: 0 0 16px rgba(255, 215, 0, 0.9), 0 3px 8px #000;
-    }
-    .dragon-roar-badge {
-      position: relative;
-      z-index: 3;
-      max-width: 100%;
-      font-size: clamp(0.68rem, 3.2vw, 0.76rem);
-      font-weight: 900;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: rgba(0, 0, 0, 0.6);
-      border: 1px solid #ffd700;
-      color: #fff8b8;
-      white-space: nowrap;
-    }
-    .dragon-flame-h {
-      position: absolute;
-      left: -120%;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 200%;
-      height: 58px;
-      background: linear-gradient(90deg, transparent, rgba(255, 90, 0, 0.65), rgba(255, 235, 130, 0.92), rgba(255, 50, 0, 0.65), transparent);
-      filter: blur(3px);
-      animation: flameSweepH 1.25s ease-out forwards;
-      pointer-events: none;
-      z-index: 1;
-    }
-    .dragon-flame-v {
-      position: absolute;
-      bottom: -120%;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 72px;
-      height: 200%;
-      background: linear-gradient(180deg, transparent, rgba(255, 45, 30, 0.75), rgba(255, 240, 140, 0.95), rgba(255, 90, 0, 0.7), transparent);
-      filter: blur(3px);
-      animation: flameSweepV 1.25s ease-out forwards;
-      pointer-events: none;
-      z-index: 1;
-    }
-    @keyframes dragonQuake {
-      0% { transform: scale(0.84) translate3d(-4px, 3px, 0); }
-      25% { transform: scale(1.03) translate3d(4px, -3px, 0); }
-      50% { transform: scale(0.99) translate3d(-3px, -2px, 0); }
-      75% { transform: scale(1.01) translate3d(2px, 2px, 0); }
-      100% { transform: scale(1) translate3d(0, 0, 0); }
-    }
-    @keyframes flameSweepH {
-      0% { left: -130%; opacity: 0.2; }
-      45% { opacity: 1; }
-      100% { left: 110%; opacity: 0.2; }
-    }
-    @keyframes flameSweepV {
-      0% { bottom: -130%; opacity: 0.2; }
-      45% { opacity: 1; }
-      100% { bottom: 110%; opacity: 0.2; }
-    }
-    .bj-diagonal-stage {
-      position: relative;
-      width: 100%;
-      max-width: 396px;
-      min-height: 215px;
-      margin: 0 auto;
-      border-radius: 16px;
-      padding: 14px 16px;
-      background: linear-gradient(135deg, #11161d 0%, #06080b 100%);
-      border: 2.5px solid #ff3838;
-      box-shadow: 0 0 34px rgba(255, 56, 56, 0.82);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      overflow: hidden;
-      animation: zoomInCutin 0.24s ease-out;
-    }
-    .bj-diagonal-stage.stab-shake { animation: bjStabImpact 0.22s ease-out; }
-    @keyframes bjStabImpact {
-      0% { transform: translate3d(0, 0, 0); }
-      30% { transform: translate3d(-7px, 5px, 0); }
-      65% { transform: translate3d(5px, -4px, 0); }
-      100% { transform: translate3d(0, 0, 0); }
-    }
-    .bj-sharp-font {
-      font-family: "Arial Black", "Impact", "Hiragino Kaku Gothic ProN", sans-serif;
-      font-style: italic;
-      font-weight: 900;
-      letter-spacing: 4px;
-      text-transform: uppercase;
-    }
-    .bj-diag-top { font-size: 1.32rem; color: #f8f9fa; text-align: left; text-shadow: 0 0 10px rgba(255, 56, 56, 0.75); }
-    .bj-diag-mid {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      min-height: 92px;
-      overflow: visible;
-    }
-    .bj-j-pierce {
-      position: relative;
-      font-size: 2.95rem;
-      line-height: 1;
-      color: #0b0d10;
-      background: linear-gradient(160deg, #ffffff 0%, #dfe6e9 100%);
-      padding: 10px 28px;
-      border-radius: 8px;
-      border: 3px solid #ff2a00;
-      box-shadow: 0 0 24px rgba(255, 42, 0, 0.95);
-      transform: scale(1.22) rotate(-8deg);
-      opacity: 0.98;
-      transition: transform 0.22s cubic-bezier(0.18, 1.48, 0.3, 1), box-shadow 0.22s ease;
-      overflow: visible;
-      z-index: 3;
-    }
-    .bj-j-pierce.pierced { transform: scale(1.06) rotate(-4deg); box-shadow: 0 0 42px rgba(255, 42, 0, 1), 0 0 65px rgba(255, 215, 0, 0.75); }
-    .bj-crack-line {
-      position: absolute;
-      inset: -6px;
-      border-radius: 10px;
-      background: repeating-linear-gradient(42deg, transparent 0 14px, rgba(255, 42, 0, 0.85) 14px 16px, transparent 16px 32px);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.16s ease;
-    }
-    .bj-j-pierce.pierced .bj-crack-line { opacity: 1; }
-    .jackknife-blade {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 126px;
-      height: 22px;
-      transform-origin: 50% 50%;
-      transform: translate(-50%, -50%) rotate(-36deg) translate3d(135px, -10px, 0);
-      opacity: 0;
-      filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 24px rgba(255, 42, 0, 0.95));
-      transition: transform 0.2s cubic-bezier(0.12, 1.55, 0.25, 1), opacity 0.1s ease;
-      pointer-events: none;
-      z-index: 7;
-    }
-    .jackknife-blade::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 4px;
-      width: 82px;
-      height: 14px;
-      background: linear-gradient(90deg, #ffffff 0%, #e5e7eb 65%, #9ca3af 100%);
-      clip-path: polygon(0% 50%, 76% 0%, 100% 35%, 100% 100%, 76% 100%);
-    }
-    .jackknife-blade::after {
-      content: "";
-      position: absolute;
-      right: -28px;
-      top: 1px;
-      width: 38px;
-      height: 20px;
-      border-radius: 4px;
-      background: linear-gradient(180deg, #7f1d1d 0%, #111827 100%);
-      border: 1.5px solid #ffd700;
-    }
-    .jackknife-blade.stabbed { opacity: 1; transform: translate(-50%, -50%) rotate(-36deg) translate3d(18px, 0, 0); }
-    .bj-diag-bot { font-size: 1.32rem; color: #ff4757; text-align: right; text-shadow: 0 0 12px rgba(255, 56, 56, 0.8); }
-    .rq-pop-stage {
-      position: relative;
-      width: 100%;
-      max-width: 396px;
-      min-height: 205px;
-      margin: 0 auto;
-      border-radius: 16px;
-      padding: 14px 16px;
-      background: linear-gradient(135deg, #590d22 0%, #c9184a 52%, #ff758f 100%);
-      border: 2.5px solid #fff0f3;
-      box-shadow: 0 0 34px rgba(255, 117, 143, 0.88);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      overflow: hidden;
-      animation: zoomInCutin 0.25s ease-out;
-    }
-    .rq-pop-font { font-family: "Trebuchet MS", "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", sans-serif; font-weight: 900; letter-spacing: 3px; }
-    .rq-diag-top { font-size: 1.32rem; color: #fff0f3; text-align: left; text-shadow: 0 2px 8px rgba(0,0,0,0.45); }
-    .rq-diag-mid { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 74px; }
-    .rq-q-sparkle { position: relative; font-size: 2.5rem; color: #fff8b8; text-shadow: 0 0 18px #ff4d6d, 0 0 36px #ffffff; animation: rqTwinkle 0.65s ease-in-out infinite alternate; }
-    .rq-sparkle-star { position: absolute; font-size: 1.15rem; color: #ffffff; text-shadow: 0 0 10px #ffd700, 0 0 18px #ffffff; animation: sparklePop 0.9s ease-in-out infinite; pointer-events: none; }
-    .rq-sparkle-star.s1 { top: -10px; left: -16px; animation-delay: 0s; }
-    .rq-sparkle-star.s2 { top: -8px; right: -18px; animation-delay: 0.25s; }
-    .rq-sparkle-star.s3 { bottom: -6px; left: -12px; animation-delay: 0.5s; }
-    .rq-sparkle-star.s4 { bottom: -8px; right: -14px; animation-delay: 0.72s; }
-    @keyframes sparklePop {
-      0%, 100% { transform: scale(0.5) rotate(0deg); opacity: 0.35; }
-      50% { transform: scale(1.35) rotate(45deg); opacity: 1; }
-    }
-    .rq-diag-bot { font-size: 1.32rem; color: #fff0f3; text-align: right; text-shadow: 0 2px 8px rgba(0,0,0,0.45); }
-    @keyframes rqTwinkle { 0% { transform: scale(0.96); filter: brightness(1); } 100% { transform: scale(1.14); filter: brightness(1.35); } }
-    @keyframes zoomInCutin { 0% { opacity: 0; transform: scale3d(0.8, 0.8, 1); } 100% { opacity: 1; transform: scale3d(1, 1, 1); } }
-    #screen-game { justify-content: space-between; padding: 5px 8px 8px; gap: 3px; overflow: hidden; }
-    .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; gap: 4px; flex-shrink: 0; }
-    .opp-cards-compact { width: 100%; display: flex; gap: 4px; justify-content: center; align-items: center; height: 26px; min-height: 26px; flex-shrink: 0; }
-    .card-back-mini {
-      width: 21px; height: 25px; border-radius: 4px;
-      background: repeating-linear-gradient(45deg, #1b4f72, #1b4f72 3px, #154360 3px, #154360 6px);
-      border: 1.5px solid #85c1e9; flex: 0 0 auto; box-shadow: 0 1px 3px rgba(0,0,0,0.5);
-    }
-    .bubble-box {
-      width: 97%; height: 27px; min-height: 27px; padding: 1px 11px; border-radius: 999px;
-      font-size: 0.8rem; font-weight: 900; letter-spacing: 0.3px; display: flex; align-items: center;
-      justify-content: center; text-align: center; border: 1.5px solid rgba(255,255,255,0.65);
-      box-shadow: 0 2px 6px rgba(0,0,0,0.45); text-shadow: 0 1px 2px rgba(0,0,0,0.65);
-      flex-shrink: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; align-self: center;
-    }
-    .ba-spade { background: linear-gradient(180deg, #2980b9, #1b4f72); color: #fff; border-color: #85c1e9; }
-    .ba-heart { background: linear-gradient(180deg, #c0392b, #78281f); color: #fff; border-color: #f5b7b1; }
-    .river-row {
-      width: 100%; height: 47px; min-height: 47px; max-height: 47px; display: flex;
-      flex-direction: row; flex-wrap: nowrap; gap: 4px; justify-content: flex-start;
-      align-items: center; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
-      scroll-behavior: auto; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 7px; padding: 3px 6px; flex-shrink: 0; scrollbar-width: thin;
-    }
-    .river-row::-webkit-scrollbar { height: 3px; }
-    .river-row::-webkit-scrollbar-thumb { background: rgba(241, 196, 15, 0.45); border-radius: 999px; }
-    .mini-card {
-      flex: 0 0 33px; width: 33px; min-width: 33px; height: 40px; border-radius: 5px;
-      background: #fff; color: #111; font-size: 0.9rem; font-weight: 900;
-      display: grid; grid-template-rows: 1fr 1fr; align-items: center; justify-items: center;
-      line-height: 1; border: 1.5px solid #bdc3c7; font-variant-numeric: tabular-nums;
-      transform: translateZ(0); padding: 1px 0;
-    }
-    .mini-card.red { color: #d62828; }
-    .mini-card.reach-tile { border: 2px solid #ff3838; box-shadow: 0 0 6px rgba(255, 56, 56, 0.8); }
-    .mini-card.jk {
-      background: linear-gradient(135deg, #1a1a1a 0%, #000 100%); color: #f1c40f;
-      border: 1.5px solid #f1c40f; font-size: 0.72rem; display: flex; align-items: center; justify-content: center;
-    }
-    .center-board {
-      width: 100%; background: linear-gradient(180deg, #0d2b36 0%, #081c24 100%);
-      border: 1.5px solid #d4ac0d; border-radius: 10px; padding: 5px 7px;
-      display: flex; flex-direction: column; gap: 4px; box-shadow: inset 0 0 12px rgba(0,0,0,0.65); flex-shrink: 0;
-    }
-    .board-top-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.7rem; font-weight: 800; color: #f9e79f; gap: 4px; }
-    .board-three-cols { display: grid; grid-template-columns: 1.15fr 1.05fr 1.15fr; gap: 5px; align-items: stretch; }
-    .seat-card { border-radius: 7px; padding: 5px 6px; font-size: 0.68rem; font-weight: 900; display: flex; flex-direction: column; justify-content: space-between; gap: 3px; min-width: 0; }
-    .seat-spade { background: rgba(41, 128, 185, 0.28); border: 1.5px solid #3498db; color: #d6eaf8; }
-    .seat-heart { background: rgba(231, 76, 60, 0.28); border: 1.5px solid #e74c3c; color: #fadbd8; }
-    .seat-active { box-shadow: 0 0 8px rgba(241, 196, 15, 0.75); border-color: #f1c40f; }
-    .seat-header-row { display: flex; align-items: center; justify-content: space-between; gap: 3px; min-width: 0; }
-    .seat-name-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; }
-    .seat-reach-pill { flex: 0 0 auto; background: #e74c3c; color: #fff; font-size: 0.58rem; padding: 1px 4px; border-radius: 4px; white-space: nowrap; line-height: 1.1; }
-    .seat-reach-pill:empty { display: none; }
-    .center-dora-col {
-      background: rgba(0, 0, 0, 0.42); border: 1.5px solid rgba(241, 196, 15, 0.55); border-radius: 8px;
-      padding: 3px 4px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-      gap: 2px; font-size: 0.62rem; color: #f9e79f;
-    }
-    .dora-mini-wrap { display: flex; gap: 3px; align-items: center; justify-content: center; flex-wrap: nowrap; }
-    .dora-mini-wrap .mini-card { flex: 0 0 26px; width: 26px; min-width: 26px; height: 33px; font-size: 0.78rem; }
-    .board-timer-box {
-      width: 100%; text-align: center; background: linear-gradient(180deg, #145a32 0%, #0e3e23 100%);
-      border: 1.5px solid #58d68d; color: #fff; border-radius: 6px; padding: 2px 4px;
-      font-size: 0.86rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums;
-    }
-    .board-timer-box.warn { background: linear-gradient(180deg, #c0392b 0%, #78281f 100%); border-color: #ff7675; }
-    .board-timer-box.paused { background: linear-gradient(180deg, #7d6608 0%, #4d3e04 100%); border-color: #f1c40f; color: #fff3b0; }
-    .system-notice-bar {
-      width: 100%; height: 20px; min-height: 20px; line-height: 20px; text-align: center;
-      font-size: 0.66rem; font-weight: 800; color: #82e0aa; background: rgba(5, 18, 24, 0.75);
-      border: 1px solid rgba(130, 224, 170, 0.28); border-radius: 6px; padding: 0 8px;
-      overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex-shrink: 0;
-    }
-    .system-notice-bar.ron-alert { color: #ffeaa7; background: rgba(146, 43, 33, 0.65); border-color: #ff7675; }
-    .action-grid { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; flex-shrink: 0; }
-    .act-btn {
-      height: 34px; border-radius: 9px; font-size: 0.72rem; font-weight: 900;
-      border: 1.5px solid rgba(255,255,255,0.32); background: #1c3b47; color: #a3c2c7;
-      cursor: pointer; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.35); transform: translateZ(0);
-    }
-    .act-btn:disabled { opacity: 0.55; cursor: default; }
-    .act-btn.yaku-btn { background: linear-gradient(180deg, #244858, #142a34); border-color: #5dade2; color: #eaf6ff; }
-    .act-btn.ready { background: linear-gradient(180deg, #f5c242 0%, #d68910 100%); color: #241400; border-color: #fff3b0; }
-    .act-btn.reach-pending { background: linear-gradient(180deg, #e67e22 0%, #a04000 100%); color: #fff; border-color: #fdebd0; }
-    .act-btn.draw-pulse { background: linear-gradient(180deg, #2ecc71 0%, #1e8449 100%); color: #fff; border-color: #a9dfbf; }
-    .act-btn.ron-ready { background: linear-gradient(180deg, #ff3838, #b33939); color: #fff; border-color: #fff; }
-    .hand-slots { width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; padding: 7px 2px 2px; flex-shrink: 0; }
-    .hand-card {
-      height: 82px; min-width: 0; border-radius: 8px; background: linear-gradient(165deg, #ffffff 0%, #eef2f5 100%);
-      border: 2px solid #bdc3c7; position: relative; cursor: pointer; box-shadow: 0 3px 6px rgba(0,0,0,0.45);
-      transition: transform 0.1s ease, border-color 0.1s ease; transform: translate3d(0, 0, 0);
-      will-change: transform; display: flex; flex-direction: column; justify-content: space-between;
-      padding: 4px 4px; overflow: hidden;
-    }
-    .hand-card.selected { transform: translate3d(0, -10px, 0); border: 2.5px solid #f1c40f; box-shadow: 0 5px 12px rgba(241, 196, 15, 0.75); }
-    .hand-card.locked-card { opacity: 0.72; border-color: #85c1e9; }
-    .hand-card.tsumogiri-slot { border-color: #f1c40f; opacity: 1; }
-    .hand-card.empty-slot { border: 1.5px dashed rgba(255, 255, 255, 0.25); background: rgba(0, 0, 0, 0.22); box-shadow: none; cursor: default; transform: none; }
-    .hand-card.joker-card { background: linear-gradient(135deg, #0c1015 0%, #1e242c 55%, #080a0d 100%); border: 2px solid #f1c40f; align-items: center; justify-content: center; }
-    .hand-card.joker-card.selected { transform: translate3d(0, -10px, 0); border: 2.5px solid #2ecc71; box-shadow: 0 5px 12px rgba(46, 204, 113, 0.75); }
-    .joker-ribbon { color: #f1c40f; font-weight: 900; font-size: 0.86rem; letter-spacing: 1px; transform: rotate(-26deg); text-shadow: 0 0 6px rgba(241,196,15,0.75); }
-    .card-suit-tl { font-size: 1.28rem; font-weight: 900; line-height: 1; align-self: flex-start; }
-    .card-rank-br { font-size: 1.32rem; font-weight: 900; line-height: 1; align-self: flex-end; font-variant-numeric: tabular-nums; }
-    .suit-black { color: #111827; }
-    .suit-red { color: #d62828; }
-    .bubble-slider {
-      width: 100%; height: 32px; min-height: 32px; display: flex; flex-direction: row; flex-wrap: nowrap;
-      gap: 6px; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
-      padding: 2px 4px; background: rgba(0, 0, 0, 0.28); border-radius: 10px; flex-shrink: 0; align-items: center;
-    }
-    .bubble-chip {
-      flex: 0 0 auto; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.12);
-      border: 1px solid rgba(255,255,255,0.35); color: #fff; font-size: 0.68rem; font-weight: 800;
-      cursor: pointer; white-space: nowrap;
-    }
-    .lobby-card {
-      width: 100%; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(93, 173, 226, 0.45);
-      border-radius: 10px; padding: 7px 8px; display: flex; flex-direction: column; gap: 5px;
-    }
-    .lobby-guide-banner {
-      width: 100%; background: rgba(27, 79, 114, 0.36); border: 1px solid rgba(93, 173, 226, 0.65);
-      border-radius: 8px; padding: 6px 8px; font-size: 0.65rem; font-weight: 800; color: #eaf6ff;
-      line-height: 1.38;
-    }
-    .lobby-row-inline { display: flex; gap: 5px; align-items: center; width: 100%; }
-    .lobby-action-btn { padding: 5px 7px; font-size: 0.66rem; white-space: nowrap; flex-shrink: 0; }
-    .lobby-room3-grid { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-    .lobby-room3-btn {
-      padding: 7px 3px; font-size: 0.64rem; font-weight: 900; border-radius: 8px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
-    }
-    .lobby-dual-panels { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-    .side-panel-box {
-      background: rgba(0, 0, 0, 0.38); border: 1px solid rgba(241, 196, 15, 0.4); border-radius: 8px;
-      padding: 6px 7px; display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow: hidden;
-      cursor: pointer; transition: border-color 0.15s, background 0.15s;
-    }
-    .side-panel-box:active { background: rgba(241, 196, 15, 0.12); border-color: #f1c40f; }
-    .side-panel-box.guest-side { border-color: rgba(93, 173, 226, 0.5); }
-    .side-panel-header {
-      width: 100%; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 6px; color: #fff; padding: 3px 6px; font-size: 0.64rem; font-weight: 900;
-      display: flex; justify-content: space-between; align-items: center; gap: 4px;
-    }
-    .side-panel-body { display: flex; flex-direction: column; gap: 2px; font-size: 0.62rem; line-height: 1.3; color: #eaf6ff; overflow: hidden; }
-    .side-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .baseball-count-wrap { background: rgba(4, 15, 20, 0.72); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; }
-    .baseball-line { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 0.66rem; font-weight: 800; flex-wrap: wrap; }
-    .lamp-group { display: inline-flex; align-items: center; gap: 4px; }
-    .lamp-dot { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.45); background: rgba(255,255,255,0.08); display: inline-block; }
-    .lamp-dot.win-on { background: #2ecc71; border-color: #d4efdf; box-shadow: 0 0 7px rgba(46, 204, 113, 0.85); }
-    .lamp-dot.loss-on { background: #e74c3c; border-color: #fadbd8; box-shadow: 0 0 7px rgba(231, 76, 60, 0.85); }
-    .dan-room-notice-box {
-      border-radius: 9px; padding: 7px 10px; font-size: 0.68rem; line-height: 1.42;
-      background: rgba(241, 196, 15, 0.1); border: 1px dashed rgba(241, 196, 15, 0.42); color: #f9e79f;
-    }
-    .dan-room-notice-box.unlocked {
-      background: linear-gradient(135deg, rgba(27, 79, 114, 0.72) 0%, rgba(241, 196, 15, 0.24) 100%);
-      border: 1.5px solid #5dade2; color: #fff8dc; box-shadow: 0 0 12px rgba(93, 173, 226, 0.35);
-    }
-    .master-road-box { border-radius: 9px; padding: 8px 10px; font-size: 0.7rem; line-height: 1.42; }
-    .master-road-box.locked { background: rgba(0, 0, 0, 0.45); border: 1px dashed rgba(255, 255, 255, 0.28); color: #95a5a6; }
-    .master-road-box.unlocked { background: linear-gradient(135deg, rgba(120, 40, 31, 0.75) 0%, rgba(183, 149, 11, 0.35) 100%); border: 1.5px solid #ffd700; color: #fff8dc; box-shadow: 0 0 14px rgba(241, 196, 15, 0.35); }
-    .modal-backdrop { position: absolute; inset: 0; z-index: 100; background: rgba(3, 10, 14, 0.88); display: none; align-items: center; justify-content: center; padding: 10px; }
+    .rank-badge { background: linear-gradient(180deg, #ff9f43, #d35400); color: #fff; font-weight: 900; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; }
+    .title-hero { text-align: center; margin: 12px 0; }
+    .title-logo { font-size: clamp(2rem, 6.2vw, 3.3rem); font-weight: 900; letter-spacing: 0.06em; color: var(--gold); text-shadow: 0 4px 0 #5a3800, 0 10px 26px rgba(0,0,0,0.7); }
+    .title-sub { font-size: 0.88rem; color: #a3e4d7; letter-spacing: 0.14em; margin-top: 4px; }
+    .title-menu-grid { width: min(520px, 96vw); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .title-menu-main { grid-column: 1 / -1; padding: 15px; font-size: 1.15rem; }
+    .title-menu-btn { padding: 12px 10px; font-size: 0.92rem; }
+    .credit-box { margin-top: 10px; font-size: 0.74rem; color: rgba(255,255,255,0.55); cursor: pointer; padding: 4px 10px; border-radius: 6px; }
+    .credit-box.unlocked { color: #58d68d; border: 1px dashed rgba(88,214,141,0.5); }
+
+    /* モード選択 */
+    .mode-wrap { width: min(680px, 96vw); margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .mode-card { background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 12px; padding: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .mode-card h3 { margin: 0 0 4px; color: var(--gold); font-size: 1.05rem; }
+    .mode-card p { margin: 0; font-size: 0.82rem; color: #d5e8e0; }
+
+    /* ロビー */
+    .lobby-wrap { width: min(820px, 98vw); margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+    .lobby-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .lobby-players-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .lobby-player-card { background: var(--panel-bg); border: 1.5px solid rgba(255,255,255,0.22); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+    .lobby-player-card.host { border-color: rgba(241,196,15,0.75); }
+    .lobby-player-card.guest { border-color: rgba(88,214,141,0.65); }
+    .lobby-card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .lobby-role-tag { font-size: 0.68rem; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: rgba(241,196,15,0.22); color: var(--gold); }
+    .lobby-player-name { font-size: 1rem; font-weight: 900; margin-top: 4px; }
+    .lobby-player-meta { font-size: 0.76rem; color: #cde6dc; margin-top: 2px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .lobby-panels-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .lobby-panel { background: var(--panel-bg); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .lobby-panel h3 { margin: 0; font-size: 0.95rem; color: var(--gold); }
+    .lobby-input { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid #5dade2; background: #041218; color: #fff; font-size: 0.88rem; }
+    .lobby-actions-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .lobby-action-btn { padding: 7px 10px; font-size: 0.78rem; }
+    .room-code-box { background: rgba(0,0,0,0.45); border: 1px dashed var(--gold); border-radius: 8px; padding: 8px; text-align: center; font-size: 0.82rem; }
+    .room-code-big { font-size: 1.35rem; font-weight: 900; color: var(--gold-bright); letter-spacing: 0.14em; }
+    .friend-sync-bar { background: rgba(10,38,50,0.92); border: 1px solid rgba(88,214,141,0.45); border-radius: 10px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.8rem; }
+    .rule-rooms-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .rule-room-card { background: rgba(0,0,0,0.38); border: 1px solid rgba(255,255,255,0.22); border-radius: 10px; padding: 9px; text-align: left; cursor: pointer; color: #fff; }
+    .rule-room-card strong { display: block; color: var(--gold); font-size: 0.88rem; }
+    .rule-room-card span { font-size: 0.7rem; color: #c8e2d8; }
+
+    /* 対局画面 */
+    #screen-game { padding: 6px 8px 8px; gap: 6px; justify-content: space-between; background: radial-gradient(circle at 50% 42%, var(--felt-main) 0%, var(--felt-dark) 82%); }
+    .game-top-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; background: rgba(0,0,0,0.42); border-radius: 10px; padding: 5px 10px; }
+    .opp-area { background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 6px 8px; }
+    .opp-hand-row { display: flex; justify-content: center; gap: 5px; min-height: 36px; align-items: center; }
+    .card-back-mini { width: 26px; height: 36px; border-radius: 4px; border: 1px solid #f1c40f; background: repeating-linear-gradient(45deg, #7b1fa2, #7b1fa2 4px, #4a148c 4px, #4a148c 8px); }
+    .river-strip { display: flex; gap: 4px; overflow-x: auto; padding: 4px 2px; min-height: 38px; align-items: center; }
+    .mini-card { min-width: 28px; height: 36px; border-radius: 4px; background: #fff; color: #111; font-size: 0.72rem; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; border: 1px solid #bbb; flex-shrink: 0; }
+    .mini-card.red { color: #c0392b; }
+    .mini-card.jk { background: linear-gradient(135deg, #2c003e, #8e44ad); color: #fff3a1; border-color: #f1c40f; }
+    .mini-card.reach-tile { box-shadow: 0 0 0 2px #ff4757; transform: rotate(90deg); margin: 0 6px; }
+
+    .center-board { display: grid; grid-template-columns: 92px 1fr 92px; gap: 6px; align-items: center; background: rgba(0,0,0,0.45); border: 1.5px solid rgba(241,196,15,0.5); border-radius: 12px; padding: 6px 8px; }
+    .seat-box { background: rgba(255,255,255,0.07); border-radius: 8px; padding: 5px; text-align: center; border: 1px solid transparent; }
+    .seat-box.seat-active { border-color: var(--gold); box-shadow: 0 0 10px rgba(241,196,15,0.45); }
+    .seat-score { font-size: 1.05rem; font-weight: 900; color: var(--gold-bright); }
+    .board-center-info { text-align: center; display: flex; flex-direction: column; gap: 3px; align-items: center; }
+    .board-cycle-text { font-size: 0.85rem; font-weight: 900; color: var(--gold); }
+    .board-dora-row { display: flex; align-items: center; gap: 4px; font-size: 0.72rem; }
+    .board-timer-box { font-size: 0.82rem; font-weight: 900; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.14); }
+    .board-timer-box.warn { background: #c0392b; color: #fff; animation: pulseWarn 0.6s infinite alternate; }
+    @keyframes pulseWarn { from { transform: scale(1); } to { transform: scale(1.08); } }
+
+    .system-notice-bar { text-align: center; font-size: 0.78rem; font-weight: 800; padding: 4px 8px; border-radius: 8px; background: rgba(0,0,0,0.48); color: #d5f5e3; }
+    .system-notice-bar.ron-alert { background: rgba(192,57,43,0.88); color: #fff; }
+    .bubble-row { display: flex; justify-content: space-between; gap: 8px; font-size: 0.74rem; }
+    .bubble-pill { background: rgba(255,255,255,0.92); color: #111; font-weight: 800; padding: 3px 9px; border-radius: 999px; max-width: 48%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .my-hand-area { background: rgba(0,0,0,0.38); border: 1px solid rgba(241,196,15,0.38); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 7px; }
+    .hand-slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .hand-card { height: 78px; border-radius: 8px; background: #fff; border: 2px solid #dcdcdc; position: relative; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.14s ease, box-shadow 0.14s ease; }
+    .hand-card.empty-slot { background: rgba(255,255,255,0.08); border: 1.5px dashed rgba(255,255,255,0.28); cursor: default; }
+    .hand-card.selected { transform: translateY(-10px); border-color: var(--gold); box-shadow: 0 8px 18px rgba(241,196,15,0.65); }
+    .hand-card.locked-card { filter: brightness(0.62); }
+    .hand-card.tsumogiri-slot { border-color: #ff6b81; }
+    .card-suit-tl { position: absolute; top: 4px; left: 6px; font-size: 1.05rem; font-weight: 900; line-height: 1; }
+    .card-rank-br { position: absolute; bottom: 4px; right: 6px; font-size: 1.15rem; font-weight: 900; line-height: 1; }
+    .suit-red { color: #c0392b; }
+    .suit-black { color: #141c24; }
+    .hand-card.joker-card { background: linear-gradient(145deg, #2b0938, #6c278f 55%, #1d0629); border-color: var(--gold); }
+    .joker-ribbon { background: linear-gradient(90deg, #ffe066, #f39c12); color: #1a1000; font-size: 0.68rem; font-weight: 900; padding: 2px 6px; border-radius: 4px; transform: rotate(-14deg); }
+
+    .action-bar { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+    .act-btn { padding: 9px 14px; border-radius: 9px; font-weight: 900; font-size: 0.86rem; border: none; cursor: pointer; }
+    .act-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+    .act-draw { background: #3498db; color: #fff; }
+    .act-draw.draw-pulse { animation: drawPulse 0.9s infinite alternate; box-shadow: 0 0 14px rgba(52,152,219,0.9); }
+    @keyframes drawPulse { from { transform: scale(1); } to { transform: scale(1.05); } }
+    .act-reach { background: #e67e22; color: #fff; }
+    .act-reach.reach-pending { background: #ff4757; box-shadow: 0 0 12px #ff4757; }
+    .act-agari { background: #2ecc71; color: #062412; }
+    .act-agari.ready, .act-agari.ron-ready { background: linear-gradient(180deg, #fff3a1, #f1c40f); color: #221200; animation: drawPulse 0.6s infinite alternate; }
+    .act-pass { background: #7f8c8d; color: #fff; }
+
+    .bubble-slider { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .bubble-chip { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.28); border-radius: 999px; padding: 4px 10px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+
+    /* 役一覧・遊び方 */
+    .sub-wrap { width: min(780px, 98vw); margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+    .yaku-cat-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .yaku-cat-tab { padding: 8px 4px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,0,0.35); color: #fff; font-weight: 800; font-size: 0.78rem; cursor: pointer; }
+    .yaku-cat-tab.active { background: var(--gold); color: #1b1200; border-color: #fff3a1; }
+    .yaku-item-slider { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0; }
+    .yaku-pill-btn { padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.28); background: rgba(0,0,0,0.35); color: #fff; font-size: 0.76rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+    .yaku-pill-btn.active { background: #1abc9c; color: #042019; border-color: #a3e4d7; }
+    .yaku-detail-card { background: var(--panel-bg); border: 1.5px solid var(--panel-border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .yaku-sample-row { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+    .sample-card { width: 54px; height: 76px; border-radius: 7px; background: #fff; border: 2px solid #ccc; position: relative; display: flex; align-items: center; justify-content: center; }
+    .sample-card.winning-tile { border-color: #ff4757; box-shadow: 0 0 12px rgba(255,71,87,0.85); transform: translateY(-4px); }
+    .sample-card.joker-sample { background: linear-gradient(145deg, #2b0938, #6c278f); border-color: var(--gold); }
+    .yaku-sample-caption { font-size: 0.82rem; color: #d5e8e0; text-align: center; }
+    .yaku-state-badge-box { background: rgba(255,255,255,0.08); border: 1px dashed var(--gold); border-radius: 10px; padding: 12px; text-align: center; font-weight: 800; color: var(--gold-bright); }
+    .manual-section { background: var(--panel-bg); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 12px 14px; }
+    .manual-section h3 { margin: 0 0 6px; color: var(--gold); font-size: 0.96rem; }
+    .manual-section p, .manual-section li { font-size: 0.82rem; color: #dceee7; line-height: 1.55; }
+
+    /* モーダル */
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 200; align-items: center; justify-content: center; padding: 12px; }
     .modal-backdrop.open { display: flex; }
-    .modal-panel {
-      width: 100%; max-width: 396px; max-height: 92dvh;
-      background: linear-gradient(180deg, #10323e 0%, #081c24 100%); border: 2px solid #f1c40f;
-      border-radius: 14px; padding: 11px; display: flex; flex-direction: column; gap: 7px;
-      overflow-y: auto; overflow-x: hidden; box-shadow: 0 0 28px rgba(0,0,0,0.9);
+    .modal-card { width: min(560px, 96vw); max-height: 90vh; overflow-y: auto; background: #071d26; border: 2px solid var(--gold); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h3 { margin: 0; color: var(--gold); font-size: 1.05rem; }
+
+    /* ステータス＆段位認定昇格/降格カウンター（スクショ準拠） */
+    .status-tabs { display: flex; gap: 6px; }
+    .status-tab { flex: 1; padding: 7px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,0,0.35); color: #fff; font-weight: 800; cursor: pointer; }
+    .status-tab.active { background: var(--gold); color: #1a1200; }
+    .status-hero-box { background: rgba(255,255,255,0.06); border: 1px solid rgba(93,173,226,0.45); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .status-hero-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .dan-promo-gauge-box {
+      background: rgba(3, 14, 20, 0.78);
+      border: 1px solid rgba(241, 196, 15, 0.35);
+      border-radius: 9px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
-    #res-modal-panel.modal-panel { overflow: hidden; gap: 5px; padding: 9px 10px; }
-    .modal-title { font-size: 0.94rem; font-weight: 900; color: #f1c40f; text-align: center; border-bottom: 1px solid rgba(241,196,15,0.35); padding-bottom: 4px; }
-    .res-timer-bar { display: none; justify-content: space-between; align-items: center; background: rgba(20, 90, 50, 0.45); border: 1.5px solid #58d68d; border-radius: 7px; padding: 3px 8px; font-size: 0.66rem; font-weight: 900; color: #d4efdf; gap: 6px; }
+    .dan-gauge-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem; font-weight: 800; color: #f9e79f; }
+    .dan-gauge-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .dan-track { height: 9px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
+    .dan-fill-win { height: 100%; background: linear-gradient(90deg, #2ecc71, #a3e4d7); transition: width 0.25s ease; }
+    .dan-fill-lose { height: 100%; background: linear-gradient(90deg, #e74c3c, #f5b7b1); transition: width 0.25s ease; }
+    .dan-dots-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.7rem; color: #cde6dc; }
+    .dan-dots { display: flex; gap: 4px; align-items: center; }
+    .dan-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.1); }
+    .dan-dot.win { background: #2ecc71; border-color: #abebc6; }
+    .dan-dot.lose { background: #e74c3c; border-color: #f5b7b1; }
+
+    .status-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .status-stat-card { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 10px; text-align: center; }
+    .status-stat-val { font-size: 1.25rem; font-weight: 900; color: var(--gold-bright); }
+    .trophy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .trophy-item { background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 8px 6px; text-align: center; font-size: 0.7rem; opacity: 0.45; }
+    .trophy-item.earned { opacity: 1; border-color: var(--gold); background: rgba(241,196,15,0.14); }
+
+    /* リザルト */
+    .res-timer-bar { display: none; justify-content: space-between; align-items: center; background: rgba(241,196,15,0.16); border: 1px solid var(--gold); border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; font-weight: 800; }
     .res-timer-bar.active { display: flex; }
-    .res-timer-bar.warn { background: rgba(192, 57, 43, 0.45); border-color: #ff7675; color: #fadbd8; }
-    .res-timer-bar.paused { background: rgba(125, 102, 8, 0.45); border-color: #f1c40f; color: #fff3b0; }
-    .res-who-banner { background: rgba(16, 52, 62, 0.85); border: 1.5px solid #5dade2; border-radius: 7px; padding: 4px 8px; font-size: 0.75rem; font-weight: 900; color: #ffffff; text-align: center; }
-    .res-coldgame-banner { display: none; background: linear-gradient(90deg, rgba(13, 71, 161, 0.85) 0%, rgba(0, 188, 212, 0.45) 50%, rgba(13, 71, 161, 0.85) 100%); border: 1.5px solid #80deea; border-radius: 8px; padding: 4px 8px; font-size: 0.8rem; font-weight: 900; color: #e0f7fa; text-shadow: 0 0 10px rgba(0, 229, 255, 0.85), 0 1px 4px #000; text-align: center; }
-    .res-crown-banner { background: linear-gradient(90deg, rgba(125, 17, 40, 0.65) 0%, rgba(212, 155, 26, 0.35) 50%, rgba(125, 17, 40, 0.65) 100%); border: 1.5px solid #ffd700; border-radius: 8px; padding: 5px 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .res-crown-name { font-size: 0.82rem; font-weight: 900; color: #fff8b8; text-shadow: 0 1px 4px #000; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .res-crown-base { font-size: 0.84rem; font-weight: 900; color: #ffd700; white-space: nowrap; }
-    .res-breakdown-box { background: rgba(0, 0, 0, 0.42); border: 1px solid rgba(241, 196, 15, 0.38); border-radius: 8px; padding: 5px 7px; display: flex; flex-direction: column; gap: 3px; text-align: left; font-size: 0.66rem; line-height: 1.3; }
-    .res-breakdown-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 8px; }
-    .res-breakdown-row { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; overflow: hidden; }
-    .res-breakdown-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .res-total-highlight { font-size: 0.92rem; font-weight: 900; color: #ffd700; border-top: 1px solid rgba(255, 255, 255, 0.16); padding-top: 3px; margin-top: 1px; display: flex; justify-content: space-between; align-items: center; }
-    .res-dora-cards-box { display: flex; justify-content: space-around; align-items: center; gap: 8px; background: rgba(0, 0, 0, 0.36); border: 1px solid rgba(241, 196, 15, 0.3); border-radius: 8px; padding: 4px 6px; flex-wrap: nowrap; }
-    .res-dora-group { display: flex; align-items: center; gap: 3px; font-size: 0.66rem; font-weight: 800; color: #f9e79f; white-space: nowrap; }
-    .res-dora-group .mini-card { flex: 0 0 24px; width: 24px; min-width: 24px; height: 30px; font-size: 0.72rem; }
-    .res-score-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; background: rgba(0, 0, 0, 0.42); border: 1px solid rgba(93, 173, 226, 0.45); border-radius: 8px; padding: 5px 8px; font-size: 0.72rem; font-weight: 800; }
-    .res-compare-row { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
-    .status-tabs { display: flex; gap: 6px; overflow-x: auto; }
-    .status-tab { flex: 0 0 auto; padding: 5px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: #d0ece7; cursor: pointer; white-space: nowrap; }
-    .status-tab.active { background: #f1c40f; color: #2b1800; border-color: #fff; }
-    .status-hero-card { background: rgba(0,0,0,0.4); border: 1.5px solid #5dade2; border-radius: 10px; padding: 9px 11px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .rank-badge { background: linear-gradient(135deg, #f39c12, #d35400); border: 1.5px solid #fff3b0; border-radius: 8px; padding: 5px 10px; font-size: 0.96rem; font-weight: 900; color: #fff; text-shadow: 0 1px 4px #000; white-space: nowrap; }
-    .stat-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-    .stat-box { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 7px; text-align: center; }
-    .stat-box-label { font-size: 0.64rem; color: #aed6f1; font-weight: 700; }
-    .stat-box-val { font-size: 1.04rem; color: #fff; font-weight: 900; margin-top: 2px; }
-    .trophy-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-    .trophy-item { background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; padding: 6px 4px; text-align: center; font-size: 0.64rem; opacity: 0.4; }
-    .trophy-item.earned { opacity: 1; border-color: #f1c40f; background: rgba(241,196,15,0.14); }
-    .checker-box { background: rgba(0, 0, 0, 0.36); border: 1px solid rgba(241, 196, 15, 0.45); border-radius: 9px; padding: 7px; display: flex; flex-direction: column; gap: 6px; }
-    .checker-4slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-    .checker-slot-card { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(93, 173, 226, 0.45); border-radius: 6px; padding: 4px; display: flex; flex-direction: column; gap: 3px; }
-    .checker-select { width: 100%; background: #0b222c; color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 4px; font-size: 0.64rem; font-weight: 800; padding: 2px 3px; }
-    .checker-cond-row { display: flex; flex-wrap: wrap; gap: 5px 8px; font-size: 0.65rem; color: #eaf6ff; font-weight: 700; }
-    .checker-cond-row label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
-    .checker-result-area { max-height: 175px; overflow-y: auto; background: rgba(4, 12, 16, 0.72); border: 1px solid rgba(130, 224, 170, 0.35); border-radius: 6px; padding: 6px; font-size: 0.66rem; line-height: 1.45; color: #eaf6ff; }
-    .checker-wait-pill { display: inline-flex; align-items: center; gap: 3px; background: rgba(241, 196, 15, 0.16); border: 1px solid rgba(241, 196, 15, 0.55); border-radius: 5px; padding: 2px 5px; margin: 2px 2px 0 0; font-size: 0.64rem; font-weight: 800; }
-    .debug-sec-box { background: rgba(0, 0, 0, 0.34); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 9px; padding: 7px; display: flex; flex-direction: column; gap: 5px; }
-    .bubble-modal-section-title { font-size: 0.72rem; font-weight: 900; color: #f1c40f; }
-    .friend-picker-select { width: 100%; padding: 6px 8px; border-radius: 6px; background: #0b222c; color: #fff; border: 1px solid #5dade2; font-size: 0.72rem; font-weight: 800; }
-    .invite-fallback-box { background: rgba(0, 0, 0, 0.5); border: 1px solid #5dade2; border-radius: 8px; padding: 7px 8px; display: flex; flex-direction: column; gap: 4px; font-size: 0.66rem; }
-    .invite-fallback-input { width: 100%; padding: 5px 6px; border-radius: 5px; background: #071921; color: #82e0aa; border: 1px solid rgba(255,255,255,0.25); font-size: 0.66rem; user-select: all; }
+    .res-timer-bar.warn { background: rgba(192,57,43,0.45); border-color: #ff6b81; }
+    .res-who-banner { background: linear-gradient(90deg, #d35400, #f1c40f); color: #190e00; font-weight: 900; text-align: center; padding: 6px 10px; border-radius: 8px; }
+    .res-coldgame-banner { background: linear-gradient(90deg, #8e44ad, #ff4757); color: #fff; font-weight: 900; text-align: center; padding: 7px 10px; border-radius: 8px; }
+    .res-renchan-logo { background: rgba(230,126,34,0.28); border: 1px solid #f39c12; color: #ffe066; font-weight: 900; text-align: center; padding: 5px 8px; border-radius: 8px; font-size: 0.82rem; }
+    .res-crown-banner { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.08); border-radius: 8px; padding: 8px 10px; font-weight: 900; }
+    .res-hand-cards { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+    .res-dora-reveal { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; font-size: 0.78rem; }
+    .res-dora-group { display: flex; align-items: center; gap: 4px; }
+    .res-breakdown-grid { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; }
+    .res-breakdown-row { display: flex; justify-content: space-between; padding: 3px 6px; background: rgba(255,255,255,0.05); border-radius: 5px; }
+    .res-total-highlight { display: flex; justify-content: space-between; font-size: 1.05rem; font-weight: 900; color: var(--gold-bright); padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.2); }
+    .res-score-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .res-compare-row { background: rgba(0,0,0,0.35); border-radius: 8px; padding: 8px 10px; display: flex; justify-content: space-between; font-size: 0.85rem; }
+
+    /* バナー＆場所決めルーレット */
+    .room-entry-banner, .cycle-slidein-banner {
+      display: none; position: fixed; left: 50%; top: 18%; transform: translate(-50%, -50%);
+      z-index: 260; width: min(520px, 92vw); background: linear-gradient(135deg, rgba(10,28,38,0.96), rgba(28,84,58,0.96));
+      border: 2.5px solid var(--gold); border-radius: 14px; padding: 14px 18px; text-align: center; box-shadow: 0 14px 36px rgba(0,0,0,0.75);
+    }
+    .room-entry-banner.show, .cycle-slidein-banner.show { display: block; animation: slideBanner 0.35s ease-out; }
+    @keyframes slideBanner { from { transform: translate(-50%, -95%); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
+    .entry-badge { font-size: 0.72rem; font-weight: 900; color: #191000; background: var(--gold); display: inline-block; padding: 2px 10px; border-radius: 999px; }
+    .entry-title { font-size: 1.45rem; font-weight: 900; color: #fff; margin-top: 6px; }
+    .entry-rule { font-size: 0.8rem; color: #d5f5e3; margin-top: 4px; }
+
+    .roulette-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(4, 15, 22, 0.86);
+      z-index: 280; align-items: center; justify-content: center; padding: 14px;
+    }
+    .roulette-overlay.show { display: flex; }
+    .roulette-card {
+      width: min(400px, 92vw); background: linear-gradient(160deg, #0b2c3a, #073824);
+      border: 2.5px solid var(--gold); border-radius: 18px; padding: 20px; text-align: center;
+      box-shadow: 0 18px 48px rgba(0,0,0,0.8);
+    }
+    .roulette-wheel {
+      width: 150px; height: 150px; margin: 14px auto; border-radius: 50%;
+      border: 6px solid var(--gold);
+      background: conic-gradient(#145a32 0deg 180deg, #78281f 180deg 360deg);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 24px rgba(241,196,15,0.45);
+      transition: transform 1.45s cubic-bezier(0.18, 0.88, 0.24, 1);
+    }
+    .roulette-core {
+      width: 96px; height: 96px; border-radius: 50%; background: #071921; border: 2px solid #fff3a1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 900;
+    }
+
+    /* ゲストイン */
+    .guestin-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 320; align-items: center; justify-content: center; padding: 14px; }
+    .guestin-overlay.show { display: flex; }
+    .guestin-card { width: min(420px, 92vw); background: #0a2430; border: 2px solid #58d68d; border-radius: 14px; padding: 18px; text-align: center; }
+
+    /* カットイン演出 */
+    .cutin-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.74); z-index: 350; align-items: center; justify-content: center; padding: 12px; }
+    .cutin-overlay.show { display: flex; }
+    .cutin-winner-badge { background: var(--gold); color: #191000; font-weight: 900; padding: 3px 14px; border-radius: 999px; margin-bottom: 10px; font-size: 0.9rem; }
+    .agari-call-banner { padding: 18px 34px; border-radius: 14px; text-align: center; border: 3px solid #fff3a1; }
+    .agari-call-banner.tsumo { background: linear-gradient(135deg, #16a085, #f1c40f); color: #111; }
+    .agari-call-banner.ron { background: linear-gradient(135deg, #c0392b, #ff9f43); color: #fff; }
+    .agari-call-main { font-size: 2.6rem; font-weight: 900; }
+    .state-reach-banner, .state-ippatsu-banner, .state-haitei-banner, .state-ryukyoku-banner {
+      padding: 16px 28px; border-radius: 12px; font-size: 2rem; font-weight: 900; color: #fff;
+      background: linear-gradient(90deg, #b71c1c, #ff6d00); border: 2px solid #ffe066; text-align: center;
+    }
+    .gorgeous-yakuman-banner, .jk-generic-banner, .pop-mid-banner, .basic-plain-box, .special-stage, .rsf-katakana-stage, .kuji-stage, .five-card-stage, .shichi-sangen-stage, .dragon-emblem-stage, .bj-diagonal-stage, .rq-pop-stage {
+      padding: 20px 26px; border-radius: 16px; text-align: center; border: 2px solid var(--gold);
+      background: radial-gradient(circle, rgba(45,12,68,0.96), rgba(10,16,32,0.98)); color: #fff; position: relative; overflow: hidden;
+    }
+    .gorgeous-yaku-name, .pop-rainbow-text, .dragon-title-nowrap, .rsf-kata-line2 { font-size: 1.75rem; font-weight: 900; color: var(--gold-bright); }
+    .gorgeous-sub, .pop-cat-tag, .dragon-roar-badge { font-size: 0.85rem; color: #a3e4d7; font-weight: 800; }
+
+    /* シン・AKB48（『降臨』削除＋中央Bを中心に半透明♥） */
+    .akb-shin-wrap { padding: 20px 26px; border-radius: 16px; border: 2px solid #ff79c6; background: radial-gradient(circle, #3b0d38, #120616); position: relative; text-align: center; }
+    .shin-top-cutin { font-size: 1.25rem; font-weight: 900; color: #ffb86c; letter-spacing: 0.25em; opacity: 0; transform: translateY(-10px); transition: all 0.25s ease; }
+    .shin-top-cutin.show { opacity: 1; transform: translateY(0); }
+    .akb-letters { position: relative; display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 8px; }
+    .akb-char { font-size: 2.3rem; font-weight: 900; color: #fff; opacity: 0; transform: scale(0.4); transition: all 0.22s ease; }
+    .akb-char.pop { opacity: 1; transform: scale(1); }
+    .akb-heart-zoom {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(0.3);
+      font-size: 5.2rem; color: rgba(255, 56, 128, 0.34); pointer-events: none; opacity: 0;
+      transition: all 0.38s cubic-bezier(0.2, 1.3, 0.3, 1);
+    }
+    .akb-heart-zoom.active { opacity: 1; transform: translate(-50%, -50%) scale(1.22); }
+
+    /* 酷使苦情（役満級重厚演出） */
+    .kuji-stage { border-color: #ff4757; box-shadow: 0 0 34px rgba(255,71,87,0.75); }
+    .kuji-word-row { display: flex; gap: 10px; justify-content: center; }
+    .kuji-char { font-size: 2.5rem; font-weight: 900; opacity: 0; transform: scale(2.2); transition: all 0.22s ease; text-shadow: 0 0 14px rgba(255,215,0,0.85); }
+    .kuji-char.arrived { opacity: 1; transform: scale(1); }
+    .c-spade { color: #f1c40f; } .c-heart { color: #ff6b81; } .c-diamond { color: #74b9ff; } .c-club { color: #55efc4; }
+
+    /* 5カード / 七三元 / BJ / RQ */
+    .five-card-board { position: relative; padding: 14px 20px; transition: transform 0.2s ease; }
+    .five-card-board.is-tilted { transform: rotate(-4deg); }
+    .five-typing-row { display: flex; gap: 6px; justify-content: center; font-size: 1.8rem; font-weight: 900; }
+    .five-type-char { opacity: 0.25; } .five-type-char.typed { opacity: 1; color: #ffe066; }
+    .five-num-overlay { font-size: 3rem; font-weight: 900; color: #ff4757; opacity: 0; transform: scale(2.4); transition: all 0.2s ease; }
+    .five-num-overlay.slam { opacity: 1; transform: scale(1); }
+    .five-card-stage.recoil { transform: scale(1.06); }
+    .nanasan-reels { display: flex; gap: 10px; justify-content: center; }
+    .nanasan-reel { width: 64px; height: 74px; border-radius: 10px; background: #fff; color: #111; font-size: 2.3rem; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 3px solid var(--gold); }
+    .nanasan-reel.spinning { animation: reelSpin 0.14s infinite linear; color: #c0392b; }
+    .nanasan-reel.done { background: #fff3a1; color: #c0392b; }
+    @keyframes reelSpin { from { transform: translateY(-4px); } to { transform: translateY(4px); } }
+    .bj-sharp-font, .rq-pop-font { font-size: 1.7rem; font-weight: 900; letter-spacing: 0.12em; }
+    .bj-j-pierce.pierced { color: #ff4757; transform: scale(1.18); }
+    .rq-sparkle-star { position: absolute; color: #ffe066; font-size: 1.2rem; }
+    .rq-sparkle-star.s1 { left: -18px; top: -8px; } .rq-sparkle-star.s2 { right: -18px; top: -8px; }
+    .rq-sparkle-star.s3 { left: -18px; bottom: -8px; } .rq-sparkle-star.s4 { right: -18px; bottom: -8px; }
+
+    /* デバッグ */
+    .checker-4slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .checker-slot-card { background: rgba(255,255,255,0.08); border-radius: 8px; padding: 6px; }
+    .checker-select { width: 100%; background: #041218; color: #fff; border: 1px solid #5dade2; border-radius: 6px; padding: 4px; font-size: 0.78rem; }
+    .checker-wait-pill { display: inline-block; background: rgba(46,204,113,0.22); border: 1px solid #2ecc71; border-radius: 999px; padding: 2px 8px; margin: 2px; font-size: 0.72rem; }
+    .debug-btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
   </style>
 </head>
 <body>
-  <div id="game-wrapper">
-    <div id="room-entry-banner">
-      <div id="entry-badge" class="entry-badge">ROOM ENTRY</div>
-      <div id="entry-title" class="entry-title">勝負師の部屋</div>
-      <div id="entry-rule" class="entry-rule">全役解禁・自由戦略バトル</div>
+  <!-- 初回名前入力 -->
+  <section id="screen-name-entry" class="screen">
+    <div class="entry-card">
+      <div class="entry-title">ジャンポーカー ジャンP2</div>
+      <div class="entry-sub">最初にあなたのニックネームを入力してください（後から変更可能）。</div>
+      <input id="first-entry-nickname" class="entry-input" type="text" maxlength="10" placeholder="例: Kさん" />
+      <button class="btn-gold" style="width:100%;padding:12px;font-size:1rem;" onclick="completeFirstNameEntry()">この名前で始める</button>
     </div>
-    <div id="roulette-overlay">
-      <div style="font-size: 1rem; font-weight: 900; color: #f1c40f;">場所決めルーレット</div>
-      <div id="roulette-box" class="roulette-box suit-spade">
-        <div id="roulette-suit" class="roulette-suit-glyph spade-color">♠</div>
-        <div id="roulette-role" class="roulette-role-label spade-color">抽選中...</div>
-      </div>
-      <div id="roulette-note" style="font-size: 0.72rem; color: #d6eaf8; text-align: center; line-height: 1.45;">最初の親権は♠場（5枚）から開始します<br>♥場決定時は子の4枚スタート・中央ボード右側は♥表示</div>
-    </div>
-    <div id="cycle-slidein-banner">
-      <div id="cycle-slide-main" class="cycle-slide-main">第1サイクル 先親♠場</div>
-      <div id="cycle-slide-sub" class="cycle-slide-sub">表ドラ1枚・裏ドラ1枚 ／ 先親♠からスタート！</div>
-    </div>
-    <div id="cutin-overlay"><div id="cutin-content-host"></div></div>
+  </section>
 
-    <div id="guestin-overlay">
-      <div class="guestin-mega-banner">
-        <div class="guestin-kicker">⚡ CHALLENGER GUEST IN ⚡</div>
-        <div id="guestin-headline" class="guestin-headline">◯◯ ゲストイン！</div>
-        <div id="guestin-sub" class="guestin-sub">通信ロビーへ移動して同期・準備を行いますか？</div>
-        <div class="guestin-choice-row">
-          <button class="guestin-btn-yes" onclick="respondGuestInBanner(true)">YES（通信ロビーへ）</button>
-          <button class="guestin-btn-no" onclick="respondGuestInBanner(false)">NO（今の対局を続ける）</button>
+  <!-- タイトル -->
+  <section id="screen-title" class="screen">
+    <div class="title-top-bar">
+      <div class="player-chip">
+        <span>👤 <strong id="title-nickname-val">プレイヤー</strong></span>
+        <span class="rank-badge" id="title-rank-val">五級</span>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn-sub lobby-action-btn" onclick="openProfileModal()">プロフィール</button>
+        <button class="btn-sub lobby-action-btn" onclick="openStatusModal('self')">戦績・段位</button>
+      </div>
+    </div>
+    <div class="title-hero">
+      <div class="title-logo">ジャンポーカー</div>
+      <div class="title-sub">JANPOKER JP2 • V22.1</div>
+    </div>
+    <div class="title-menu-grid">
+      <button class="btn-gold title-menu-main" onclick="openCpuModeSelect()">CPU対戦を始める</button>
+      <button class="btn-gold title-menu-btn" onclick="enterLobbyFlow()">通信・ルール部屋</button>
+      <button class="btn-sub title-menu-btn" onclick="openYakuScreen('screen-title')">役一覧・サンプル</button>
+      <button class="btn-sub title-menu-btn" onclick="openManualScreen('screen-title')">遊び方・ルール</button>
+      <button class="btn-sub title-menu-btn" onclick="openProfileModal()">友達・ニックネーム</button>
+    </div>
+    <div id="credit-box" class="credit-box" onclick="handleCreditTap()">© JANPOKER JP2 V22.1（2タップで検証メニュー）</div>
+  </section>
+
+  <!-- CPUモード選択 -->
+  <section id="screen-mode" class="screen">
+    <div class="mode-wrap">
+      <div class="lobby-header">
+        <h2 style="margin:0;color:var(--gold);">CPU対戦モード選択</h2>
+        <button class="btn-sub lobby-action-btn" onclick="showScreen('screen-title')">戻る</button>
+      </div>
+      <div class="mode-card">
+        <div><h3>穏便CPU</h3><p>初心者向け・基本役中心でじっくり練習</p></div>
+        <button class="btn-gold lobby-action-btn" onclick="startMatchSequence('beginner','穏便CPU','初心者向け対局')">開始</button>
+      </div>
+      <div class="mode-card">
+        <div><h3>バランスCPU</h3><p>標準AI・リーチやドラを活かした本格勝負</p></div>
+        <button class="btn-gold lobby-action-btn" onclick="startMatchSequence('main','バランスCPU','標準対局')">開始</button>
+      </div>
+      <div class="mode-card">
+        <div><h3>鬼レン師匠</h3><p>5連チャンコールド制限なし・高火力AI</p></div>
+        <button class="btn-gold lobby-action-btn" onclick="startMatchSequence('master','鬼レン師匠','高火力AI対局')">開始</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 通信ロビー・ルール部屋 -->
+  <section id="screen-lobby" class="screen">
+    <div class="lobby-wrap">
+      <div class="lobby-header">
+        <h2 style="margin:0;color:var(--gold);">通信ロビー＆ルール部屋</h2>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-sub lobby-action-btn" onclick="reconnectPeerSession()">再接続</button>
+          <button class="btn-sub lobby-action-btn" onclick="showScreen('screen-title')">タイトルへ</button>
         </div>
       </div>
-    </div>
-
-    <div id="screen-name-entry" class="screen centered-screen">
-      <div style="font-size: 0.88rem; color: #5dade2; font-weight: 900; letter-spacing: 1.5px;">FIRST ENTRY</div>
-      <div style="font-size: 1.65rem; font-weight: 900; color: #f1c40f; text-align: center;">ネームエントリー</div>
-      <div class="screen-sub-note">初回起動時の初期設定です。ニックネームを登録すると<br>固定プレイヤーIDが自動発行され、通信対戦へ進めます。</div>
-      <div class="lobby-card" style="max-width: 330px; padding: 14px; gap: 10px;">
-        <div style="font-size: 0.76rem; font-weight: 900; color: #d6eaf8;">プレイヤー名を入力（最大10文字）</div>
-        <input id="first-entry-nickname" type="text" maxlength="10" placeholder="例：ジャンP太郎" style="width: 100%; padding: 9px 10px; border-radius: 8px; background: #071921; color: #fff; border: 1.5px solid #5dade2; font-size: 0.88rem; font-weight: 800;">
-        <button class="btn-gold" style="width: 100%; height: 40px; font-size: 0.88rem;" onclick="completeFirstNameEntry()">登録してID発行・次へ進む</button>
-      </div>
-    </div>
-
-    <div id="screen-title" class="screen centered-screen active">
-      <div style="font-size: 0.94rem; color: #f1c40f; font-weight: 900; letter-spacing: 2px;">２人打ち</div>
-      <div style="font-size: 2rem; font-weight: 900; color: #fff; letter-spacing: 2px; text-shadow: 0 3px 10px rgba(0,0,0,0.6);">ジャンポーカー</div>
-      <div style="font-size: 0.95rem; color: #f1c40f; font-weight: 900; letter-spacing: 2px;">〜 ジャンP２ 〜 (v22-fixed)</div>
-      <div style="font-size: 0.74rem; color: #2ecc71; font-weight: 800;">『麻雀✕ポーカーの融合したオリジナル５枚役！』</div>
-      <div style="font-size: 0.72rem; color: #ffeaa7; font-weight: 800; background: rgba(41, 128, 185, 0.25); border: 1px solid rgba(93, 173, 226, 0.55); border-radius: 999px; padding: 3px 14px;">
-        👤 <span id="title-nickname-val">プレイヤー</span>（<span id="title-rank-val">五級</span>）
-      </div>
-      <div id="credit-box" class="credit-box" onclick="handleCreditTap()" title="ダブルタップで隠しデバッグモード">制作／ボドゲ厨房：美理慈庵<br>企画：料理長K</div>
-      <button id="btn-start-cpu-mode" class="btn-gold" style="width: 100%; max-width: 310px; height: 42px; font-size: 0.92rem;" onclick="openCpuModeSelect()">🎮 CPU対戦スタート</button>
-      <button class="btn-gold" style="width: 100%; max-width: 310px; height: 42px; font-size: 0.92rem; background: linear-gradient(180deg, #3498db 0%, #1f6391 100%); border-color: #5dade2; color: #fff;" onclick="enterLobbyFlow()">🌐 通信・ルール部屋へ参戦</button>
-      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; width: 100%; max-width: 310px;">
-        <button class="btn-gold" style="height: 34px; font-size: 0.78rem;" onclick="openYakuScreen('screen-title')">📜 役一覧確認</button>
-        <button class="btn-gold" style="height: 34px; font-size: 0.78rem; background: linear-gradient(180deg, #1abc9c 0%, #117864 100%); border-color: #76d7c4; color: #fff;" onclick="openManualScreen('screen-title')">📖 jp2マニュアル</button>
-        <button class="btn-gold" style="height: 34px; font-size: 0.78rem; background: linear-gradient(180deg, #2ecc71 0%, #1e8449 100%); border-color: #82e0aa; color: #fff;" onclick="openProfileModal()">👤 名前・友達登録</button>
-        <button class="btn-gold" style="height: 34px; font-size: 0.78rem; background: linear-gradient(180deg, #9b59b6 0%, #6c3483 100%); border-color: #d2b4de; color: #fff;" onclick="openBubbleModal()">💬 事前吹き出し編集</button>
-      </div>
-    </div>
-
-    <div id="screen-mode" class="screen centered-screen">
-      <h3 class="screen-header-title">CPU対戦モードを選択</h3>
-      <div class="screen-sub-note">デッキ52枚＋JOKER1枚・全モード30ptスタート！<br>第1サイクル（先親♠→後親♥・ドラ1）→オーラスサイクル（ドラ2）・時間制限なし</div>
-      <button class="mode-card-btn mode-card-beginner" onclick="startMatchSequence('beginner', 'ビギナーモード', '役を覚える初級編・ほとんど何もしてこない穏便CPU')">
-        <div style="font-size: 1rem; font-weight: 900; color: #fff;">🌱 ビギナーモード</div>
-        <div style="font-size: 0.74rem; color: #d6eaf8; font-weight: 700;">『役を覚える初級編・ほとんど何もしてこない穏便CPU』</div>
-      </button>
-      <button class="mode-card-btn mode-card-main" onclick="startMatchSequence('main', 'メインモード', '総合的バランスタイプ・状況に応じて攻守を切替')">
-        <div style="font-size: 1rem; font-weight: 900; color: #fff;">⚔️ メインモード</div>
-        <div style="font-size: 0.74rem; color: #d4efdf; font-weight: 700;">『総合的バランスタイプ・状況に応じて攻守を切替』</div>
-      </button>
-      <button class="mode-card-btn mode-card-master" onclick="startMatchSequence('master', '鬼レンチャレンジ', '10連チャン目標・最強師匠！5連チャンコールド適用外')">
-        <div style="font-size: 1rem; font-weight: 900; color: #fff;">🔥 MASTER / 鬼レンチャレンジ</div>
-        <div style="font-size: 0.74rem; color: #fdebd0; font-weight: 700;">【10連チャン目標！】最強師匠・5連チャンコールド適用外</div>
-      </button>
-      <button class="btn-sub" style="width: 100%; max-width: 340px; height: 36px; font-size: 0.82rem;" onclick="abortToTitle()">← タイトルへ戻る</button>
-    </div>
-
-    <div id="screen-lobby" class="screen">
-      <div class="top-bar">
-        <h3 class="screen-header-title">通信＆ルール部屋ロビー</h3>
-        <div style="display:flex; gap:4px; flex-shrink:0;">
-          <button class="btn-sub lobby-action-btn" onclick="openBubbleModal()">💬 事前吹き出し</button>
-          <button class="btn-sub lobby-action-btn" style="border-color:#2ecc71; color:#a9dfbf;" onclick="reconnectPeerSession()">🔄 再接続</button>
+      <div class="lobby-players-grid">
+        <div class="lobby-player-card host" onclick="openLobbySideStatus('host')">
+          <div class="lobby-card-top"><span class="lobby-role-tag">HOST / ♠</span><span id="lobby-host-count" style="font-size:0.72rem;color:#ffe066;"></span></div>
+          <div class="lobby-player-name" id="lobby-host-name">プレイヤー</div>
+          <div class="lobby-player-meta"><span id="lobby-host-rank">段位: 五級</span></div>
+        </div>
+        <div class="lobby-player-card guest" onclick="openLobbySideStatus('guest')">
+          <div class="lobby-card-top"><span class="lobby-role-tag" style="background:rgba(88,214,141,0.22);color:#82e0aa;">GUEST / ♥</span><span id="lobby-guest-count" style="font-size:0.72rem;color:#82e0aa;">待機中</span></div>
+          <div class="lobby-player-name" id="lobby-guest-name">未接続</div>
+          <div class="lobby-player-meta"><span id="lobby-guest-rank">段位: ---</span></div>
         </div>
       </div>
-
-      <div id="lobby-step-guide" class="lobby-guide-banner">
-        導線：ホストは「ルーム開設」→招待URL共有、ゲストは「4桁ID入力」→「参加する」を押してください（※初回接続はサーバー起動に数秒かかる場合があります）。
-      </div>
-
-      <div class="lobby-dual-panels">
-        <div class="side-panel-box" onclick="openLobbySideStatus('host')">
-          <div class="side-panel-header">
-            <span class="side-ellipsis">👑 ホスト側</span>
-            <span>📊</span>
-          </div>
-          <div class="side-panel-body">
-            <div class="side-ellipsis" style="font-weight:900; color:#f9e79f;" id="lobby-host-name">未設定</div>
-            <div class="side-ellipsis" id="lobby-host-rank">段位: 五級</div>
-            <div class="side-ellipsis" id="lobby-host-count">勝0/3 / 負0/2</div>
-          </div>
-        </div>
-        <div class="side-panel-box guest-side" onclick="openLobbySideStatus('guest')">
-          <div class="side-panel-header">
-            <span class="side-ellipsis">🤝 ゲスト側</span>
-            <span>📊</span>
-          </div>
-          <div class="side-panel-body">
-            <div class="side-ellipsis" style="font-weight:900; color:#85c1e9;" id="lobby-guest-name">未接続</div>
-            <div class="side-ellipsis" id="lobby-guest-rank">段位: ---</div>
-            <div class="side-ellipsis" id="lobby-guest-count">待機中</div>
-          </div>
+      <div class="friend-sync-bar">
+        <div>同期済み友達: <strong id="synced-friend-count">0</strong>人</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <select id="lobby-friend-select" class="lobby-input" style="width:auto;padding:5px 8px;" onchange="onLobbyFriendSelectChange(this.value)"></select>
+          <button class="btn-sub lobby-action-btn" onclick="openLobbyFriendPicker()">戦績</button>
+          <button class="btn-gold lobby-action-btn" onclick="callSelectedLobbyFriend()">招待/作成</button>
         </div>
       </div>
-
-      <div class="lobby-card" style="border-color: rgba(241,196,15,0.45);">
-        <div style="font-size:0.68rem; font-weight:900; color:#f1c40f;" class="side-ellipsis">🏯 ルール3部屋（30秒タイマー・オーラスサイクル・5連チャンコールド）</div>
-        <div class="lobby-room3-grid">
-          <button class="btn-sub lobby-room3-btn" style="border-color:#e74c3c;" onclick="onSelectRuleRoomCommand('trial')">🔥 試練の部屋</button>
-          <button class="btn-sub lobby-room3-btn" style="border-color:#3498db;" onclick="onSelectRuleRoomCommand('dama')">🧠 ダマテン部屋</button>
-          <button class="btn-sub lobby-room3-btn" style="border-color:#f1c40f;" onclick="onSelectRuleRoomCommand('gambler')">⚔️ 勝負師の部屋</button>
-        </div>
-        <div style="font-size:0.6rem; color:#aed6f1;">※通信接続中はホストの部屋ルールを切替、未接続時は単独CPU/練習戦を開始します</div>
-      </div>
-
-      <div class="lobby-card">
-        <div style="font-size:0.68rem; font-weight:900; color:#5dade2;" class="side-ellipsis">📡 【ホスト】ルーム開設・招待URL・閉鎖コマンド</div>
-        <div class="lobby-row-inline">
-          <select id="host-room-rule" style="flex:1; min-width:0; padding:6px 4px; border-radius:6px; background:#0b222c; color:#fff; border:1px solid #5dade2; font-size:0.68rem; font-weight:800;" onchange="onHostRuleSelectChange(this.value)">
-            <option value="gambler">⚔️ 勝負師の部屋（全役解禁）</option>
-            <option value="trial">🔥 試練の部屋（要リーチ基本役限定）</option>
-            <option value="dama">🧠 ダマテンの部屋（リーチ禁止）</option>
+      <div class="lobby-panels-grid">
+        <div class="lobby-panel">
+          <h3>部屋を作る（ホスト）</h3>
+          <select id="host-room-rule" class="lobby-input" onchange="onHostRuleSelectChange(this.value)">
+            <option value="gambler">勝負師の部屋（全役解禁）</option>
+            <option value="trial">試練の部屋（基本役要リーチ）</option>
+            <option value="dama">ダマテンの部屋（リーチ禁止）</option>
           </select>
-          <button class="btn-gold lobby-action-btn" onclick="hostCreateRoom()">ルーム開設</button>
-          <button id="btn-close-host-room" class="btn-danger-sub lobby-action-btn" style="display:none;" onclick="closeHostRoom()">閉鎖</button>
-        </div>
-        <div id="host-room-info" style="display:none; font-size:0.68rem; background:rgba(46,204,113,0.14); border:1px solid #2ecc71; border-radius:6px; padding:6px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-            <span class="side-ellipsis">ルームID: <strong id="host-room-id-text" style="color:#f1c40f;">----</strong></span>
-            <div style="display:flex; gap:4px; flex-shrink:0;">
-              <button class="btn-sub lobby-action-btn" style="padding:3px 7px; font-size:0.64rem;" onclick="copyInviteUrl()">招待URLコピー</button>
-              <button class="btn-sub lobby-action-btn" style="padding:3px 7px; font-size:0.64rem; border-color:#f1c40f;" onclick="reconnectPeerSession()">再接続</button>
-            </div>
+          <div class="lobby-actions-row">
+            <button class="btn-gold lobby-action-btn" onclick="hostCreateRoom()">4桁ルーム作成</button>
+            <button id="btn-close-host-room" class="btn-sub lobby-action-btn" style="display:none;" onclick="closeHostRoom()">部屋を閉じる</button>
+            <button id="btn-start-pvp-now" class="btn-gold lobby-action-btn" style="display:none;" onclick="launchSyncedPvpMatch()">通信対局開始</button>
           </div>
-          <div id="peer-sync-status" style="color:#82e0aa; margin-top:3px; line-height:1.35;">対戦準備中…</div>
-        </div>
-      </div>
-
-      <div class="lobby-card">
-        <div style="font-size:0.68rem; font-weight:900; color:#5dade2;" class="side-ellipsis">🔑 【ゲスト】ID入力・参加・準備コマンド</div>
-        <div class="lobby-row-inline">
-          <input id="guest-room-input" type="text" maxlength="128" placeholder="4桁ルームIDまたは招待URL" style="flex:1; min-width:0; padding:6px 8px; border-radius:6px; background:#0b222c; color:#fff; border:1px solid #5dade2; font-size:0.72rem;" onkeydown="if(event.key==='Enter') guestJoinRoom()">
-          <button class="btn-gold lobby-action-btn" onclick="guestJoinRoom()">参加する</button>
-          <button class="btn-sub lobby-action-btn" onclick="clearGuestRoomInput()">クリア</button>
-          <button id="btn-guest-ready" class="btn-sub lobby-action-btn" style="display:none; border-color:#f1c40f; color:#f9e79f;" onclick="toggleGuestReady()">準備OK</button>
-        </div>
-      </div>
-
-      <div id="lobby-friend-sync-bar" style="width:100%; background:rgba(241,196,15,0.12); border:1px solid #f1c40f; border-radius:8px; padding:6px 8px; display:flex; flex-direction:column; gap:5px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:5px;">
-          <div style="font-size:0.68rem; color:#f9e79f; font-weight:800; white-space:nowrap;">
-            🤝 同期友達: <span id="synced-friend-count">0</span>人
-          </div>
-          <div style="display:flex; gap:4px; flex-shrink:0;">
-            <button id="btn-view-synced-friend" class="btn-gold lobby-action-btn" style="padding:4px 7px; font-size:0.66rem;" onclick="openLobbyFriendPicker()">友達戦績・呼出</button>
-            <button id="btn-start-pvp-now" class="btn-gold lobby-action-btn" style="display:none; padding:4px 7px; font-size:0.66rem; background:#2ecc71; color:#fff;" onclick="launchSyncedPvpMatch()">♠スタート／対局開始</button>
+          <div id="host-room-info" class="room-code-box" style="display:none;">
+            <div>ルーム番号</div>
+            <div id="host-room-id-text" class="room-code-big">----</div>
+            <div id="peer-sync-status" style="font-size:0.74rem;color:#82e0aa;margin-top:4px;">待機中</div>
+            <button class="btn-sub lobby-action-btn" style="margin-top:6px;" onclick="copyInviteUrl()">招待URLコピー</button>
           </div>
         </div>
-        <div id="lobby-friend-quick-row" style="display:flex; gap:4px; align-items:center;">
-          <select id="lobby-friend-select" class="friend-picker-select" style="flex:1; padding:4px 6px; font-size:0.66rem;" onchange="onLobbyFriendSelectChange(this.value)">
-            <option value="">同期友達を選択（未登録）</option>
-          </select>
-          <button class="btn-sub lobby-action-btn" style="padding:4px 7px; font-size:0.64rem; border-color:#f1c40f; color:#f9e79f;" onclick="callSelectedLobbyFriend()">再戦呼出</button>
-        </div>
-      </div>
-
-      <button class="btn-sub" style="width: 100%; height: 34px; font-size: 0.78rem; margin-top: auto;" onclick="abortToTitle()">← タイトルへ戻る</button>
-    </div>
-
-    <div id="screen-yaku" class="screen">
-      <div class="fullpage-top">
-        <h3 class="screen-header-title">📜 ジャンポーカー 役一覧（全19成立役＋天地人和）</h3>
-        <button class="btn-sub" style="padding: 4px 10px; font-size: 0.72rem;" onclick="returnFromSubScreen()">← 戻る</button>
-      </div>
-      <div class="yaku-cat-tabs" id="yaku-cat-tabs">
-        <button class="yaku-cat-tab cat-tab-1 active" onclick="selectYakuCategory(1)">加点・天地人和(6)</button>
-        <button class="yaku-cat-tab cat-tab-2" onclick="selectYakuCategory(2)">基本役(5)</button>
-        <button class="yaku-cat-tab cat-tab-3" onclick="selectYakuCategory(3)">中級役(7)</button>
-        <button class="yaku-cat-tab cat-tab-4" onclick="selectYakuCategory(4)">役満・JK(7)</button>
-      </div>
-      <div class="yaku-item-slider" id="yaku-item-slider"></div>
-      <div class="yaku-detail-card" id="yaku-detail-card"></div>
-      <button class="btn-sub" style="width: 100%; height: 34px; font-size: 0.78rem; margin-top: auto;" onclick="returnFromSubScreen()">← 元の画面へ戻る</button>
-    </div>
-
-    <div id="screen-manual" class="screen">
-      <div class="fullpage-top">
-        <h3 class="screen-header-title">📖 ジャンP2 マニュアル（53枚デッキ版・v22-fixed）</h3>
-        <button class="btn-sub" style="padding: 4px 10px; font-size: 0.72rem;" onclick="returnFromSubScreen()">← 戻る</button>
-      </div>
-      <div class="manual-section">
-        <div style="font-weight:900; color:#f1c40f;">1. 全19成立役＋初手『天地人和』</div>
-        <div>基本役5種（ストレート4pt・フラッシュ5pt・フルハウス6pt・ニューハウス7pt・ロイヤルストレート8pt）、中級役7種（ブラックジャック12pt・レッドクイーン12pt・ツーペイコウ13pt［JJQKK / QQKAA］・トイハウス14pt・ストレートフラッシュ15pt・黒龍18pt・赤龍18pt）、役満級3種（4カード20pt・七三元21pt・ロイヤルストレートフラッシュ30pt）、JOKER必須役4種（AKB48 24pt・5カード25pt・酷使苦情29pt・シン・AKB48 48pt）の計19成立役と、初手5枚完成時の『天地人和（+5pt）』で和了します。リーチや親権などは加点要素であり単体では和了できません。</div>
-      </div>
-      <div class="manual-section">
-        <div style="font-weight:900; color:#5dade2;">2. サイクル構成（先親♠ → 後親♥ → オーラスサイクル）</div>
-        <div>1サイクルは必ず『先親♠』から始まり、♠親権が流れると『後親♥』の番へ移ります。後親♥の親権が流れて1サイクル完了となり、次は表ドラ・裏ドラが各2枚になる『オーラスサイクル』へ進行します。親権の連チャン中はサイクルが継続し、5連チャン達成時に相手よりスコアがリードしていればコールド勝ち成立となります（鬼レンチャレンジは適用外）。ハコワレ（0pt以下）もマイナス点計算で継続します。</div>
-      </div>
-      <div class="manual-section">
-        <div style="font-weight:900; color:#58d68d;">3. リーチロック・一発・JOKER・30秒タイマー</div>
-        <div>リーチ後は4枚ロックされ、自分の手番での打牌はツモ切り限定ですが、相手打牌からのロン和了（一発範囲内なら『一発』カットイン優先＋1pt）は可能です。通信ロビー内対戦は行動ごとに30秒タイマーがリセットされ、通常CPU戦は時間制限なしです。</div>
-      </div>
-      <button class="btn-sub" style="width: 100%; height: 34px; font-size: 0.78rem; margin-top: auto;" onclick="returnFromSubScreen()">← 元の画面へ戻る</button>
-    </div>
-
-    <div id="screen-game" class="screen">
-      <div class="top-bar">
-        <div style="font-weight:900; color:#f1c40f; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="game-room-label">勝負師の部屋</div>
-        <div style="display:flex; gap:4px; flex-shrink:0;">
-          <button id="btn-pass-ron" class="btn-sub" style="display:none; padding:2px 7px; font-size:0.66rem; border-color:#ff7675; color:#ffeaa7;" onclick="passPendingRon()">パス</button>
-          <button class="btn-sub" style="padding:2px 7px; font-size:0.66rem;" onclick="abortToTitle()">タイトルへ戻る</button>
-        </div>
-      </div>
-      <div class="opp-cards-compact" id="opp-cards">
-        <div class="card-back-mini"></div><div class="card-back-mini"></div><div class="card-back-mini"></div><div class="card-back-mini"></div>
-      </div>
-      <div class="river-row" id="opp-river"></div>
-      <div id="opp-bubble" class="bubble-box ba-heart">よろしくお願いします！</div>
-      <div class="center-board">
-        <div class="board-top-meta">
-          <span id="board-cycle-text">第1サイクル 先親♠場</span>
-          <span id="board-renchan-text">供託:0pt 山:44</span>
-        </div>
-        <div class="board-three-cols">
-          <div id="seat-left-spade" class="seat-card seat-spade seat-active">
-            <div class="seat-header-row">
-              <span id="seat-spade-name" class="seat-name-txt">♠ YOU [親]</span>
-              <span id="seat-spade-reach" class="seat-reach-pill"></span>
-            </div>
-            <div style="font-size:0.9rem; color:#fff;"><span id="seat-spade-score">30</span> pt</div>
-          </div>
-          <div class="center-dora-col">
-            <div>表ドラ</div>
-            <div class="dora-mini-wrap" id="board-omote-dora"></div>
-            <div id="board-timer" class="board-timer-box">∞</div>
-          </div>
-          <div id="seat-right-heart" class="seat-card seat-heart">
-            <div class="seat-header-row">
-              <span id="seat-heart-name" class="seat-name-txt">♥ 相手</span>
-              <span id="seat-heart-reach" class="seat-reach-pill"></span>
-            </div>
-            <div style="font-size:0.9rem; color:#fff;"><span id="seat-heart-score">30</span> pt</div>
+        <div class="lobby-panel">
+          <h3>部屋に入る（ゲスト）</h3>
+          <input id="guest-room-input" class="lobby-input" type="text" maxlength="64" placeholder="4桁番号 または 招待URL" />
+          <div class="lobby-actions-row">
+            <button class="btn-gold lobby-action-btn" onclick="guestJoinRoom()">参加する</button>
+            <button class="btn-sub lobby-action-btn" onclick="clearGuestRoomInput()">クリア</button>
+            <button id="btn-guest-ready" class="btn-gold lobby-action-btn" style="display:none;" onclick="toggleGuestReady()">準備OK切替</button>
           </div>
         </div>
       </div>
-      <div id="my-bubble" class="bubble-box ba-spade">いい勝負をしましょう！</div>
-      <div class="river-row" id="my-river"></div>
-      <div id="system-notice-bar" class="system-notice-bar">手札を1回タップで浮かし、2回タップで打牌</div>
-      <div class="action-grid">
-        <button id="btn-act-yaku" class="act-btn yaku-btn" onclick="openYakuScreen('screen-game')">役一覧</button>
-        <button id="btn-act-reach" class="act-btn" onclick="onClickReach()">リーチ</button>
-        <button id="btn-act-agari" class="act-btn" onclick="onClickAgari()">和了</button>
-        <button id="btn-act-draw" class="act-btn" onclick="onClickDraw()">ドロー</button>
-      </div>
-      <div class="hand-slots" id="my-hand-slots"></div>
-      <div class="bubble-slider" id="bubble-slider" title="事前登録済みの吹き出しを送信"></div>
-    </div>
-
-    <div id="modal-status" class="modal-backdrop">
-      <div class="modal-panel">
-        <div class="modal-title">📊 プレイヤーステータス</div>
-        <div class="status-tabs" id="status-target-tabs"></div>
-        <div id="st-friend-selector-wrap" style="display:none; flex-direction:column; gap:4px;">
-          <label for="st-friend-select" style="font-size:0.66rem; font-weight:900; color:#f9e79f;">表示する友達を選択（複数登録可）</label>
-          <select id="st-friend-select" class="friend-picker-select" onchange="onStatusFriendSelectChange(this.value)"></select>
-        </div>
-        <div class="status-hero-card">
-          <div>
-            <div style="font-size:0.68rem; color:#aed6f1;">ニックネーム / ID</div>
-            <div style="font-size:1.05rem; font-weight:900; color:#fff;" id="st-name">プレイヤー</div>
-            <div style="font-size:0.68rem; color:#82e0aa;" id="st-id">ID: JP2-SELF</div>
-          </div>
-          <div style="text-align:right;">
-            <div style="font-size:0.66rem; color:#f9e79f; margin-bottom:2px;">認定段位</div>
-            <div class="rank-badge" id="st-rank">五級</div>
-          </div>
-        </div>
-        <div id="st-room-notice-box" class="dan-room-notice-box"></div>
-        <div id="st-baseball-count" class="baseball-count-wrap"></div>
-        <div id="st-master-road-box" class="master-road-box locked"></div>
-        <div class="stat-grid-2">
-          <div class="stat-box">
-            <div class="stat-box-label">通算総合戦績</div>
-            <div class="stat-box-val" id="st-record">0勝 0敗</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-box-label">総合勝率</div>
-            <div class="stat-box-val" id="st-total-rate">0.0%</div>
-          </div>
-          <div class="stat-box" style="border-color:#58d68d;">
-            <div class="stat-box-label">🤖 対CPU／部屋主戦勝率</div>
-            <div class="stat-box-val" id="st-cpu-rate" style="color:#82e0aa;">0.0%</div>
-            <div style="font-size:0.62rem; color:#bdc3c7;" id="st-cpu-sub">0勝 / 0戦</div>
-          </div>
-          <div class="stat-box" style="border-color:#5dade2;">
-            <div class="stat-box-label">🌐 対人戦勝率（通信対戦）</div>
-            <div class="stat-box-val" id="st-pvp-rate" style="color:#85c1e9;">0.0%</div>
-            <div style="font-size:0.62rem; color:#bdc3c7;" id="st-pvp-sub">0勝 / 0敗</div>
-          </div>
-        </div>
-        <div>
-          <div style="font-size:0.74rem; font-weight:900; color:#f1c40f; margin-bottom:4px;">🏆 獲得トロフィー（全6種）</div>
-          <div class="trophy-grid" id="st-trophy-grid"></div>
-        </div>
-        <div id="st-friend-invite-area" style="display:none; background:rgba(93,173,226,0.14); border:1px solid #5dade2; border-radius:8px; padding:7px 8px; flex-direction:column; gap:5px;">
-          <div style="font-size:0.68rem; font-weight:900; color:#85c1e9;">🔗 この友達への対戦招待・再戦要求</div>
-          <div style="display:flex; gap:5px; flex-wrap:wrap;">
-            <button class="btn-gold lobby-action-btn" style="flex:1;" onclick="copyFriendInviteUrl()">招待URLをコピー</button>
-            <button class="btn-sub lobby-action-btn" style="flex:1;" onclick="shareFriendInviteUrl()">共有／リンク表示</button>
-            <button id="btn-request-friend-rematch" class="btn-gold lobby-action-btn" style="width:100%; background:#2ecc71; color:#fff;" onclick="requestRematchWithSelectedFriend()">⚔️ この友達へ再戦要求／接続</button>
-          </div>
-          <div id="invite-link-fallback-box" class="invite-fallback-box" style="display:none;">
-            <span>招待リンク（長押しまたはコピーして送信してください）：</span>
-            <input id="invite-link-fallback-input" class="invite-fallback-input" type="text" readonly onclick="this.select()">
-          </div>
-        </div>
-        <button class="btn-gold" style="height:36px; font-size:0.84rem;" onclick="closeModal('modal-status')">閉じる</button>
+      <div class="rule-rooms-grid">
+        <button class="rule-room-card" onclick="onSelectRuleRoomCommand('gambler')"><strong>勝負師の部屋</strong><span>全役解禁・30秒タイマー</span></button>
+        <button class="rule-room-card" onclick="onSelectRuleRoomCommand('trial')"><strong>試練の部屋</strong><span>基本役は要リーチ</span></button>
+        <button class="rule-room-card" onclick="onSelectRuleRoomCommand('dama')"><strong>ダマテンの部屋</strong><span>リーチ禁止・読み合い</span></button>
       </div>
     </div>
+  </section>
 
-    <div id="modal-profile" class="modal-backdrop">
-      <div class="modal-panel">
-        <div class="modal-title">👤 ニックネーム・友達リスト</div>
-        <div style="font-size:0.74rem; color:#d6eaf8;">あなたのニックネーム（最大10文字）</div>
-        <div style="display:flex; gap:6px;">
-          <input id="input-nickname" type="text" maxlength="10" style="flex:1; min-width:0; padding:7px; border-radius:6px; background:#0b222c; color:#fff; border:1px solid #5dade2;">
-          <button class="btn-gold lobby-action-btn" onclick="saveNickname()">保存</button>
-        </div>
-        <div style="font-size:0.66rem; color:#f9e79f; line-height:1.4;">※ネーム変更を行ってもプレイヤーIDは別発行にならず固定IDのまま維持されます。</div>
-        <div style="font-size:0.72rem; color:#82e0aa;">あなたの固定ID: <strong id="profile-my-id"></strong></div>
-        <div style="font-size:0.74rem; color:#f1c40f; font-weight:900; margin-top:4px;">🤝 同期済み友達一覧（選択して戦績・招待URL・再戦要求）</div>
-        <div id="friend-list-container" style="display:flex; flex-direction:column; gap:5px; max-height:180px; overflow-y:auto;"></div>
-        <button class="btn-sub" style="height:34px; font-size:0.8rem;" onclick="closeModal('modal-profile')">閉じる</button>
+  <!-- 対局画面 -->
+  <section id="screen-game" class="screen">
+    <div class="game-top-bar">
+      <strong id="game-room-label" style="font-size:0.84rem;color:var(--gold);">勝負師の部屋</strong>
+      <div style="display:flex;gap:5px;">
+        <button class="btn-sub lobby-action-btn" onclick="openYakuScreen('screen-game')">役一覧</button>
+        <button class="btn-sub lobby-action-btn" onclick="abortToTitle()">中断</button>
       </div>
     </div>
-
-    <div id="modal-bubble" class="modal-backdrop">
-      <div class="modal-panel">
-        <div class="modal-title">💬 事前吹き出し編集（編集枠4つ保存）</div>
-        <div style="font-size:0.66rem; color:#82e0aa; line-height:1.35;">※編集枠4つ（各15文字以内）をセット保存します。対戦中はセット済みの吹き出しリストからのみ表示されます。</div>
-        <div class="bubble-modal-section-title">✏️ 編集枠（4枠・各15文字以内）</div>
-        <div id="bubble-edit-list" style="display:flex; flex-direction:column; gap:6px;"></div>
-        <button class="btn-gold" style="height:36px; font-size:0.82rem;" onclick="saveBubblePresets()">編集枠4つを保存して閉じる</button>
+    <div class="opp-area">
+      <div id="opp-cards" class="opp-hand-row"></div>
+      <div id="opp-river" class="river-strip"></div>
+    </div>
+    <div class="center-board">
+      <div id="seat-left-spade" class="seat-box">
+        <div id="seat-spade-name" style="font-size:0.72rem;font-weight:800;">♠ YOU</div>
+        <div id="seat-spade-score" class="seat-score">30</div>
+        <div id="seat-spade-reach" style="font-size:0.66rem;color:#ff6b81;font-weight:900;"></div>
+      </div>
+      <div class="board-center-info">
+        <div id="board-cycle-text" class="board-cycle-text">第1サイクル ♠親</div>
+        <div id="board-renchan-text" style="font-size:0.72rem;color:#cde6dc;">連:0 供託:0pt 山:44</div>
+        <div class="board-dora-row"><span>表ドラ</span><span id="board-omote-dora" style="display:flex;gap:3px;"></span></div>
+        <div id="board-timer" class="board-timer-box">∞</div>
+      </div>
+      <div id="seat-right-heart" class="seat-box">
+        <div id="seat-heart-name" style="font-size:0.72rem;font-weight:800;">♥ CPU</div>
+        <div id="seat-heart-score" class="seat-score">30</div>
+        <div id="seat-heart-reach" style="font-size:0.66rem;color:#ff6b81;font-weight:900;"></div>
       </div>
     </div>
+    <div id="system-notice-bar" class="system-notice-bar">対局準備中…</div>
+    <div class="bubble-row">
+      <div id="my-bubble" class="bubble-pill">よろしくお願いします！</div>
+      <div id="opp-bubble" class="bubble-pill">いい勝負をしましょう！</div>
+    </div>
+    <div class="my-hand-area">
+      <div id="my-river" class="river-strip"></div>
+      <div id="my-hand-slots" class="hand-slots"></div>
+      <div class="action-bar">
+        <button id="btn-act-draw" class="act-btn act-draw" onclick="onClickDraw()">ドロー</button>
+        <button id="btn-act-reach" class="act-btn act-reach" onclick="onClickReach()">リーチ</button>
+        <button id="btn-act-agari" class="act-btn act-agari" onclick="onClickAgari()">和了</button>
+        <button id="btn-pass-ron" class="act-btn act-pass" style="display:none;" onclick="passPendingRon()">パス</button>
+        <button class="btn-sub lobby-action-btn" onclick="openBubbleModal()">定型文編集</button>
+      </div>
+      <div id="bubble-slider" class="bubble-slider"></div>
+    </div>
+  </section>
 
-    <div id="modal-result" class="modal-backdrop">
-      <div id="res-modal-panel" class="modal-panel" style="text-align:center;">
-        <div class="modal-title" id="res-title">対局結果</div>
-        <div id="res-who-banner" class="res-who-banner" style="display:none;"></div>
-        <div id="res-coldgame-banner" class="res-coldgame-banner">❄️ 5連チャンコールド勝ち成立！ ❄️</div>
-        <div id="res-timer-bar" class="res-timer-bar">
-          <span id="res-timer-label">通信・部屋リザルトタイマー（0秒で自動進行）</span>
-          <span id="res-timer-val">30s</span>
+  <!-- 役一覧 -->
+  <section id="screen-yaku" class="screen">
+    <div class="sub-wrap">
+      <div class="lobby-header">
+        <h2 style="margin:0;color:var(--gold);">役一覧・サンプル</h2>
+        <button class="btn-sub lobby-action-btn" onclick="returnFromSubScreen()">戻る</button>
+      </div>
+      <div class="yaku-cat-tabs">
+        <button class="yaku-cat-tab active" onclick="selectYakuCategory(1)">特殊/加点</button>
+        <button class="yaku-cat-tab" onclick="selectYakuCategory(2)">基本役</button>
+        <button class="yaku-cat-tab" onclick="selectYakuCategory(3)">中級役</button>
+        <button class="yaku-cat-tab" onclick="selectYakuCategory(4)">役満/JOKER</button>
+      </div>
+      <div id="yaku-item-slider" class="yaku-item-slider"></div>
+      <div id="yaku-detail-card" class="yaku-detail-card"></div>
+    </div>
+  </section>
+
+  <!-- 遊び方 -->
+  <section id="screen-manual" class="screen">
+    <div class="sub-wrap">
+      <div class="lobby-header">
+        <h2 style="margin:0;color:var(--gold);">遊び方・ルール</h2>
+        <button class="btn-sub lobby-action-btn" onclick="returnFromSubScreen()">戻る</button>
+      </div>
+      <div class="manual-section"><h3>基本進行</h3><p>53枚デッキ（JOKER1枚）を使用。親は5枚、子は4枚から開始し、ドロー→打牌（2回タップで打牌）で役を揃えます。</p></div>
+      <div class="manual-section"><h3>段位認定（3勝先取・2敗降格）</h3><p>ステータス画面の段位下カウンターで昇格戦・降格戦の進捗を確認できます。</p></div>
+      <div class="manual-section"><h3>5連チャンコールド</h3><p>同一サイクル内で5連チャンかつリード時にコールド勝利が成立します。</p></div>
+    </div>
+  </section>
+
+  <!-- 場所決めルーレット -->
+  <div id="roulette-overlay" class="roulette-overlay">
+    <div class="roulette-card">
+      <div class="entry-badge">PLACE ROULETTE</div>
+      <h3 style="margin:8px 0 2px;color:var(--gold);">場所決めルーレット</h3>
+      <div style="font-size:0.78rem;color:#cde6dc;">今回の先親を決定中…</div>
+      <div id="roulette-wheel" class="roulette-wheel">
+        <div class="roulette-core">
+          <div id="roulette-suit" style="font-size:1.8rem;color:var(--gold-bright);">♠</div>
+          <div id="roulette-label" style="font-size:0.72rem;color:#fff;">抽選中</div>
         </div>
-        <div id="res-renchan-logo" style="display:none; font-size:1.05rem; font-weight:900; color:#f1c40f; text-shadow:0 0 12px #e67e22;"></div>
-        <div id="res-crown-banner" class="res-crown-banner" style="display:none;">
-          <div id="res-crown-name" class="res-crown-name">成立役</div>
-          <div id="res-crown-base" class="res-crown-base">基本点 0pt</div>
-        </div>
-        <div id="res-hand-cards" class="yaku-sample-row"></div>
-        <div id="res-dora-reveal" class="res-dora-cards-box"></div>
-        <div id="res-detail" class="res-breakdown-box"></div>
-        <div id="res-score-compare" class="res-score-compare"></div>
-        <button id="res-next-btn" class="btn-gold" style="height:34px; font-size:0.82rem;" onclick="proceedAfterResult()">次へ進む</button>
+      </div>
+      <div id="roulette-result-text" style="font-size:0.95rem;font-weight:900;color:#82e0aa;">シャッフル＆抽選中…</div>
+    </div>
+  </div>
+
+  <!-- バナー -->
+  <div id="room-entry-banner" class="room-entry-banner"><div id="entry-badge" class="entry-badge"></div><div id="entry-title" class="entry-title"></div><div id="entry-rule" class="entry-rule"></div></div>
+  <div id="cycle-slidein-banner" class="cycle-slidein-banner"><div class="entry-badge">CYCLE</div><div id="cycle-slide-main" class="entry-title"></div><div id="cycle-slide-sub" class="entry-rule"></div></div>
+
+  <!-- ゲストイン -->
+  <div id="guestin-overlay" class="guestin-overlay">
+    <div class="guestin-card">
+      <div class="entry-badge" style="background:#58d68d;color:#052012;">GUEST IN</div>
+      <h3 id="guestin-headline" style="margin:8px 0 4px;color:#fff;">ゲストイン！</h3>
+      <p id="guestin-sub" style="font-size:0.82rem;color:#cde6dc;">通信ロビーへ移動して同期・準備を行いますか？</p>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;">
+        <button class="btn-gold lobby-action-btn" onclick="respondGuestInBanner(true)">ロビーへ移動</button>
+        <button class="btn-sub lobby-action-btn" onclick="respondGuestInBanner(false)">閉じる</button>
       </div>
     </div>
+  </div>
 
-    <div id="modal-debug" class="modal-backdrop">
-      <div class="modal-panel">
-        <div class="modal-title">🛠️ 隠しデバッグモード（v22-fixed・53枚）</div>
+  <!-- カットイン -->
+  <div id="cutin-overlay" class="cutin-overlay" onclick="hideCutin()"><div id="cutin-content-host" style="width:100%;display:flex;justify-content:center;"></div></div>
 
-        <div class="debug-sec-box" style="border-color:rgba(241,196,15,0.5);">
-          <div style="font-size:0.7rem; font-weight:900; color:#f1c40f;">🎯 役判定（テンパイチェッカー・プリセット／手札組替／複数待ち確認）</div>
-          <div style="display:flex; gap:4px; align-items:center;">
-            <select id="checker-preset-select" class="checker-select" style="flex:1;" onchange="applyCheckerPresetById(this.value)"></select>
-            <button class="btn-sub" style="padding:3px 7px; font-size:0.62rem;" onclick="loadCurrentHandToChecker()">現手札読込</button>
-            <button class="btn-gold" style="padding:3px 8px; font-size:0.62rem;" onclick="runDebugHandChecker()">判定実行</button>
+  <!-- プロフィール -->
+  <div id="modal-profile" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header"><h3>プロフィール・友達</h3><button class="btn-sub lobby-action-btn" onclick="closeModal('modal-profile')">閉じる</button></div>
+      <div style="font-size:0.78rem;color:#82e0aa;">自分のID: <strong id="profile-my-id"></strong></div>
+      <div style="display:flex;gap:6px;"><input id="input-nickname" class="lobby-input" type="text" maxlength="10" /><button class="btn-gold lobby-action-btn" onclick="saveNickname()">保存</button></div>
+      <div id="friend-list-container" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+  </div>
+
+  <!-- ステータス -->
+  <div id="modal-status" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header"><h3>プレイヤーステータス</h3><button class="btn-sub lobby-action-btn" onclick="closeModal('modal-status')">閉じる</button></div>
+      <div id="status-target-tabs" class="status-tabs"></div>
+      <div id="st-friend-selector-wrap" style="display:none;gap:6px;"><select id="st-friend-select" class="lobby-input" onchange="onStatusFriendSelectChange(this.value)"></select></div>
+      <div class="status-hero-box">
+        <div class="status-hero-top">
+          <div><div id="st-name" style="font-size:1.25rem;font-weight:900;"></div><div id="st-id" style="font-size:0.76rem;color:#82e0aa;"></div></div>
+          <div style="text-align:right;"><div style="font-size:0.72rem;color:#cde6dc;">認定段位</div><div id="st-rank" class="rank-badge" style="font-size:1rem;padding:4px 12px;">五級</div></div>
+        </div>
+        <!-- スクショの段位下空欄：昇格/降格カウンター（3勝先取・2敗降格） -->
+        <div class="dan-promo-gauge-box">
+          <div class="dan-gauge-head">
+            <span id="dan-phase-label">昇格・降格カウンター（3勝先取 / 2敗降格）</span>
+            <span id="dan-counter-text">0勝 / 0敗</span>
           </div>
-          <div id="checker-4slots" class="checker-4slots"></div>
-          <div class="checker-cond-row">
-            <label><input type="checkbox" id="chk-reach"> リーチあり</label>
-            <label><input type="checkbox" id="chk-wreach"> Wリーチ</label>
-            <label><input type="checkbox" id="chk-ippatsu"> 一発</label>
-            <label><input type="checkbox" id="chk-dealer"> 親権(+1)</label>
-            <label><input type="checkbox" id="chk-haitei"> 海底(+1)</label>
+          <div class="dan-gauge-bars">
+            <div class="dan-track"><div id="dan-win-bar" class="dan-fill-win" style="width:0%;"></div></div>
+            <div class="dan-track"><div id="dan-lose-bar" class="dan-fill-lose" style="width:0%;"></div></div>
           </div>
-          <div class="checker-cond-row">
-            <span>席:
-              <select id="chk-suit" class="checker-select" style="width:auto;">
-                <option value="♠">♠</option>
-                <option value="♥">♥</option>
-              </select>
-            </span>
-            <span>部屋:
-              <select id="chk-rule" class="checker-select" style="width:auto;">
-                <option value="all">全役解禁</option>
-                <option value="trial">試練(要リーチ基本)</option>
-                <option value="dama">ダマテン(リーチ禁)</option>
-              </select>
-            </span>
+          <div class="dan-dots-row">
+            <span>昇格: <span id="dan-win-dots" class="dan-dots"></span></span>
+            <span>降格: <span id="dan-lose-dots" class="dan-dots"></span></span>
           </div>
-          <div id="checker-result-area" class="checker-result-area">役プリセット選択または4枚手札の組替を行い、「判定実行」を押すと和了可能な役リスト・複数待ち・有効/無効を確認できます。</div>
         </div>
-
-        <div class="debug-sec-box" style="border-color:rgba(241,196,15,0.45);">
-          <div style="font-size:0.7rem; font-weight:900; color:#f1c40f;">★ 指定役演出枠（10役・v22仕様書演出＋固有SE）</div>
-          <div style="font-size:0.62rem; color:#aed6f1;">①天地人和 ②シン・AKB48 ③ロイヤルストレートフラッシュ ④酷使苦情 ⑤5カード ⑥七三元 ⑦黒龍 ⑧赤龍 ⑨ブラックジャック ⑩レッドクイーン</div>
-          <div id="debug-designated-10-effects" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px;"></div>
-        </div>
-
-        <div class="debug-sec-box" style="border-color:rgba(88,214,141,0.45);">
-          <div style="font-size:0.7rem; font-weight:900; color:#82e0aa;">◆ カテゴリー別演出（汎用枠：基本・中級・役満・JK）</div>
-          <div id="debug-category-effects" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px;"></div>
-        </div>
-
-        <div class="debug-sec-box" style="border-color:rgba(255,159,67,0.45);">
-          <div style="font-size:0.7rem; font-weight:900; color:#ffd700;">⚡ その他演出バナーカットイン・入室SE</div>
-          <div id="debug-misc-cutins" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px;"></div>
-        </div>
-
-        <div class="debug-sec-box" style="border-color:rgba(93,173,226,0.45);">
-          <div style="font-size:0.7rem; font-weight:900; color:#85c1e9;">🔊 SEチェックリスト（ルーティンSE／その他汎用SE）</div>
-          <div style="font-size:0.62rem; color:#d6eaf8; font-weight:800;">ルーティンSE</div>
-          <div id="debug-routine-se" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px;"></div>
-          <div style="font-size:0.62rem; color:#d6eaf8; font-weight:800; margin-top:2px;">その他汎用SE</div>
-          <div id="debug-general-se" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px;"></div>
-        </div>
-
-        <button class="btn-gold" style="height:34px; font-size:0.8rem;" onclick="closeModal('modal-debug')">閉じる</button>
       </div>
+      <div class="status-grid-2">
+        <div class="status-stat-card"><div style="font-size:0.74rem;color:#cde6dc;">通算総合戦績</div><div id="st-record" class="status-stat-val"></div></div>
+        <div class="status-stat-card"><div style="font-size:0.74rem;color:#cde6dc;">総合勝率</div><div id="st-total-rate" class="status-stat-val"></div></div>
+        <div class="status-stat-card" style="border-color:#2ecc71;"><div style="font-size:0.74rem;color:#82e0aa;">対CPU/部屋主戦勝率</div><div id="st-cpu-rate" class="status-stat-val"></div><div id="st-cpu-sub" style="font-size:0.7rem;"></div></div>
+        <div class="status-stat-card" style="border-color:#5dade2;"><div style="font-size:0.74rem;color:#85c1e9;">対人戦勝率</div><div id="st-pvp-rate" class="status-stat-val"></div><div id="st-pvp-sub" style="font-size:0.7rem;"></div></div>
+      </div>
+      <div id="st-trophy-grid" class="trophy-grid"></div>
+      <div id="st-friend-invite-area" style="display:none;gap:6px;flex-wrap:wrap;">
+        <button class="btn-gold lobby-action-btn" onclick="requestRematchWithSelectedFriend()">再戦招待</button>
+        <button class="btn-sub lobby-action-btn" onclick="copyFriendInviteUrl()">URLコピー</button>
+        <button class="btn-sub lobby-action-btn" onclick="shareFriendInviteUrl()">共有</button>
+      </div>
+      <div id="invite-link-fallback-box" style="display:none;gap:6px;"><input id="invite-link-fallback-input" class="lobby-input" readonly /></div>
+    </div>
+  </div>
+
+  <!-- 定型文編集 -->
+  <div id="modal-bubble" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header"><h3>定型文編集（全角15文字まで）</h3><button class="btn-sub lobby-action-btn" onclick="closeModal('modal-bubble')">閉じる</button></div>
+      <div id="bubble-edit-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+      <button class="btn-gold" style="padding:10px;" onclick="saveBubblePresets()">保存する</button>
+    </div>
+  </div>
+
+  <!-- リザルト -->
+  <div id="modal-result" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header"><h3 id="res-title">対局結果</h3><button class="btn-sub lobby-action-btn" onclick="closeModal('modal-result')">閉じる</button></div>
+      <div id="res-timer-bar" class="res-timer-bar"><span>次局へ自動進行</span><strong id="res-timer-val">30s</strong></div>
+      <div id="res-who-banner" class="res-who-banner" style="display:none;"></div>
+      <div id="res-coldgame-banner" class="res-coldgame-banner" style="display:none;">❄️ 5連チャンコールド勝利！ ❄️</div>
+      <div id="res-renchan-logo" class="res-renchan-logo" style="display:none;"></div>
+      <div id="res-crown-banner" class="res-crown-banner" style="display:none;"><span id="res-crown-name"></span><span id="res-crown-base"></span></div>
+      <div id="res-hand-cards" class="res-hand-cards"></div>
+      <div id="res-dora-reveal" class="res-dora-reveal"></div>
+      <div id="res-detail"></div>
+      <div id="res-score-compare" class="res-score-compare"></div>
+      <button id="res-next-btn" class="btn-gold" style="padding:12px;font-size:1rem;" onclick="proceedAfterResult()">次の局へ進む</button>
+    </div>
+  </div>
+
+  <!-- デバッグ -->
+  <div id="modal-debug" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header"><h3>検証・デバッグメニュー</h3><button class="btn-sub lobby-action-btn" onclick="closeModal('modal-debug')">閉じる</button></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <select id="checker-preset-select" class="checker-select" style="width:auto;" onchange="applyCheckerPresetById(this.value)"></select>
+        <button class="btn-sub lobby-action-btn" onclick="loadCurrentHandToChecker()">手牌読込</button>
+        <button class="btn-gold lobby-action-btn" onclick="runDebugHandChecker()">待ち判定</button>
+      </div>
+      <div id="checker-4slots" class="checker-4slots"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:0.74rem;">
+        <select id="chk-rule" class="checker-select" style="width:auto;"><option value="all">全役</option><option value="trial">試練</option><option value="dama">ダマ</option></select>
+        <label><input type="checkbox" id="chk-reach" />リーチ</label>
+        <label><input type="checkbox" id="chk-wreach" />Wリーチ</label>
+        <label><input type="checkbox" id="chk-ippatsu" />一発</label>
+        <label><input type="checkbox" id="chk-dealer" />親</label>
+        <label><input type="checkbox" id="chk-haitei" />海底</label>
+      </div>
+      <div id="checker-result-area" style="font-size:0.76rem;"></div>
+      <div id="debug-designated-10-effects" class="debug-btn-grid"></div>
+      <div id="debug-category-effects" class="debug-btn-grid"></div>
+      <div id="debug-misc-cutins" class="debug-btn-grid"></div>
+      <div id="debug-routine-se" class="debug-btn-grid"></div>
+      <div id="debug-general-se" class="debug-btn-grid"></div>
     </div>
   </div>
     <script>
@@ -1950,8 +704,10 @@
       "五級", "四級", "三級", "二級", "一級",
       "初段", "二段", "三段", "四段", "五段",
       "六段", "七段", "八段", "九段", "十段",
-      "名手", "達人", "名人", "十段名人", "天鳳位"
+      "名手", "達人", "名人", "十段名人", "天鳳位",
+      "皆伝"
     ];
+    const KAIDEN_RANK_INDEX = RANK_TABLE.length - 1;
     const TROPHIES = [
       { id: "first_win", name: "初勝利", desc: "1勝達成" },
       { id: "pvp_win", name: "対人制覇", desc: "通信対戦で勝利" },
@@ -1988,7 +744,7 @@
         { id: "toy_house", name: "トイハウス", pt: "14pt", cond: "特殊ペア構成（5枚完成）", sampleType: "cards", cards: ["♠2","♥2","♦8","♣8","♥A"], winIdx: 4 },
         { id: "straight_flush", name: "ストレートフラッシュ", pt: "15pt", cond: "同スート5連番", sampleType: "cards", cards: ["♥6","♥7","♥8","♥9","♥10"], winIdx: 4 },
         { id: "black_dragon", name: "黒龍", pt: "18pt", cond: "♠/♣中心の龍構成", sampleType: "cards", cards: ["♠3","♣6","♠9","♣Q","♠A"], winIdx: 4 },
-        { id: "red_dragon", name: "赤龍", pt: "18pt", cond: "♥/♦中心の龍構成", sampleType: "cards", cards: "cards", cards: ["♥3","♦6","♥9","♦Q","♥A"], winIdx: 4 }
+        { id: "red_dragon", name: "赤龍", pt: "18pt", cond: "♥/♦中心の龍構成", sampleType: "cards", cards: ["♥3","♦6","♥9","♦Q","♥A"], winIdx: 4 }
       ],
       4: [
         { id: "four_card", name: "4カード", pt: "20pt", cond: "同ランク4枚＋1枚（役満級）", sampleType: "cards", cards: ["♠K","♥K","♦K","♣K","♠3"], winIdx: 4 },
@@ -2020,7 +776,7 @@
       { id: "kushi_jk", label: "酷使苦情(JK)待ち", cards: ["♠4","♥4","♦10","♣J"] }
     ];
 
-    const STORAGE_KEY = "janpoker_jp2_v22_fixed_state";
+    const STORAGE_KEY = "janpoker_jp2_v22_1_state";
     const GUEST_IN_FLAG_KEY = "janpoker_jp2_guest_in_pending";
     const GUEST_IN_FLAG_TTL_MS = 30000;
     const RTC_CONFIG = {
@@ -2046,9 +802,12 @@
           pvpWins: 0, pvpLosses: 0,
           streak: 0, maxStreak: 0,
           trophies: [],
-          danCycleWins: 0, danCycleLosses: 0,
-          danMasterWins: 0, danMasterLosses: 0,
-          danCyclePhase: "win"
+          danIndex: 0,
+          danCycleWins: 0,
+          danCycleLosses: 0,
+          masterRoadUnlocked: false,
+          masterRoadStreak: 0,
+          masterRoadBest: 0
         },
         unlockedDebug: false,
         lastMatchSummary: null
@@ -2153,7 +912,7 @@
     }
 
     function playFanfare(notes, type = "triangle", volume = 0.18, step = 0.09) {
-      notes.forEach((f, idx) => playTone(f, 0.24, type, volume, idx * step));
+      notes.forEach((f, idx) => playTone(f, 0.26, type, volume, idx * step));
     }
 
     function playSE(name) {
@@ -2162,6 +921,13 @@
         case "tap": playTone(660, 0.05, "sine", 0.09); break;
         case "draw": playTone(520, 0.07, "triangle", 0.12); break;
         case "discard": playNoiseBurst(0.06, 0.14, 0, 1100); playTone(260, 0.06, "triangle", 0.1); break;
+        case "shuffle":
+          playNoiseBurst(0.09, 0.18, 0, 900);
+          playNoiseBurst(0.09, 0.18, 0.09, 1100);
+          playNoiseBurst(0.11, 0.2, 0.18, 1300);
+          break;
+        case "roulette_tick": playTone(820, 0.035, "square", 0.06); break;
+        case "roulette_decide": playFanfare([587, 880, 1175], "triangle", 0.2, 0.07); break;
         case "bubble": playTone(780, 0.08, "sine", 0.11); playTone(980, 0.09, "sine", 0.09, 0.06); break;
         case "click": playTone(600, 0.05, "square", 0.08); break;
         case "btn": playTone(720, 0.07, "triangle", 0.12); break;
@@ -2198,11 +964,18 @@
           playNoiseBurst(0.08, 0.26, 0, 2200);
           playTone(1480, 0.18, "sawtooth", 0.16);
           break;
-        case "reel_spin": playTone(320, 0.07, "square", 0.08); break;
-        case "reel_stop": playTone(920, 0.12, "triangle", 0.18); break;
+        case "reel_spin": playTone(340, 0.06, "square", 0.09); break;
+        case "reel_stop":
+          playNoiseBurst(0.08, 0.2, 0, 900);
+          playFanfare([660, 990, 1320], "triangle", 0.22, 0.04);
+          break;
         case "shin_akb": playFanfare([587, 740, 880, 1175, 1480, 1760], "sawtooth", 0.22, 0.075); break;
         case "rsf_fanfare": playFanfare([523, 659, 784, 1046, 1318, 1568, 2093], "triangle", 0.24, 0.065); break;
-        case "kushikujou_se": playFanfare([311, 293, 277, 261, 220], "sawtooth", 0.18, 0.09); break;
+        case "kushikujou_se":
+          playNoiseBurst(0.25, 0.28, 0, 240);
+          playTone(98, 0.55, "sawtooth", 0.24, 0);
+          playFanfare([293.66, 440, 587.33, 739.99, 880, 1174.66], "sawtooth", 0.23, 0.075);
+          break;
         case "bj_se": playFanfare([523, 784, 1046], "triangle", 0.18, 0.07); break;
         case "rq_se": playFanfare([659, 880, 1318], "sine", 0.2, 0.075); break;
         default: playTone(600, 0.07, "sine", 0.1); break;
@@ -2240,6 +1013,7 @@
         const j = Math.floor(Math.random() * (i + 1));
         [deck[i], deck[j]] = [deck[j], deck[i]];
       }
+      playSE("shuffle");
       return deck;
     }
 
@@ -2288,14 +1062,14 @@
 
       const vals = nonJokers.map(c => RANK_VAL[c.rank]).sort((a, b) => a - b);
       const isUniqueVals = new Set(vals).size === vals.length;
-      const checkStraight = (seq) => {
+      const checkStraight = () => {
         if (!isUniqueVals || vals.length === 0) return false;
         const maxV = Math.max(...vals);
         const minV = Math.min(...vals);
         return (maxV - minV) <= 4;
       };
       const isRoyalVals = nonJokers.every(c => ["10", "J", "Q", "K", "A"].includes(c.rank)) && isUniqueVals;
-      const isStraight = checkStraight(vals);
+      const isStraight = checkStraight();
 
       const hasA = ranks.includes("A");
       const hasBlackJ = nonJokers.some(c => (c.suit === "♠" || c.suit === "♣") && c.rank === "J");
@@ -2306,7 +1080,6 @@
       const isRedOnly = nonJokers.every(c => c.suit === "♥" || c.suit === "♦");
 
       let yaku = null;
-      let tier = "basic";
 
       if (jokers >= 1 && hasA && ranks.includes("K") && (ranks.includes("4") || ranks.includes("8"))) {
         yaku = { key: "shin_akb48", name: "シン・AKB48", base: 48, tier: "joker" };
@@ -2391,8 +1164,9 @@
     let cutinTimer = null;
     let bannerTimer = null;
     let cycleBannerTimer = null;
+    let rouletteInterval = null;
+    let rouletteTimeout = null;
     let pendingGuestInAction = null;
-    let guestInFlagTimer = null;
 
     function showScreen(screenId) {
       document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
@@ -2483,17 +1257,15 @@
           html = `<div style="display:flex;flex-direction:column;align-items:center;width:100%;">
             ${winnerBadge}
             <div class="special-stage">
-              <div class="lightning-bolt l1"></div><div class="lightning-bolt l2"></div><div class="lightning-bolt l3"></div>
               <div id="special-title-el" class="special-title">⚡ 天地人和 ＋5pt ⚡</div>
               <div class="gorgeous-sub">初手5枚完成・全役加点</div>
             </div>
           </div>`;
-          scheduleSe(180, () => document.getElementById("special-title-el")?.classList.add("revealed"));
         } else if (key === "shin_akb48") {
           html = `<div style="display:flex;flex-direction:column;align-items:center;width:100%;">
             ${winnerBadge}
             <div class="akb-shin-wrap">
-              <div id="shin-top" class="shin-top-cutin">シン・降臨</div>
+              <div id="shin-top" class="shin-top-cutin">シン</div>
               <div class="akb-letters">
                 <span class="akb-char" id="akb-0">A</span>
                 <span class="akb-char" id="akb-1">K</span>
@@ -2504,9 +1276,9 @@
               </div>
             </div>
           </div>`;
-          scheduleSe(120, () => document.getElementById("shin-top")?.classList.add("show"));
-          [0,1,2,3,4].forEach((i) => scheduleSe(240 + i * 110, () => document.getElementById("akb-" + i)?.classList.add("pop")));
-          scheduleSe(780, () => document.getElementById("akb-heart")?.classList.add("active"));
+          scheduleSe(110, () => document.getElementById("shin-top")?.classList.add("show"));
+          [0,1,2,3,4].forEach((i) => scheduleSe(220 + i * 105, () => document.getElementById("akb-" + i)?.classList.add("pop")));
+          scheduleSe(560, () => document.getElementById("akb-heart")?.classList.add("active"));
         } else if (key === "royal_sf") {
           html = `<div style="display:flex;flex-direction:column;align-items:center;width:100%;">
             ${winnerBadge}
@@ -2519,16 +1291,20 @@
           html = `<div style="display:flex;flex-direction:column;align-items:center;width:100%;">
             ${winnerBadge}
             <div class="kuji-stage">
+              <div class="gorgeous-sub">★ 役満級 JOKER酷使 ★</div>
               <div class="kuji-word-row">
                 <span class="kuji-char c-spade" id="kj-0">酷</span>
                 <span class="kuji-char c-heart" id="kj-1">使</span>
                 <span class="kuji-char c-diamond" id="kj-2">苦</span>
                 <span class="kuji-char c-club" id="kj-3">情</span>
               </div>
-              <div class="gorgeous-sub">JOKER酷使 29pt</div>
+              <div class="rsf-kata-line2" style="margin-top:6px;">29pt!!</div>
             </div>
           </div>`;
-          [0,1,2,3].forEach((i) => scheduleSe(120 + i * 140, () => document.getElementById("kj-" + i)?.classList.add("arrived")));
+          [0,1,2,3].forEach((i) => scheduleSe(110 + i * 130, () => {
+            document.getElementById("kj-" + i)?.classList.add("arrived");
+            playTone(220 + i * 140, 0.16, "sawtooth", 0.16);
+          }));
         } else if (key === "five_card") {
           html = `<div style="display:flex;flex-direction:column;align-items:center;width:100%;">
             ${winnerBadge}
@@ -2565,22 +1341,34 @@
               <div class="gorgeous-sub">七三元 21pt</div>
             </div>
           </div>`;
+          const spinChars = ["7", "3", "元", "♠", "♥"];
+          for (let t = 0; t < 6; t++) {
+            scheduleSe(t * 75, () => {
+              playSE("reel_spin");
+              [0, 1, 2].forEach((idx) => {
+                const el = document.getElementById("ns-" + idx);
+                if (el && el.classList.contains("spinning")) {
+                  el.textContent = spinChars[(t + idx) % spinChars.length];
+                }
+              });
+            });
+          }
           const finals = ["七", "三", "元"];
           finals.forEach((ch, idx) => {
-            scheduleSe(450 + idx * 240, () => {
+            scheduleSe(520 + idx * 260, () => {
               const el = document.getElementById("ns-" + idx);
               if (!el) return;
               el.classList.remove("spinning");
               el.textContent = ch;
               el.classList.add("done");
+              playSE("reel_stop");
             });
           });
         } else if (key === "black_dragon" || key === "red_dragon") {
           const isRed = key === "red_dragon";
           html = `<div style="display:flex;flex-direction:column;align-items:center;width:100%;">
             ${winnerBadge}
-            <div class="dragon-emblem-stage ${isRed ? "dragon-red-theme" : "dragon-black-theme"}">
-              <div class="dragon-flame-h"></div><div class="dragon-flame-v"></div>
+            <div class="dragon-emblem-stage">
               <div class="dragon-title-nowrap">${isRed ? "🔥 赤龍降臨 18pt 🔥" : "🐉 黒龍降臨 18pt 🐉"}</div>
               <div class="dragon-roar-badge">DRAGON EMBLEM</div>
             </div>
@@ -2590,17 +1378,13 @@
             ${winnerBadge}
             <div id="bj-stage" class="bj-diagonal-stage">
               <div class="bj-diag-top bj-sharp-font">BLACK</div>
-              <div class="bj-diag-mid">
-                <div id="bj-j" class="bj-j-pierce bj-sharp-font">J<div class="bj-crack-line"></div></div>
-                <div id="bj-blade" class="jackknife-blade"></div>
-              </div>
+              <div class="bj-diag-mid"><div id="bj-j" class="bj-j-pierce bj-sharp-font">J</div></div>
               <div class="bj-diag-bot bj-sharp-font">JACK 12pt</div>
             </div>
           </div>`;
           scheduleSe(220, () => {
-            document.getElementById("bj-blade")?.classList.add("stabbed");
+            playSE("blade_stab");
             document.getElementById("bj-j")?.classList.add("pierced");
-            document.getElementById("bj-stage")?.classList.add("stab-shake");
           });
         } else if (key === "red_queen") {
           html = `<div style="display:flex;flex-direction:column;align-items:center;width:100%;">
@@ -2644,6 +1428,48 @@
       }, durationMs);
     }
 
+    function playPlaceRoulette(chosenSeat, onDone) {
+      clearInterval(rouletteInterval);
+      clearTimeout(rouletteTimeout);
+      const overlay = document.getElementById("roulette-overlay");
+      const wheel = document.getElementById("roulette-wheel");
+      const suitEl = document.getElementById("roulette-suit");
+      const lblEl = document.getElementById("roulette-label");
+      const resEl = document.getElementById("roulette-result-text");
+      if (!overlay || !wheel) { if (onDone) onDone(); return; }
+
+      playSE("shuffle");
+      overlay.classList.add("show");
+      resEl.textContent = "シャッフル＆抽選中…";
+      wheel.style.transform = "rotate(0deg)";
+
+      let tick = 0;
+      rouletteInterval = setInterval(() => {
+        tick++;
+        const s = tick % 2 === 0 ? "♠" : "♥";
+        suitEl.textContent = s;
+        lblEl.textContent = s === "♠" ? "HOST側" : "GUEST側";
+        playSE("roulette_tick");
+      }, 110);
+
+      requestAnimationFrame(() => {
+        const deg = (chosenSeat === "♠" ? 1080 : 1260);
+        wheel.style.transform = `rotate(${deg}deg)`;
+      });
+
+      rouletteTimeout = setTimeout(() => {
+        clearInterval(rouletteInterval);
+        suitEl.textContent = chosenSeat;
+        lblEl.textContent = "先親確定";
+        resEl.textContent = `先親は「${chosenSeat}」に決定！`;
+        playSE("roulette_decide");
+        rouletteTimeout = setTimeout(() => {
+          overlay.classList.remove("show");
+          if (onDone) onDone();
+        }, 700);
+      }, 1500);
+    }
+
     function showRoomEntryBanner(roomKey, onDone) {
       const info = ROOM_INFO[roomKey] || ROOM_INFO.gambler;
       const el = document.getElementById("room-entry-banner");
@@ -2659,7 +1485,7 @@
       bannerTimer = setTimeout(() => {
         el.classList.remove("show");
         if (onDone) onDone();
-      }, 2950);
+      }, 2200);
     }
 
     function showCycleSlideInBanner(mainText, subText, onDone) {
@@ -2670,11 +1496,12 @@
       el.classList.remove("show");
       void el.offsetWidth;
       el.classList.add("show");
+      playSE("shuffle");
       clearTimeout(cycleBannerTimer);
       cycleBannerTimer = setTimeout(() => {
         el.classList.remove("show");
         if (onDone) onDone();
-      }, 2950);
+      }, 1850);
     }
 
     function triggerGuestInBanner(guestName, onYes, onNo) {
@@ -2779,12 +1606,22 @@
       hideCutin();
       clearTimeout(bannerTimer);
       clearTimeout(cycleBannerTimer);
+      clearInterval(rouletteInterval);
+      clearTimeout(rouletteTimeout);
       document.getElementById("room-entry-banner")?.classList.remove("show");
       document.getElementById("cycle-slidein-banner")?.classList.remove("show");
       document.getElementById("roulette-overlay")?.classList.remove("show");
     }
 
+    function getRankNameByIndex(idx) {
+      const safe = Math.max(0, Math.min(RANK_TABLE.length - 1, idx || 0));
+      return RANK_TABLE[safe];
+    }
+
     function getRankName(wins, losses) {
+      if (typeof appState?.stats?.danIndex === "number") {
+        return getRankNameByIndex(appState.stats.danIndex);
+      }
       const total = wins + losses;
       const net = wins - losses;
       const idx = Math.max(0, Math.min(RANK_TABLE.length - 1, Math.floor((net + total * 0.35) / 2)));
@@ -2951,27 +1788,34 @@
 
     function startMatchSequence(mode, label, desc) {
       playSE("btn");
+      const chosenDealer = Math.random() < 0.5 ? "♠" : "♥";
       const state = createInitialGameState({
         mode,
         roomKey: "gambler",
         isPvp: false,
         isTimed: false,
-        mySeat: "♠"
+        mySeat: "♠",
+        dealerSeat: chosenDealer
       });
+      state.dealerSeat = chosenDealer;
       gameState = state;
       showScreen("screen-game");
-      showCycleSlideInBanner(
-        "第1サイクル 先親♠場",
-        `${label}・表ドラ1枚／先親♠からスタート！`,
-        () => {
-          if (!gameState) return;
-          setupRound(gameState);
-        }
-      );
+      playPlaceRoulette(chosenDealer, () => {
+        if (!gameState) return;
+        showCycleSlideInBanner(
+          `第${gameState.cycle}サイクル ${chosenDealer}親場`,
+          `${label}・表ドラ1枚／先親${chosenDealer}からスタート！`,
+          () => {
+            if (!gameState) return;
+            setupRound(gameState);
+          }
+        );
+      });
     }
 
     function startRoomPracticeMatch(roomKey) {
       const info = ROOM_INFO[roomKey] || ROOM_INFO.gambler;
+      const chosenDealer = Math.random() < 0.5 ? "♠" : "♥";
       const state = createInitialGameState({
         mode: "main",
         roomKey,
@@ -2980,11 +1824,22 @@
         mySeat: "♠",
         oppName: `${info.name} CPU`
       });
+      state.dealerSeat = chosenDealer;
       gameState = state;
       showScreen("screen-game");
       showRoomEntryBanner(roomKey, () => {
         if (!gameState) return;
-        setupRound(gameState);
+        playPlaceRoulette(chosenDealer, () => {
+          if (!gameState) return;
+          showCycleSlideInBanner(
+            `第${gameState.cycle}サイクル ${chosenDealer}親場`,
+            `${info.name}・表ドラ1枚スタート！`,
+            () => {
+              if (!gameState) return;
+              setupRound(gameState);
+            }
+          );
+        });
       });
     }
 
@@ -3291,6 +2146,7 @@
       }
 
       const isDealerWin = gameState.dealerSeat === winnerSeat;
+      let cycleAdvanced = false;
       if (isDealerWin) {
         gameState.renchan += 1;
       } else {
@@ -3300,6 +2156,7 @@
         } else {
           gameState.dealerSeat = "♠";
           gameState.cycle += 1;
+          cycleAdvanced = true;
           if (gameState.cycle >= 2) gameState.isOras = true;
         }
       }
@@ -3318,6 +2175,7 @@
         potPts,
         totalGain,
         coldWin,
+        cycleAdvanced,
         renchan: gameState.renchan,
         doraOmote: [...gameState.doraOmote],
         doraUra: [...gameState.doraUra],
@@ -3331,7 +2189,8 @@
       const showResultAfterCutin = () => openResultModal(gameState.lastResultPayload);
 
       if (designatedKeys.includes(yakuKey)) {
-        playCutin({ kind: "designated", yakuKey, winnerLabel }, 1850, showResultAfterCutin);
+        const dur = yakuKey === "nanasan" ? 2150 : 1850;
+        playCutin({ kind: "designated", yakuKey, winnerLabel }, dur, showResultAfterCutin);
       } else {
         playCutin({
           kind: "agari_call",
@@ -3349,16 +2208,19 @@
       clearAllTimers();
 
       gameState.renchan = 0;
+      let cycleAdvanced = false;
       if (gameState.dealerSeat === "♠") {
         gameState.dealerSeat = "♥";
       } else {
         gameState.dealerSeat = "♠";
         gameState.cycle += 1;
+        cycleAdvanced = true;
         if (gameState.cycle >= 2) gameState.isOras = true;
       }
 
       gameState.lastResultPayload = {
         isRyukyoku: true,
+        cycleAdvanced,
         doraOmote: [...gameState.doraOmote],
         doraUra: [...gameState.doraUra],
         scores: { ...gameState.scores }
@@ -3481,7 +2343,17 @@
       }
 
       gameState.roundNum += 1;
-      setupRound(gameState);
+      const bannerMain = gameState.isOras
+        ? `オーラスサイクル ${gameState.dealerSeat}親場`
+        : `第${gameState.cycle}サイクル ${gameState.dealerSeat}親場`;
+      const bannerSub = p.cycleAdvanced
+        ? `サイクル進行！表ドラ${gameState.isOras ? 2 : 1}枚・シャッフル開始`
+        : `親権継続（連${gameState.renchan}）・シャッフル開始`;
+
+      showCycleSlideInBanner(bannerMain, bannerSub, () => {
+        if (!gameState) return;
+        setupRound(gameState);
+      });
     }
 
     function recordMatchResult(won, isPvp, yakuKey, isColdWin) {
@@ -3496,6 +2368,40 @@
         st.streak = 0;
         if (isPvp) st.pvpLosses++; else st.cpuLosses++;
       }
+
+      // 段位認定：3勝先取で昇格、2敗で降格。皆伝到達後はマスターロード（連続保持記録）更新
+      st.danIndex = Math.max(0, Math.min(KAIDEN_RANK_INDEX, st.danIndex || 0));
+      if (st.danIndex >= KAIDEN_RANK_INDEX) {
+        st.masterRoadUnlocked = true;
+        if (won) {
+          st.masterRoadStreak = (st.masterRoadStreak || 0) + 1;
+          st.masterRoadBest = Math.max(st.masterRoadBest || 0, st.masterRoadStreak);
+        } else {
+          st.masterRoadStreak = 0;
+          st.danIndex = KAIDEN_RANK_INDEX - 1;
+          st.danCycleWins = 0;
+          st.danCycleLosses = 0;
+        }
+      } else {
+        if (won) st.danCycleWins = (st.danCycleWins || 0) + 1;
+        else st.danCycleLosses = (st.danCycleLosses || 0) + 1;
+
+        if (st.danCycleWins >= 3) {
+          st.danIndex = Math.min(KAIDEN_RANK_INDEX, st.danIndex + 1);
+          st.danCycleWins = 0;
+          st.danCycleLosses = 0;
+          if (st.danIndex >= KAIDEN_RANK_INDEX) {
+            st.masterRoadUnlocked = true;
+            st.masterRoadStreak = Math.max(1, st.masterRoadStreak || 0);
+            st.masterRoadBest = Math.max(st.masterRoadBest || 0, st.masterRoadStreak);
+          }
+        } else if (st.danCycleLosses >= 2) {
+          st.danIndex = Math.max(0, st.danIndex - 1);
+          st.danCycleWins = 0;
+          st.danCycleLosses = 0;
+        }
+      }
+
       const addTrophy = (id) => { if (!st.trophies.includes(id)) st.trophies.push(id); };
       if (won) addTrophy("first_win");
       if (won && isPvp) addTrophy("pvp_win");
@@ -3716,6 +2622,38 @@
       ).join("");
     }
 
+    function renderDanCounterUI(st) {
+      const danIdx = Math.max(0, Math.min(KAIDEN_RANK_INDEX, st.danIndex || 0));
+      const isKaiden = danIdx >= KAIDEN_RANK_INDEX || !!st.masterRoadUnlocked;
+      const wins = st.danCycleWins || 0;
+      const losses = st.danCycleLosses || 0;
+
+      const phaseEl = document.getElementById("dan-phase-label");
+      const textEl = document.getElementById("dan-counter-text");
+      const winBar = document.getElementById("dan-win-bar");
+      const loseBar = document.getElementById("dan-lose-bar");
+      const winDots = document.getElementById("dan-win-dots");
+      const loseDots = document.getElementById("dan-lose-dots");
+
+      if (isKaiden) {
+        const streak = st.masterRoadStreak || 0;
+        const best = st.masterRoadBest || 0;
+        phaseEl.textContent = "マスターロード（皆伝の連続保持記録）";
+        textEl.textContent = `連保 ${streak}勝 / 最高 ${best}勝`;
+        winBar.style.width = `${Math.min(100, (streak / 5) * 100)}%`;
+        loseBar.style.width = "0%";
+        winDots.innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="dan-dot ${i < streak ? "win" : ""}"></span>`).join("");
+        loseDots.innerHTML = `<span style="font-size:0.68rem;color:#f5b7b1;">1敗で十段名人降格</span>`;
+      } else {
+        phaseEl.textContent = "昇格・降格カウンター（3勝先取 / 2敗降格）";
+        textEl.textContent = `${wins}勝 / ${losses}敗`;
+        winBar.style.width = `${Math.min(100, (wins / 3) * 100)}%`;
+        loseBar.style.width = `${Math.min(100, (losses / 2) * 100)}%`;
+        winDots.innerHTML = Array.from({ length: 3 }, (_, i) => `<span class="dan-dot ${i < wins ? "win" : ""}"></span>`).join("");
+        loseDots.innerHTML = Array.from({ length: 2 }, (_, i) => `<span class="dan-dot ${i < losses ? "lose" : ""}"></span>`).join("");
+      }
+    }
+
     function openStatusModal(tab = "self") {
       selectedStatusTab = tab;
       playSE("btn");
@@ -3745,7 +2683,7 @@
         target = {
           nickname: f.nickname,
           playerId: f.playerId,
-          stats: { wins: f.wins || 0, losses: f.losses || 0, cpuWins: 0, cpuLosses: 0, pvpWins: f.wins || 0, pvpLosses: f.losses || 0, trophies: [] }
+          stats: { wins: f.wins || 0, losses: f.losses || 0, cpuWins: 0, cpuLosses: 0, pvpWins: f.wins || 0, pvpLosses: f.losses || 0, trophies: [], danIndex: 0, danCycleWins: 0, danCycleLosses: 0 }
         };
       } else {
         selWrap.style.display = "none";
@@ -3762,7 +2700,9 @@
 
       document.getElementById("st-name").textContent = target.nickname;
       document.getElementById("st-id").textContent = `ID: ${target.playerId}`;
-      document.getElementById("st-rank").textContent = getRankName(st.wins || 0, st.losses || 0);
+      document.getElementById("st-rank").textContent = getRankNameByIndex(st.danIndex || 0);
+      renderDanCounterUI(st);
+
       document.getElementById("st-record").textContent = `${st.wins || 0}勝 ${st.losses || 0}敗`;
       document.getElementById("st-total-rate").textContent = `${rate}%`;
       document.getElementById("st-cpu-rate").textContent = `${cpuRate}%`;
@@ -3799,13 +2739,16 @@
     }
 
     function refreshLobbyIdentity() {
+      const st = appState.stats;
       document.getElementById("lobby-host-name").textContent = appState.profile.nickname || "プレイヤー";
-      document.getElementById("lobby-host-rank").textContent = `段位: ${getRankName(appState.stats.wins, appState.stats.losses)}`;
-      document.getElementById("lobby-host-count").textContent = `勝${appState.stats.wins}/3 / 負${appState.stats.losses}/2`;
+      document.getElementById("lobby-host-rank").textContent = `段位: ${getRankName(st.wins, st.losses)}`;
+      document.getElementById("lobby-host-count").textContent = st.masterRoadUnlocked
+        ? `MR連保 ${st.masterRoadStreak || 0}`
+        : `勝${st.danCycleWins || 0}/3 ・ 負${st.danCycleLosses || 0}/2`;
 
       if (remotePeerProfile) {
         document.getElementById("lobby-guest-name").textContent = remotePeerProfile.nickname || "ゲスト";
-        document.getElementById("lobby-guest-rank").textContent = `段位: ${getRankName(remotePeerProfile.wins || 0, remotePeerProfile.losses || 0)}`;
+        document.getElementById("lobby-guest-rank").textContent = `段位: ${getRankNameByIndex(remotePeerProfile.danIndex || 0)}`;
         document.getElementById("lobby-guest-count").textContent = guestReady ? "準備OK！" : "接続中";
       } else {
         document.getElementById("lobby-guest-name").textContent = "未接続";
@@ -3845,7 +2788,7 @@
     }
 
     function onHostRuleSelectChange(val) {
-      if (peerRole === "host" && peerConn) {
+      if (peerRole === "host" && peerConn && peerConn.open) {
         sendPeerMsg({ type: "room_rule", roomKey: val });
       }
     }
@@ -3853,8 +2796,9 @@
     function onSelectRuleRoomCommand(roomKey) {
       playSE("btn");
       document.getElementById("host-room-rule").value = roomKey;
-      if (peerRole === "host" && peerConn) {
+      if (peerRole === "host" && peerConn && peerConn.open) {
         sendPeerMsg({ type: "room_rule", roomKey });
+        document.getElementById("peer-sync-status").textContent = `ルール同期: ${ROOM_INFO[roomKey]?.name || roomKey}`;
         return;
       }
       startRoomPracticeMatch(roomKey);
@@ -3898,6 +2842,7 @@
       if (!silent) {
         document.getElementById("host-room-info").style.display = "none";
         document.getElementById("btn-close-host-room").style.display = "none";
+        document.getElementById("btn-guest-ready").style.display = "none";
         refreshLobbyIdentity();
       }
     }
@@ -3940,18 +2885,26 @@
             playerId: appState.profile.playerId,
             nickname: appState.profile.nickname,
             wins: appState.stats.wins,
-            losses: appState.stats.losses
+            losses: appState.stats.losses,
+            danIndex: appState.stats.danIndex || 0
           }
         });
         if (peerRole === "host") {
           document.getElementById("peer-sync-status").textContent = "ゲスト接続完了！";
-          triggerGuestInBanner(remotePeerProfile?.nickname || "ゲスト", null, null);
+          setGuestInPendingFlag("ゲスト");
+          triggerGuestInBanner(remotePeerProfile?.nickname || "ゲスト", () => showScreen("screen-lobby"), null);
         } else {
           document.getElementById("btn-guest-ready").style.display = "inline-block";
         }
       });
 
       conn.on("data", (msg) => handlePeerMsg(msg));
+      conn.on("close", () => {
+        if (peerRole === "host") document.getElementById("peer-sync-status").textContent = "ゲストが切断しました";
+        guestReady = false;
+        remotePeerProfile = null;
+        refreshLobbyIdentity();
+      });
     }
 
     function sendPeerMsg(msg) {
@@ -3966,11 +2919,15 @@
         remotePeerProfile = msg.profile;
         upsertFriend(msg.profile);
         refreshLobbyIdentity();
+      } else if (msg.type === "room_rule") {
+        const sel = document.getElementById("host-room-rule");
+        if (sel && msg.roomKey) sel.value = msg.roomKey;
       } else if (msg.type === "guest_ready") {
         guestReady = !!msg.ready;
         refreshLobbyIdentity();
       } else if (msg.type === "start_pvp_match") {
         const roomKey = msg.roomKey || "gambler";
+        const dealerSeat = msg.dealerSeat || "♠";
         const state = createInitialGameState({
           mode: "main",
           roomKey,
@@ -3979,10 +2936,13 @@
           mySeat: peerRole === "host" ? "♠" : "♥",
           oppName: remotePeerProfile?.nickname || "対戦相手"
         });
+        state.dealerSeat = dealerSeat;
         gameState = state;
         showScreen("screen-game");
         showRoomEntryBanner(roomKey, () => {
-          if (peerRole === "host" && gameState) setupRound(gameState);
+          playPlaceRoulette(dealerSeat, () => {
+            if (peerRole === "host" && gameState) setupRound(gameState);
+          });
         });
       } else if (msg.type === "round_start" && peerRole === "guest") {
         if (!gameState) {
@@ -4047,7 +3007,8 @@
 
     function launchSyncedPvpMatch() {
       const roomKey = document.getElementById("host-room-rule")?.value || "gambler";
-      sendPeerMsg({ type: "start_pvp_match", roomKey });
+      const dealerSeat = Math.random() < 0.5 ? "♠" : "♥";
+      sendPeerMsg({ type: "start_pvp_match", roomKey, dealerSeat });
       const state = createInitialGameState({
         mode: "main",
         roomKey,
@@ -4056,10 +3017,13 @@
         mySeat: "♠",
         oppName: remotePeerProfile?.nickname || "ゲスト"
       });
+      state.dealerSeat = dealerSeat;
       gameState = state;
       showScreen("screen-game");
       showRoomEntryBanner(roomKey, () => {
-        if (gameState) setupRound(gameState);
+        playPlaceRoulette(dealerSeat, () => {
+          if (gameState) setupRound(gameState);
+        });
       });
     }
 
@@ -4190,7 +3154,7 @@
         ["blackjack", "⑨BJ"], ["red_queen", "⑩RQ"]
       ];
       document.getElementById("debug-designated-10-effects").innerHTML = d10.map(([k, lbl]) =>
-        `<button class="btn-sub" style="padding:5px;font-size:0.64rem;" onclick="closeModal('modal-debug');playCutin({kind:'designated',yakuKey:'${k}',winnerLabel:'DEBUG'},1900)">${lbl}</button>`
+        `<button class="btn-sub" style="padding:5px;font-size:0.64rem;" onclick="closeModal('modal-debug');playCutin({kind:'designated',yakuKey:'${k}',winnerLabel:'DEBUG'},${k === "nanasan" ? 2150 : 1900})">${lbl}</button>`
       ).join("");
 
       const cats = [
@@ -4240,3 +3204,4 @@
   </script>
 </body>
 </html>
+      
